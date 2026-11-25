@@ -1,0 +1,2888 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>recipe page prototypes</title>
+        <meta name="theme-color" content="#f5f2ec" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#171513" media="(prefers-color-scheme: dark)" />
+        <style>
+            /* Fonts: EB Garamond (display/reading, the portfolio's serif) + Geist (UI). SIL OFL 1.1, see assets/. */
+            @font-face {
+                font-family: "EB Garamond";
+                src: url("assets/eb-garamond-latin.woff2") format("woff2");
+                font-weight: 400 600;
+                font-style: normal;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: "EB Garamond";
+                src: url("assets/eb-garamond-italic-latin.woff2") format("woff2");
+                font-weight: 400 600;
+                font-style: italic;
+                font-display: swap;
+            }
+            @font-face {
+                font-family: "Geist";
+                src: url("assets/geist-latin.woff2") format("woff2");
+                font-weight: 400 600;
+                font-style: normal;
+                font-display: swap;
+            }
+
+            /* Shared base for every variant: warm off-white, one serif, one sans, one accent (chili). */
+            :root {
+                color-scheme: light dark;
+                --bg: #f5f2ec;
+                --bg-elev: #fbf9f5;
+                --surface: #ebe6dd;
+                --ink: #211f1b;
+                --muted: #635c53;
+                --faint: #b5ada1;
+                --line: rgba(33, 31, 27, 0.13);
+                --accent: #ab3519;
+                --accent-soft: rgba(171, 53, 25, 0.08);
+                --shadow: 0 1px 2px rgba(60, 40, 20, 0.08), 0 8px 24px rgba(60, 40, 20, 0.1);
+                --thumb-shadow: 0 1px 2px rgba(60, 40, 20, 0.12), 0 2px 6px rgba(60, 40, 20, 0.06);
+                --serif: "EB Garamond", "Iowan Old Style", Georgia, serif;
+                --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+                --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+                --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+                /* Shape rule: interactive controls are pills (999px); containers are 12px. */
+                --r-box: 12px;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #171513;
+                    --bg-elev: #23201c;
+                    --surface: #2a2622;
+                    --ink: #ede7dd;
+                    --muted: #aaa194;
+                    --faint: #5f584f;
+                    --line: rgba(237, 231, 221, 0.13);
+                    --accent: #ef8a66;
+                    --accent-soft: rgba(239, 138, 102, 0.12);
+                    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+                    --thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                -webkit-text-size-adjust: 100%;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font-family: var(--sans);
+                font-size: 16px;
+                line-height: 1.5;
+                -webkit-font-smoothing: antialiased;
+                text-rendering: optimizeLegibility;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+                touch-action: manipulation;
+                -webkit-tap-highlight-color: transparent;
+            }
+            a {
+                color: inherit;
+            }
+            :focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                padding: 0;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            .skip {
+                position: absolute;
+                z-index: 30;
+                left: 16px;
+                top: 16px;
+                padding: 10px 14px;
+                border-radius: 999px;
+                background: var(--ink);
+                color: var(--bg);
+                font-weight: 500;
+                text-decoration: none;
+                transform: translateY(-200%);
+            }
+            .skip:focus-visible {
+                transform: none;
+            }
+            /* ---------- Page shell (shared) ---------- */
+            .page {
+                max-width: 1200px;
+                margin: 0 auto;
+                /* Top padding keeps the prototype picker (pinned top) off the header. */
+                padding: 76px 40px 96px;
+            }
+            .site {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 16px;
+                padding-bottom: 40px;
+            }
+            .wordmark {
+                font: italic 500 28px/1 var(--serif);
+                text-decoration: none;
+                letter-spacing: -0.01em;
+            }
+            .demo {
+                display: flex;
+                align-items: baseline;
+                gap: 4px;
+                font-size: 14px;
+                color: var(--muted);
+            }
+            .demo-btn {
+                border: 0;
+                background: none;
+                padding: 10px 8px;
+                margin: -10px 0;
+                cursor: pointer;
+                color: var(--muted);
+                text-decoration: underline;
+                text-decoration-color: transparent;
+                text-underline-offset: 4px;
+                transition: color 150ms ease;
+            }
+            .demo-btn[aria-pressed="true"] {
+                color: var(--ink);
+                text-decoration-color: var(--accent);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .demo-btn:hover {
+                    color: var(--ink);
+                }
+            }
+
+            /* Hero */
+            .hero {
+                display: grid;
+                grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+                gap: 56px;
+                align-items: start;
+            }
+            .partof {
+                display: inline-flex;
+                gap: 6px;
+                font-size: 15px;
+                color: var(--muted);
+                text-decoration: none;
+                padding: 6px 0;
+            }
+            .partof b {
+                font-weight: 500;
+                color: var(--accent);
+                text-decoration: underline;
+                text-underline-offset: 3px;
+                text-decoration-thickness: 1px;
+            }
+            .title {
+                font: 500 clamp(44px, 5.4vw, 76px) / 1.02 var(--serif);
+                letter-spacing: -0.018em;
+                margin: 8px 0 20px;
+                text-wrap: balance;
+            }
+            .chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                list-style: none;
+                margin: 0 0 28px;
+                padding: 0;
+            }
+            .chip {
+                display: inline-flex;
+                align-items: center;
+                height: 32px;
+                padding: 0 14px;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+                font-size: 14px;
+                text-decoration: none;
+                color: var(--muted);
+                transition: border-color 150ms ease;
+            }
+            .chip.is-main {
+                background: var(--surface);
+                border-color: transparent;
+                color: var(--ink);
+                font-weight: 500;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .chip:hover {
+                    border-color: var(--ink);
+                }
+            }
+            .story p {
+                font: 21px/1.55 var(--serif);
+                margin: 0 0 0.75em;
+                max-width: 33em;
+                text-wrap: pretty;
+            }
+            .details {
+                display: grid;
+                grid-template-columns: repeat(3, auto);
+                justify-content: start;
+                gap: 0 48px;
+                margin: 28px 0 0;
+                padding-top: 20px;
+                border-top: 1px solid var(--line);
+            }
+            .details dt {
+                font-size: 13px;
+                color: var(--muted);
+            }
+            .details dd {
+                margin: 2px 0 0;
+                font: 500 26px/1.2 var(--serif);
+                font-variant-numeric: lining-nums;
+            }
+            .faint {
+                color: var(--faint);
+            }
+            .photo-fig {
+                margin: 0;
+            }
+            .photo {
+                position: relative;
+                aspect-ratio: 4 / 5;
+                border-radius: var(--r-box);
+                overflow: hidden;
+                background:
+                    radial-gradient(circle at 50% 52%, var(--p-plate) 0 34%, transparent 34.5%),
+                    radial-gradient(circle at 50% 54%, rgba(40, 20, 10, 0.12) 0 35.5%, transparent 37%),
+                    radial-gradient(120% 90% at 20% 0%, var(--p-light), transparent 60%), var(--p-bg);
+            }
+            .photo::before,
+            .photo::after {
+                content: "";
+                position: absolute;
+                border-radius: 50%;
+            }
+            .photo::before {
+                inset: 33% 30% 37% 28%;
+                background: radial-gradient(circle at 40% 35%, var(--p-food-hi), var(--p-food) 60%);
+                transform: rotate(-14deg);
+                border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%;
+            }
+            .photo::after {
+                width: 7%;
+                height: 4%;
+                left: 55%;
+                top: 39%;
+                background: var(--p-garnish);
+                box-shadow:
+                    -40px 26px 0 -2px var(--p-garnish),
+                    -12px 58px 0 -3px var(--p-garnish);
+            }
+            .photo[data-recipe="steak"] {
+                --p-bg: #3b2a22;
+                --p-light: rgba(255, 214, 170, 0.22);
+                --p-plate: #e9e2d6;
+                --p-food: #6e3a26;
+                --p-food-hi: #c56f57;
+                --p-garnish: #556b3c;
+            }
+            .photo[data-recipe="mapo"] {
+                --p-bg: #2d2420;
+                --p-light: rgba(255, 190, 150, 0.2);
+                --p-plate: #ece6dc;
+                --p-food: #a6301b;
+                --p-food-hi: #e9c9a0;
+                --p-garnish: #6b8a3f;
+            }
+            .photo-fig figcaption {
+                margin-top: 10px;
+                font: italic 16px/1.4 var(--serif);
+                color: var(--muted);
+            }
+
+            /* Shared body pieces */
+            .h2 {
+                font: 500 32px/1.1 var(--serif);
+                letter-spacing: -0.01em;
+                margin: 0;
+            }
+            .sec-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                margin-bottom: 18px;
+                flex-wrap: wrap;
+            }
+            h2.sec-head {
+                display: block;
+            }
+            .ing-list,
+            .steps,
+            .notes {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                position: relative;
+            }
+            .ing {
+                display: grid;
+                grid-template-columns: 5.75rem minmax(0, 1fr);
+                gap: 0 12px;
+                padding: 7px 0;
+                font-size: 16px;
+                line-height: 1.45;
+            }
+            .qty {
+                font-weight: 500;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+            .inote {
+                color: var(--muted);
+            }
+            .step {
+                display: grid;
+                grid-template-columns: 2.4rem minmax(0, 1fr);
+                padding-bottom: 22px;
+            }
+            .step-n {
+                font: italic 500 22px/1.35 var(--serif);
+                color: var(--accent);
+                font-variant-numeric: lining-nums;
+            }
+            .step-t {
+                margin: 0;
+                font: 19px/1.6 var(--serif);
+                max-width: 36em;
+                text-wrap: pretty;
+            }
+            .notes {
+                display: grid;
+                gap: 8px;
+            }
+            .note {
+                margin: 0;
+                padding: 2px 0 2px 14px;
+                border-left: 2px solid var(--accent);
+                font: italic 18px/1.45 var(--serif);
+            }
+            .note b {
+                font-style: normal;
+                font-weight: 600;
+            }
+            .foot {
+                margin-top: 72px;
+                padding-top: 20px;
+                border-top: 1px solid var(--line);
+                font-size: 14px;
+                color: var(--muted);
+                display: flex;
+                justify-content: space-between;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+
+            /* Segmented control (radiogroup). The thumb slides on transform only. */
+            .seg {
+                position: relative;
+                display: grid;
+                grid-auto-flow: column;
+                grid-auto-columns: minmax(0, 1fr);
+                padding: 3px;
+                border-radius: 999px;
+                background: var(--surface);
+            }
+            .seg-thumb {
+                position: absolute;
+                top: 3px;
+                bottom: 3px;
+                left: 3px;
+                width: calc((100% - 6px) / var(--n));
+                border-radius: 999px;
+                background: var(--bg-elev);
+                box-shadow: var(--thumb-shadow);
+                transform: translateX(calc(var(--i) * 100%));
+                transition: transform 220ms var(--ease-out);
+            }
+            .seg[data-orient="v"] {
+                grid-auto-flow: row;
+                grid-auto-rows: minmax(0, 1fr);
+                border-radius: 22px;
+            }
+            .seg[data-orient="v"] .seg-thumb {
+                bottom: auto;
+                right: 3px;
+                width: auto;
+                height: calc((100% - 6px) / var(--n));
+                transform: translateY(calc(var(--i) * 100%));
+            }
+            .seg-opt {
+                position: relative;
+                min-height: 38px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 999px;
+                background: none;
+                font-size: 14px;
+                font-weight: 500;
+                color: var(--muted);
+                cursor: pointer;
+                white-space: nowrap;
+                transition:
+                    color 150ms ease,
+                    transform 120ms var(--ease-out);
+            }
+            .seg-opt[aria-checked="true"] {
+                color: var(--ink);
+            }
+            .seg-opt:active {
+                transform: scale(0.97);
+            }
+            .seg-opt:focus-visible {
+                outline-offset: -2px;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .seg-opt:hover {
+                    color: var(--ink);
+                }
+            }
+
+            /* Servings stepper */
+            .stepper {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                height: 40px;
+                padding: 0 3px;
+                border: 1px solid var(--line);
+                border-radius: 999px;
+                font-size: 14px;
+            }
+            .stepper-label {
+                padding: 0 6px 0 10px;
+                color: var(--muted);
+            }
+            .stepper output {
+                min-width: 2ch;
+                text-align: center;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+            }
+            .stepper button {
+                width: 32px;
+                height: 32px;
+                border: 0;
+                border-radius: 999px;
+                background: none;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                transition: transform 120ms var(--ease-out);
+            }
+            .stepper button:active {
+                transform: scale(0.94);
+            }
+            .stepper button:disabled {
+                color: var(--faint);
+                cursor: default;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .stepper button:not(:disabled):hover {
+                    background: var(--surface);
+                }
+            }
+
+            /* ---------- 1. Dock: persistent control rail (desktop) / bottom dock (phone) ---------- */
+            .dock-body {
+                display: grid;
+                grid-template-columns: 188px minmax(0, 340px) minmax(0, 1fr);
+                gap: 56px;
+                margin-top: 80px;
+                align-items: start;
+            }
+            .dock {
+                position: sticky;
+                top: 96px;
+                display: grid;
+                gap: 26px;
+            }
+            .dock-title {
+                font: 500 24px/1.1 var(--serif);
+                margin: 0 0 -6px;
+            }
+            .dock-scale {
+                display: grid;
+                gap: 8px;
+            }
+            .dock-label {
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--muted);
+            }
+            .dock .seg-opt {
+                text-align: left;
+                padding: 0 16px;
+            }
+            .dock-body .notes {
+                margin-bottom: 18px;
+            }
+            @media (max-width: 1099px) {
+                .dock-body {
+                    grid-template-columns: 172px minmax(0, 1fr);
+                    grid-template-areas: "rail ing" "rail method";
+                    gap: 48px 48px;
+                }
+                .dock {
+                    grid-area: rail;
+                }
+                .dock-body .ingredients {
+                    grid-area: ing;
+                }
+                .dock-body .method {
+                    grid-area: method;
+                }
+            }
+            @media (max-width: 759px) {
+                .v-dock .page {
+                    padding-bottom: calc(var(--dock-h) + 32px);
+                }
+                html:has(.v-dock) {
+                    /* Keep focused rows clear of the fixed dock. */
+                    scroll-padding-bottom: 150px;
+                }
+                .v-dock[data-scales="1"] {
+                    --dock-h: 66px;
+                }
+                .v-dock[data-scales="2"] {
+                    --dock-h: 116px;
+                }
+                .dock-body {
+                    display: block;
+                    margin-top: 48px;
+                }
+                .dock-body .method {
+                    margin-top: 40px;
+                }
+                .dock {
+                    position: fixed;
+                    z-index: 10;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    top: auto;
+                    gap: 8px;
+                    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+                    background: color-mix(in srgb, var(--bg) 86%, transparent);
+                    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+                    backdrop-filter: blur(16px) saturate(1.3);
+                    border-top: 1px solid var(--line);
+                }
+                .dock-title {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip-path: inset(50%);
+                }
+                .dock-scale {
+                    grid-template-columns: 64px minmax(0, 1fr);
+                    align-items: center;
+                }
+                .dock .seg[data-orient="v"] {
+                    grid-auto-flow: column;
+                    grid-auto-columns: minmax(0, 1fr);
+                    border-radius: 999px;
+                }
+                .dock .seg[data-orient="v"] .seg-thumb {
+                    bottom: 3px;
+                    right: auto;
+                    height: auto;
+                    width: calc((100% - 6px) / var(--n));
+                    transform: translateX(calc(var(--i) * 100%));
+                }
+                .dock .seg-opt {
+                    text-align: center;
+                    padding: 0 6px;
+                    min-height: 38px;
+                }
+            }
+
+            /* ---------- 2. Redline: tracked changes against the default level ---------- */
+            .read {
+                max-width: 720px;
+                margin-top: 80px;
+            }
+            .version {
+                background: var(--surface);
+                border-radius: var(--r-box);
+                padding: 20px 22px;
+                display: grid;
+                gap: 12px;
+            }
+            .version-row {
+                display: grid;
+                grid-template-columns: 80px minmax(0, 380px);
+                align-items: center;
+                gap: 12px;
+            }
+            .version-row .dock-label {
+                color: var(--ink);
+            }
+            .version .seg {
+                background: color-mix(in srgb, var(--ink) 7%, transparent);
+            }
+            .diff-bar {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                padding-top: 12px;
+                margin-top: 2px;
+                border-top: 1px solid var(--line);
+            }
+            .diff-summary {
+                margin: 0;
+                font-size: 15px;
+                color: var(--muted);
+                max-width: 46ch;
+            }
+            .diff-summary b {
+                color: var(--ink);
+                font-weight: 500;
+            }
+            .switch {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                border: 0;
+                background: none;
+                padding: 4px 0;
+                font-size: 14px;
+                font-weight: 500;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .switch-track {
+                position: relative;
+                width: 34px;
+                height: 20px;
+                border-radius: 999px;
+                background: color-mix(in srgb, var(--ink) 22%, transparent);
+                transition: background-color 180ms ease;
+            }
+            .switch-track::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                background: var(--bg-elev);
+                box-shadow: var(--thumb-shadow);
+                transition: transform 200ms var(--ease-out);
+            }
+            .switch[aria-checked="true"] .switch-track {
+                background: var(--accent);
+            }
+            .switch[aria-checked="true"] .switch-track::after {
+                transform: translateX(14px);
+            }
+            .read .ingredients {
+                margin-top: 48px;
+            }
+            .read .method {
+                margin-top: 48px;
+            }
+            .read .notes {
+                margin-top: 16px;
+            }
+            .d-line {
+                position: relative;
+            }
+            .mark {
+                position: absolute;
+                left: -22px;
+                width: 14px;
+                text-align: center;
+                font-weight: 600;
+                color: var(--accent);
+                opacity: 0;
+                transition: opacity 150ms ease;
+            }
+            .ing .mark {
+                top: 7px;
+            }
+            .step .mark {
+                top: 3px;
+                font-size: 18px;
+            }
+            .is-added .mark,
+            .is-removed .mark {
+                opacity: 1;
+            }
+            .is-removed .mark {
+                color: var(--muted);
+            }
+            .tag {
+                display: inline-flex;
+                align-items: center;
+                height: 20px;
+                margin-left: 8px;
+                padding: 0 8px;
+                border-radius: 999px;
+                background: var(--accent-soft);
+                color: var(--accent);
+                font: 500 12px/1 var(--sans);
+                vertical-align: 2px;
+                white-space: nowrap;
+            }
+            .strike {
+                position: relative;
+                display: inline-block;
+                max-width: 100%;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                vertical-align: top;
+            }
+            .strike::after {
+                content: "";
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 55%;
+                height: 1px;
+                background: currentColor;
+                transform: scaleX(0);
+                transform-origin: left center;
+                transition: transform 220ms var(--ease-out);
+            }
+            .is-removed {
+                color: var(--muted);
+            }
+            .is-removed .strike::after {
+                transform: scaleX(1);
+            }
+            .is-removed .step-t {
+                font-size: 17px;
+            }
+            .is-removed .qty,
+            .is-removed .inote {
+                color: var(--muted);
+            }
+            .step.is-removed {
+                padding-bottom: 14px;
+            }
+
+            /* ---------- 3. Lineup: every level side by side ---------- */
+            .lineup-sec {
+                margin-top: 88px;
+            }
+            .lineup-head {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 16px 24px;
+                margin-bottom: 22px;
+            }
+            .lineup-head .h2 {
+                margin-right: auto;
+            }
+            .lineup-ctl {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--muted);
+            }
+            .lineup-ctl .seg {
+                min-width: 220px;
+            }
+            .lineup {
+                display: grid;
+                grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+                grid-template-rows: auto repeat(var(--rows), auto);
+                gap: 0 12px;
+            }
+            .col {
+                display: grid;
+                grid-template-rows: subgrid;
+                border-radius: var(--r-box);
+                padding: 0 18px 10px;
+                cursor: pointer;
+                transition: background-color 180ms ease;
+            }
+            .col.is-chosen {
+                background: var(--surface);
+                cursor: default;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .col:not(.is-chosen):hover {
+                    background: color-mix(in srgb, var(--surface) 45%, transparent);
+                }
+            }
+            .col-head {
+                padding: 18px 0 14px;
+            }
+            .col-pick {
+                display: flex;
+                width: 100%;
+                align-items: center;
+                gap: 10px;
+                border: 0;
+                background: none;
+                padding: 0;
+                text-align: left;
+                cursor: pointer;
+                border-radius: 999px;
+            }
+            .radio-dot {
+                flex: none;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                border: 1.5px solid var(--muted);
+                display: grid;
+                place-items: center;
+            }
+            .radio-dot::after {
+                content: "";
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--accent);
+                transform: scale(0.5);
+                opacity: 0;
+                transition:
+                    transform 180ms var(--ease-out),
+                    opacity 180ms var(--ease-out);
+            }
+            .col-pick[aria-checked="true"] .radio-dot {
+                border-color: var(--accent);
+            }
+            .col-pick[aria-checked="true"] .radio-dot::after {
+                transform: scale(1);
+                opacity: 1;
+            }
+            .col-name {
+                font: 500 26px/1.15 var(--serif);
+            }
+            .col-meta {
+                display: block;
+                margin: 6px 0 0 28px;
+                font-size: 14px;
+                color: var(--muted);
+            }
+            .col-note {
+                margin: 8px 0 0 28px;
+                font: italic 16px/1.4 var(--serif);
+                color: var(--muted);
+            }
+            .col-cell {
+                list-style: none;
+                margin: 0;
+                padding: 12px 0;
+                border-top: 1px solid var(--line);
+            }
+            .col-cell .ing {
+                grid-template-columns: 4.75rem minmax(0, 1fr);
+                font-size: 15px;
+                padding: 4px 0;
+            }
+            .none {
+                font: italic 16px/1.4 var(--serif);
+                color: var(--muted);
+                padding: 4px 0;
+            }
+            .lineup-lower {
+                display: grid;
+                grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+                gap: 56px;
+                margin-top: 64px;
+                align-items: start;
+            }
+            .method-for {
+                font-style: italic;
+                color: var(--muted);
+            }
+            .shared-title {
+                font: 500 22px/1.2 var(--serif);
+                margin: 0 0 12px;
+            }
+            .lineup-lower .notes {
+                margin-bottom: 20px;
+            }
+            .lineup-hint {
+                margin: 0 0 18px;
+                font-size: 15px;
+                color: var(--muted);
+            }
+            @media (max-width: 899px) {
+                .lineup {
+                    display: flex;
+                    gap: 10px;
+                    overflow-x: auto;
+                    scroll-snap-type: x mandatory;
+                    scroll-padding: 0 20px;
+                    margin: 0 -20px;
+                    padding: 0 20px 6px;
+                    scrollbar-width: none;
+                }
+                .lineup::-webkit-scrollbar {
+                    display: none;
+                }
+                .col {
+                    flex: 0 0 80%;
+                    display: block;
+                    scroll-snap-align: start;
+                    border: 1px solid var(--line);
+                }
+                .col.is-chosen {
+                    border-color: transparent;
+                }
+                .lineup-lower {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 48px;
+                    margin-top: 48px;
+                }
+                .lineup-head .h2 {
+                    width: 100%;
+                }
+                .lineup-ctl {
+                    width: 100%;
+                }
+                .lineup-ctl .seg {
+                    flex: 1;
+                    min-width: 0;
+                }
+                .lineup-ctl > span {
+                    min-width: 58px;
+                }
+            }
+
+            /* ---------- 4. Sentence: the controls live in a sentence ---------- */
+            .say {
+                margin-top: 80px;
+                padding: 36px 0 32px;
+                border-top: 1px solid var(--line);
+                border-bottom: 1px solid var(--line);
+            }
+            .say-line {
+                margin: 0;
+                font: 400 clamp(30px, 3.4vw, 42px) / 1.35 var(--serif);
+                letter-spacing: -0.01em;
+                text-wrap: balance;
+            }
+            .tok-wrap {
+                position: relative;
+                display: inline-block;
+            }
+            .tok {
+                display: inline-flex;
+                align-items: baseline;
+                gap: 0.18em;
+                border: 0;
+                padding: 0 0.32em 0.04em;
+                margin: 0 0.02em;
+                border-radius: 999px;
+                background: var(--accent-soft);
+                color: var(--accent);
+                font: italic 500 1em/1.2 var(--serif);
+                cursor: pointer;
+                transition:
+                    transform 140ms var(--ease-out),
+                    background-color 150ms ease;
+            }
+            .tok:active {
+                transform: scale(0.97);
+            }
+            .tok-chev {
+                display: inline-block;
+                width: 0.32em;
+                height: 0.32em;
+                border-right: 2px solid currentColor;
+                border-bottom: 2px solid currentColor;
+                transform: translateY(-0.12em) rotate(45deg);
+                transition: transform 180ms var(--ease-out);
+            }
+            .tok[aria-expanded="true"] .tok-chev {
+                transform: translateY(0.04em) rotate(225deg);
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .tok:hover {
+                    background: color-mix(in srgb, var(--accent) 14%, transparent);
+                }
+            }
+            .menu[hidden] {
+                display: none;
+            }
+            .menu {
+                display: block;
+                position: absolute;
+                z-index: 20;
+                top: calc(100% + 8px);
+                left: 0;
+                min-width: 260px;
+                max-width: min(340px, calc(100vw - 32px));
+                padding: 6px;
+                border-radius: var(--r-box);
+                background: var(--bg-elev);
+                border: 1px solid var(--line);
+                box-shadow: var(--shadow);
+                font: 400 16px/1.35 var(--sans);
+                letter-spacing: 0;
+                transform-origin: top left;
+            }
+            .menu[data-align="right"] {
+                left: auto;
+                right: 0;
+                transform-origin: top right;
+            }
+            .menu-label {
+                display: block;
+                padding: 8px 12px 6px;
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--muted);
+            }
+            .menu-item {
+                display: grid;
+                grid-template-columns: 18px minmax(0, 1fr);
+                gap: 2px 10px;
+                width: 100%;
+                padding: 9px 12px 9px 10px;
+                border: 0;
+                border-radius: 8px;
+                background: none;
+                text-align: left;
+                cursor: pointer;
+                font-style: normal;
+            }
+            .menu-item:focus {
+                outline: none;
+                background: var(--surface);
+            }
+            .menu-item:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: -2px;
+            }
+            .menu-check {
+                grid-row: span 2;
+                color: var(--accent);
+                font-weight: 600;
+                visibility: hidden;
+            }
+            .menu-item[aria-checked="true"] .menu-check {
+                visibility: visible;
+            }
+            .menu-name,
+            .menu-note {
+                display: block;
+                grid-column: 2;
+            }
+            .menu-name {
+                font-weight: 500;
+            }
+            .menu-note {
+                font-size: 13px;
+                color: var(--muted);
+            }
+            .say-notes {
+                margin-top: 18px;
+            }
+            .say-body {
+                display: grid;
+                grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+                gap: 72px;
+                margin-top: 56px;
+                align-items: start;
+            }
+            .echo {
+                margin: -8px 0 18px;
+                font-size: 15px;
+                color: var(--muted);
+            }
+            .echo-btn {
+                border: 0;
+                background: none;
+                padding: 8px 4px;
+                margin: -8px 0;
+                color: var(--accent);
+                font-weight: 500;
+                cursor: pointer;
+                text-decoration: underline;
+                text-underline-offset: 3px;
+            }
+            @media (max-width: 859px) {
+                .say-body {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 48px;
+                }
+            }
+
+            /* ---------- Phone ---------- */
+            @media (max-width: 759px) {
+                .page {
+                    padding: 72px 20px 72px;
+                }
+                .site {
+                    padding-bottom: 24px;
+                }
+                .hero {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 0;
+                }
+                .partof,
+                .chips {
+                    align-self: flex-start;
+                }
+                .ing {
+                    grid-template-columns: 4.5rem minmax(0, 1fr);
+                }
+                .hero-text {
+                    display: contents;
+                }
+                .partof {
+                    order: 1;
+                }
+                .title {
+                    order: 2;
+                    margin-bottom: 16px;
+                }
+                .chips {
+                    order: 3;
+                    margin-bottom: 24px;
+                }
+                .photo-fig {
+                    order: 4;
+                }
+                .details {
+                    order: 5;
+                    margin-top: 24px;
+                    gap: 0 28px;
+                }
+                .story {
+                    order: 6;
+                    margin-top: 24px;
+                }
+                .photo {
+                    aspect-ratio: 4 / 3;
+                }
+                .story p {
+                    font-size: 19px;
+                }
+                .details dd {
+                    font-size: 22px;
+                }
+                .read,
+                .say {
+                    margin-top: 48px;
+                }
+                .lineup-sec {
+                    margin-top: 56px;
+                }
+                .version {
+                    padding: 16px;
+                }
+                .version-row {
+                    grid-template-columns: 1fr;
+                    gap: 6px;
+                }
+                .diff-bar {
+                    flex-direction: column;
+                    gap: 10px;
+                }
+                .d-line {
+                    margin-left: 18px;
+                }
+                .mark {
+                    left: -20px;
+                }
+                .step-t {
+                    font-size: 18px;
+                }
+                .say-line {
+                    font-size: 28px;
+                }
+                .foot {
+                    margin-top: 56px;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .seg-thumb,
+                .switch-track::after,
+                .strike::after,
+                .tok-chev,
+                .radio-dot::after {
+                    transition: none;
+                }
+            }
+        </style>
+        <style>
+            .proto-picker {
+                position: fixed;
+                bottom: 24px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 2147483647;
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                padding: 4px;
+                border-radius: 999px;
+                background: rgba(10, 10, 10, 0.82);
+                -webkit-backdrop-filter: blur(12px) saturate(1.4);
+                backdrop-filter: blur(12px) saturate(1.4);
+                box-shadow:
+                    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                    0 8px 24px rgba(0, 0, 0, 0.24),
+                    0 2px 6px rgba(0, 0, 0, 0.12);
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                font-size: 13px;
+                line-height: 1;
+                -webkit-font-smoothing: antialiased;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+
+            .proto-picker-highlight {
+                position: absolute;
+                top: 4px;
+                left: 0;
+                height: 28px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.12);
+                will-change: transform;
+            }
+
+            /* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+            .proto-picker[data-ready] .proto-picker-highlight {
+                transition:
+                    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+                    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .proto-picker[data-ready] .proto-picker-highlight {
+                    transition: none;
+                }
+            }
+
+            .proto-picker-item {
+                position: relative; /* sits above the highlight */
+                display: flex;
+                align-items: center;
+                height: 28px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 999px;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.55);
+                font: inherit;
+                cursor: pointer;
+                transition: color 150ms ease-out;
+            }
+
+            .proto-picker-item:hover {
+                color: rgba(255, 255, 255, 0.85);
+            }
+
+            .proto-picker-item:active {
+                transform: scale(0.97);
+            }
+
+            .proto-picker-item:focus-visible {
+                outline: 2px solid rgba(255, 255, 255, 0.4);
+                outline-offset: 2px;
+            }
+
+            .proto-picker-item[data-active] {
+                color: #fff;
+            }
+
+            .proto-picker-divider {
+                width: 1px;
+                height: 16px;
+                margin: 0 4px;
+                background: rgba(255, 255, 255, 0.12);
+            }
+
+            .proto-picker-replay {
+                padding: 0 10px;
+                font-size: 14px;
+            }
+
+            .proto-picker[data-position="top"] {
+                bottom: auto;
+                top: 24px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="stage"></div>
+
+        <!-- Picker pinned top: the Dock variant docks its controls to the bottom of the screen on phones. -->
+        <nav class="proto-picker" aria-label="Prototype variants" data-position="top">
+            <span class="proto-picker-highlight" aria-hidden="true"></span>
+            <button class="proto-picker-item" data-active aria-current="true">Dock</button>
+            <button class="proto-picker-item">Redline</button>
+            <button class="proto-picker-item">Lineup</button>
+            <button class="proto-picker-item">Sentence</button>
+        </nav>
+
+        <script>
+            /* ===================== Content (shaped like the planned data model) ===================== */
+            // Scales are shared and Admin-managed: named, ordered level sets with one default.
+            const SCALES = {
+                richness: {
+                    name: "Richness",
+                    default: "normal",
+                    levels: [
+                        { id: "healthy", name: "Healthy" },
+                        { id: "normal", name: "Normal" },
+                        { id: "fatass", name: "Fat-ass" },
+                    ],
+                },
+                heat: {
+                    name: "Heat",
+                    default: "mild",
+                    levels: [
+                        { id: "mild", name: "Mild" },
+                        { id: "spicy", name: "Spicy" },
+                        { id: "unhinged", name: "Unhinged" },
+                    ],
+                },
+            };
+
+            const CATEGORIES = {
+                bougie: {
+                    name: "Bougie & annoying",
+                    blurb: "Super bougie and annoying to make, but low key impress as fuck.",
+                },
+                comfort: { name: "Mid but slaps", blurb: "Low key kind of mid, but comforting and they slap." },
+                crowd: {
+                    name: "Feeds a crowd",
+                    blurb: "Easy-ish, makes a lot, impresses people, and everyone loves it.",
+                },
+            };
+
+            // Lines carry optional tags {scale: [levels]}; untagged lines show at every level.
+            const RECIPES = {
+                steak: {
+                    id: "steak",
+                    title: "Pan-seared steak",
+                    partOf: { name: "Steak night", href: "#meal/steak-night" },
+                    categories: ["bougie", "comfort"],
+                    serves: 2,
+                    details: { time: 25, cost: 2 },
+                    photoAlt: "A sliced pan-seared steak on a white plate, pink in the middle, with herbs on the side.",
+                    caption: "Photo coming as soon as I stop eating it before I can shoot it.",
+                    story: [
+                        "Restaurant steak is kind of a scam. You're paying seventy bucks for salt, a ripping hot pan, and someone who isn't scared of a little smoke.",
+                        "That's the whole trick: dry steak, very hot pan, and mostly leaving the damn thing alone. Open a window first. Your smoke alarm is going to have opinions.",
+                    ],
+                    scales: ["richness"],
+                    levelInfo: {
+                        richness: {
+                            healthy: {
+                                note: "Lean cut, barely any oil. Still a steak, not a punishment.",
+                                time: 20,
+                                cost: 2,
+                            },
+                            normal: { note: "The Tuesday steak. Nothing to prove." },
+                            fatass: { note: "This is a lot of butter. That's the point.", time: 45, cost: 3 },
+                        },
+                    },
+                    ingredients: [
+                        {
+                            id: "sirloin",
+                            qty: 2,
+                            item: ["sirloin steak", "sirloin steaks"],
+                            note: "about 8 oz each",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "strip",
+                            qty: 2,
+                            item: ["striploin steak", "striploin steaks"],
+                            note: "about 10 oz each, 1¼ inches thick",
+                            tags: { richness: ["normal"] },
+                        },
+                        {
+                            id: "ribeye",
+                            qty: 1,
+                            whole: true,
+                            item: ["bone-in ribeye", "bone-in ribeyes"],
+                            note: "about 2 lb, 2 inches thick",
+                            tags: { richness: ["fatass"] },
+                        },
+                        { id: "salt", item: "Kosher salt", note: "more than you think" },
+                        { id: "pepper", item: "Black pepper", note: "freshly ground" },
+                        {
+                            id: "oil-tsp",
+                            qty: 1,
+                            unit: "tsp",
+                            item: "neutral oil",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "oil",
+                            qty: 2,
+                            unit: "tbsp",
+                            item: "neutral oil",
+                            note: "avocado or canola",
+                            tags: { richness: ["normal", "fatass"] },
+                        },
+                        {
+                            id: "butter",
+                            qty: 6,
+                            unit: "tbsp",
+                            item: "unsalted butter",
+                            note: "yes, six",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "garlic",
+                            qty: 6,
+                            unit: ["clove", "cloves"],
+                            item: "garlic",
+                            note: "smashed",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "thyme",
+                            qty: 5,
+                            unit: ["sprig", "sprigs"],
+                            item: "thyme",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "rosemary",
+                            qty: 2,
+                            unit: ["sprig", "sprigs"],
+                            item: "rosemary",
+                            tags: { richness: ["fatass"] },
+                        },
+                        { id: "flaky", item: "Flaky salt", note: "to finish" },
+                    ],
+                    steps: [
+                        {
+                            id: "dry",
+                            text: "Pat the steak bone dry with paper towels and salt it hard on every side. If you can do this the night before and leave it uncovered in the fridge, do it. Otherwise give it 45 minutes on the counter.",
+                        },
+                        {
+                            id: "heat",
+                            text: "Get a cast-iron pan screaming hot over high heat, about 5 minutes. A little smoke is correct.",
+                        },
+                        {
+                            id: "sear-lean",
+                            text: "Rub the oil on the steaks, not the pan. Lay them in and sear 3 minutes a side for medium-rare. Don't poke them.",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "sear-strip",
+                            text: "Add the oil, then lay the steaks in, away from you. Flip every minute or so for 6 to 8 minutes total, until the middle hits 125°F. Flipping a lot is fine, it cooks more evenly.",
+                            tags: { richness: ["normal"] },
+                        },
+                        {
+                            id: "sear-ribeye",
+                            text: "Add the oil and sear the ribeye 2 minutes a side to get a crust going. Then stand it up on its fat cap with tongs for 2 minutes so the fat renders instead of staying chewy.",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "baste",
+                            text: "Drop the heat to medium. Throw in the butter, garlic, thyme and rosemary. When it foams, tilt the pan and spoon butter over the steak nonstop for 5 to 6 minutes, flipping once, until it reads 125°F next to the bone.",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "rest",
+                            text: "Rest the steaks on a board for 5 minutes.",
+                            tags: { richness: ["healthy", "normal"] },
+                        },
+                        {
+                            id: "rest-ribeye",
+                            text: "Rest it on a rack for 10 minutes and pour every bit of the pan butter, garlic and herbs over the top. Do not throw that butter out. Dunk bread in it.",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "slice",
+                            text: "Slice against the grain, hit it with flaky salt, and eat it before anyone asks for a bite.",
+                        },
+                    ],
+                },
+                mapo: {
+                    id: "mapo",
+                    title: "Mapo tofu",
+                    partOf: { name: "Takeout night", href: "#meal/takeout-night" },
+                    categories: ["comfort", "crowd"],
+                    serves: 4,
+                    details: { time: 30, cost: 1 },
+                    photoAlt:
+                        "Mapo tofu in a shallow bowl: soft white tofu in a glossy red sauce, topped with sliced scallions.",
+                    caption: "Real photo pending. Imagine it redder.",
+                    story: [
+                        "This is what I make when I want to feel something. Silky tofu, crispy little bits of pork, and a sauce that makes your mouth go numb in a way that's weirdly addictive.",
+                        "Go to an Asian grocery and get proper doubanjiang (the Pixian kind) and whole Sichuan peppercorns. The sad jar from the regular store makes sad mapo tofu, and you'll blame me.",
+                    ],
+                    scales: ["richness", "heat"],
+                    levelInfo: {
+                        richness: {
+                            healthy: { note: "Mushrooms instead of pork. Honestly still slaps." },
+                            normal: {},
+                            fatass: {
+                                note: "Lard. Yes, really. It's why takeout tastes like takeout.",
+                                time: 35,
+                                cost: 2,
+                            },
+                        },
+                        heat: {
+                            mild: { note: "Mild still has a kick. Doubanjiang isn't ketchup." },
+                            spicy: { note: "Where I usually land." },
+                            unhinged: {
+                                note: "Have milk ready. Wash your hands before you touch your eyes. Or anything else.",
+                            },
+                        },
+                    },
+                    ingredients: [
+                        { id: "tofu", qty: 1, unit: "lb", item: "soft tofu", note: "cut into 1-inch cubes" },
+                        {
+                            id: "shiitake",
+                            qty: 6,
+                            unit: "oz",
+                            item: "shiitake mushrooms",
+                            note: "finely chopped",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "pork",
+                            qty: 6,
+                            unit: "oz",
+                            item: "ground pork",
+                            tags: { richness: ["normal"] },
+                        },
+                        {
+                            id: "pork-fat",
+                            qty: 10,
+                            unit: "oz",
+                            item: "ground pork",
+                            note: "the fattiest you can find",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "oil-1",
+                            qty: 1,
+                            unit: "tbsp",
+                            item: "neutral oil",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "oil-3",
+                            qty: 3,
+                            unit: "tbsp",
+                            item: "neutral oil",
+                            tags: { richness: ["normal"] },
+                        },
+                        {
+                            id: "lard",
+                            qty: 3,
+                            unit: "tbsp",
+                            item: "lard",
+                            note: "or the bacon fat you've been hoarding",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "dbj-1",
+                            qty: 1,
+                            unit: "tbsp",
+                            item: "doubanjiang",
+                            note: "Pixian chili bean paste",
+                            tags: { heat: ["mild"] },
+                        },
+                        {
+                            id: "dbj-2",
+                            qty: 2,
+                            unit: "tbsp",
+                            item: "doubanjiang",
+                            note: "Pixian chili bean paste",
+                            tags: { heat: ["spicy"] },
+                        },
+                        {
+                            id: "dbj-3",
+                            qty: 3,
+                            unit: "tbsp",
+                            item: "doubanjiang",
+                            note: "Pixian chili bean paste",
+                            tags: { heat: ["unhinged"] },
+                        },
+                        {
+                            id: "beans",
+                            qty: 1,
+                            unit: "tbsp",
+                            item: "fermented black beans",
+                            note: "rinsed and chopped",
+                        },
+                        { id: "garlic", qty: 4, unit: ["clove", "cloves"], item: "garlic", note: "minced" },
+                        { id: "ginger", qty: 1, unit: "tbsp", item: "ginger", note: "minced" },
+                        {
+                            id: "chilies",
+                            qty: 8,
+                            item: ["dried red chili", "dried red chilies"],
+                            note: "snipped into pieces",
+                            tags: { heat: ["unhinged"] },
+                        },
+                        { id: "stock", qty: 1, unit: ["cup", "cups"], item: "chicken stock", note: "or water" },
+                        { id: "soy", qty: 1, unit: "tbsp", item: "soy sauce" },
+                        { id: "sugar", qty: 1, unit: "tsp", item: "sugar" },
+                        {
+                            id: "starch",
+                            qty: 1.5,
+                            unit: "tbsp",
+                            item: "cornstarch",
+                            note: "stirred into twice as much water",
+                        },
+                        {
+                            id: "sichuan-½",
+                            qty: 0.5,
+                            unit: "tsp",
+                            item: "ground Sichuan peppercorn",
+                            note: "toasted first",
+                            tags: { heat: ["mild"] },
+                        },
+                        {
+                            id: "sichuan-1",
+                            qty: 1,
+                            unit: "tsp",
+                            item: "ground Sichuan peppercorn",
+                            note: "toasted first",
+                            tags: { heat: ["spicy"] },
+                        },
+                        {
+                            id: "sichuan-2",
+                            qty: 2,
+                            unit: "tsp",
+                            item: "ground Sichuan peppercorn",
+                            note: "toasted first",
+                            tags: { heat: ["unhinged"] },
+                        },
+                        {
+                            id: "chili-oil-1",
+                            qty: 1,
+                            unit: "tbsp",
+                            item: "chili oil",
+                            note: "to finish",
+                            tags: { heat: ["spicy"] },
+                        },
+                        {
+                            id: "chili-oil-3",
+                            qty: 3,
+                            unit: "tbsp",
+                            item: "chili oil",
+                            note: "to finish",
+                            tags: { heat: ["unhinged"], richness: ["normal", "fatass"] },
+                        },
+                        {
+                            id: "chili-flakes",
+                            qty: 2,
+                            unit: "tsp",
+                            item: "chili flakes",
+                            note: "to finish, instead of oil",
+                            tags: { heat: ["unhinged"], richness: ["healthy"] },
+                        },
+                        { id: "scallions", qty: 3, item: ["scallion", "scallions"], note: "sliced" },
+                        { id: "rice", item: "Steamed rice", note: "for serving" },
+                    ],
+                    steps: [
+                        {
+                            id: "blanch",
+                            text: "Bring a pot of salted water to a bare simmer and slide the tofu in for 2 minutes. It firms up so it doesn't fall apart later. Drain gently.",
+                        },
+                        {
+                            id: "fry-shiitake",
+                            text: "Heat the oil in a wok over medium-high. Fry the mushrooms until browned and a little crispy, about 5 minutes.",
+                            tags: { richness: ["healthy"] },
+                        },
+                        {
+                            id: "fry-pork",
+                            text: "Heat the oil in a wok over medium-high. Fry the pork, breaking it up, until browned and crispy at the edges, 5 to 6 minutes.",
+                            tags: { richness: ["normal"] },
+                        },
+                        {
+                            id: "fry-pork-lard",
+                            text: "Melt the lard in a wok over medium-high. Fry the pork, breaking it up, until it's deeply browned and crispy, 6 to 7 minutes. Don't rush this part.",
+                            tags: { richness: ["fatass"] },
+                        },
+                        {
+                            id: "chilies",
+                            text: "Toss in the dried chilies for 30 seconds, until they darken. Darker, not black. Black is bitter.",
+                            tags: { heat: ["unhinged"] },
+                        },
+                        {
+                            id: "paste",
+                            text: "Turn the heat to medium-low. Add the doubanjiang and fry until the oil turns red, about a minute. Add the black beans, garlic and ginger for another 30 seconds.",
+                        },
+                        {
+                            id: "simmer",
+                            text: "Pour in the stock, soy sauce and sugar and bring it to a simmer. Slide in the tofu and simmer 5 minutes. Shake the pan, don't stir. Stirring is how you get scrambled tofu.",
+                        },
+                        {
+                            id: "thicken",
+                            text: "Add the cornstarch slurry in three goes, shaking between each, until the sauce is glossy and clings.",
+                        },
+                        {
+                            id: "finish",
+                            text: "Off the heat, hit it with the Sichuan pepper and scallions, then serve it over rice.",
+                        },
+                        {
+                            id: "chili-oil",
+                            text: "Spoon the chili oil (or flakes) over the top right before it goes on the table.",
+                            tags: { heat: ["spicy", "unhinged"] },
+                        },
+                    ],
+                },
+            };
+
+            /* ===================== State ===================== */
+            const state = {
+                recipe: "steak",
+                by: {},
+                showDiff: true,
+            };
+            for (const r of Object.values(RECIPES)) {
+                const levels = {};
+                for (const s of r.scales) levels[s] = SCALES[s].default;
+                state.by[r.id] = { levels, servings: r.serves, compare: r.scales[0] };
+            }
+            // Recipe, levels and servings live in the URL so a version can be linked (and survives variant flips).
+            function readUrl() {
+                const q = new URLSearchParams(location.search);
+                if (RECIPES[q.get("r")]) state.recipe = q.get("r");
+                const st = state.by[state.recipe];
+                for (const s of RECIPES[state.recipe].scales)
+                    if (SCALES[s].levels.some((l) => l.id === q.get(s))) st.levels[s] = q.get(s);
+                const n = parseInt(q.get("serves"), 10);
+                if (n >= 1 && n <= 12) st.servings = n;
+            }
+            function writeUrl() {
+                const url = new URL(location);
+                for (const k of ["r", "serves", ...Object.keys(SCALES)]) url.searchParams.delete(k);
+                url.searchParams.set("r", state.recipe);
+                const st = state.by[state.recipe];
+                for (const [s, l] of Object.entries(st.levels)) url.searchParams.set(s, l);
+                url.searchParams.set("serves", st.servings);
+                history.replaceState(null, "", url);
+            }
+            readUrl();
+            const R = () => RECIPES[state.recipe];
+            const S = () => state.by[state.recipe];
+
+            /* ===================== Helpers ===================== */
+            const esc = (s) =>
+                String(s).replace(
+                    /[&<>"']/g,
+                    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "’" })[c],
+                );
+            const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+            const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+            const EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+            const levelName = (scale, id) => SCALES[scale].levels.find((l) => l.id === id).name;
+            const plural = (v, n) => (Array.isArray(v) ? v[n > 1 ? 1 : 0] : v);
+            const isDefault = (levels) => Object.entries(levels).every(([s, l]) => SCALES[s].default === l);
+
+            function visible(line, levels) {
+                return Object.entries(line.tags || {}).every(([s, ls]) => ls.includes(levels[s]));
+            }
+
+            function fmtQty(q) {
+                if (q >= 10) return String(Math.round(q));
+                let r = Math.round(q * 4) / 4;
+                if (r === 0) r = 0.25;
+                const w = Math.floor(r);
+                const f = { 0: "", 0.25: "¼", 0.5: "½", 0.75: "¾" }[r - w];
+                return (w ? String(w) : "") + f;
+            }
+
+            function ingHtml(line, st, r) {
+                let qty = "";
+                let n = 1;
+                if (line.qty != null) {
+                    const raw = (line.qty * st.servings) / r.serves;
+                    n = line.whole ? Math.ceil(raw - 1e-9) : raw;
+                    const unit = line.unit ? " " + plural(line.unit, n) : "";
+                    qty = (line.whole ? String(n) : fmtQty(n)) + unit;
+                }
+                const item = plural(line.item, n);
+                const note = line.note ? `<span class="inote">, ${esc(line.note)}</span>` : "";
+                return { qty, text: `${esc(item)}${note}` };
+            }
+            function ingInner(line, st, r, extra = "") {
+                const { qty, text } = ingHtml(line, st, r);
+                return `<span class="qty">${esc(qty)}</span><span>${text}${extra}</span>`;
+            }
+
+            function detailsFor(r, levels) {
+                const d = { ...r.details };
+                for (const s of r.scales) {
+                    const o = r.levelInfo[s]?.[levels[s]];
+                    if (o?.time) d.time = o.time;
+                    if (o?.cost) d.cost = o.cost;
+                }
+                return d;
+            }
+            const fmtTime = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`);
+            const costWord = (c) => ["cheap", "mid-range", "pricey"][c - 1];
+            const costHtml = (c) =>
+                `<span aria-hidden="true">${"$".repeat(c)}<span class="faint">${"$".repeat(3 - c)}</span></span><span class="sr-only">${costWord(c)}</span>`;
+
+            function notesFor(r, levels) {
+                return r.scales
+                    .map((s) => ({ s, l: levels[s], note: r.levelInfo[s]?.[levels[s]]?.note }))
+                    .filter((n) => n.note)
+                    .map((n) => ({
+                        key: `${n.s}:${n.l}`,
+                        html: `<b>${esc(levelName(n.s, n.l))}:</b> ${esc(n.note)}`,
+                    }));
+            }
+
+            function summaryLine(r, st) {
+                const d = detailsFor(r, st.levels);
+                const lv = r.scales.map((s) => levelName(s, st.levels[s])).join(", ");
+                const ni = r.ingredients.filter((l) => visible(l, st.levels)).length;
+                const ns = r.steps.filter((l) => visible(l, st.levels)).length;
+                return `${lv}. ${ni} ingredients, ${ns} steps. ${fmtTime(d.time)}, ${costWord(d.cost)}, serves ${st.servings}.`;
+            }
+
+            /* ---------- Keyed list patching + FLIP (transform/opacity only) ---------- */
+            function patchList(list, items, tag = "li") {
+                const existing = new Map();
+                for (const c of list.children) if (!c.hasAttribute("data-ghost")) existing.set(c.dataset.key, c);
+                const keep = new Set(items.map((i) => i.key));
+                const ghosts = [];
+                existing.forEach((el, k) => {
+                    if (!keep.has(k))
+                        ghosts.push({ el, top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth });
+                });
+                let prev = null;
+                for (const it of items) {
+                    let el = existing.get(it.key);
+                    if (!el) {
+                        el = document.createElement(tag);
+                        el.dataset.key = it.key;
+                    }
+                    if (!("_html" in el)) {
+                        // Rendered from a string: adopt it if the markup already matches.
+                        const t = document.createElement("template");
+                        t.innerHTML = it.html;
+                        el._html = el.innerHTML === t.innerHTML ? it.html : null;
+                    }
+                    const fresh = !existing.has(it.key);
+                    if (el._html !== it.html) {
+                        el.innerHTML = it.html;
+                        el._html = it.html;
+                        // Flush with the old class so class-driven transitions (the strike line) still run.
+                        if (!fresh) void el.offsetWidth;
+                    }
+                    if (el.className !== (it.cls || "")) el.className = it.cls || "";
+                    el.dataset.flip = `${list.dataset.list}:${it.key}`;
+                    const ref = prev ? prev.nextSibling : list.firstChild;
+                    if (el !== ref) list.insertBefore(el, ref);
+                    prev = el;
+                }
+                for (const g of ghosts) {
+                    const el = g.el;
+                    el.removeAttribute("data-flip");
+                    el.setAttribute("data-ghost", "");
+                    el.setAttribute("aria-hidden", "true");
+                    el.style.cssText = `position:absolute;top:${g.top}px;left:${g.left}px;width:${g.width}px;margin:0;pointer-events:none`;
+                    list.appendChild(el);
+                    const a = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+                        duration: reduceMotion.matches ? 120 : 150,
+                        easing: EASE_OUT,
+                        fill: "forwards",
+                    });
+                    a.onfinish = () => el.remove();
+                    a.oncancel = () => el.remove();
+                }
+            }
+
+            const ours = (a) => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation);
+
+            // Measure, mutate, then animate every [data-flip] element from where it was.
+            function morph(root, mutate) {
+                const before = new Map();
+                root.querySelectorAll("[data-flip]").forEach((el) => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width || r.height) before.set(el.dataset.flip, r);
+                });
+                root.querySelectorAll("[data-ghost]").forEach((el) => el.remove());
+                root.getAnimations({ subtree: true })
+                    .filter(ours)
+                    .forEach((a) => a.cancel());
+                mutate();
+                let n = 0;
+                root.querySelectorAll("[data-flip]").forEach((el) => {
+                    const b = before.get(el.dataset.flip);
+                    const a = el.getBoundingClientRect();
+                    if (!a.width && !a.height) return;
+                    if (!b) {
+                        el.animate(
+                            reduceMotion.matches
+                                ? [{ opacity: 0 }, { opacity: 1 }]
+                                : [
+                                      { opacity: 0, transform: "translateY(6px)" },
+                                      { opacity: 1, transform: "none" },
+                                  ],
+                            {
+                                duration: reduceMotion.matches ? 150 : 220,
+                                delay: reduceMotion.matches ? 0 : Math.min(n++, 5) * 30,
+                                easing: EASE_OUT,
+                                fill: "backwards",
+                            },
+                        );
+                        return;
+                    }
+                    if (reduceMotion.matches) return;
+                    const dx = b.left - a.left;
+                    const dy = b.top - a.top;
+                    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+                    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+                        duration: 240,
+                        easing: EASE_IN_OUT,
+                    });
+                });
+            }
+
+            function crossfade(el) {
+                el.getAnimations()
+                    .filter(ours)
+                    .forEach((a) => a.cancel());
+                el.animate(
+                    reduceMotion.matches
+                        ? [{ opacity: 0.4 }, { opacity: 1 }]
+                        : [
+                              { opacity: 0.35, filter: "blur(3px)" },
+                              { opacity: 1, filter: "blur(0px)" },
+                          ],
+                    { duration: 220, easing: EASE_OUT },
+                );
+            }
+
+            let liveTimer = 0;
+            function announce(root, text) {
+                const live = root.querySelector("[data-live]");
+                if (!live) return;
+                clearTimeout(liveTimer);
+                liveTimer = setTimeout(() => (live.textContent = text), 250);
+            }
+
+            /* ---------- Shared markup ---------- */
+            function seg({ labelledby, label, options, action, scale = "", orient = "h", value }) {
+                const i = Math.max(
+                    0,
+                    options.findIndex((o) => o.value === value),
+                );
+                const name = labelledby ? `aria-labelledby="${labelledby}"` : `aria-label="${esc(label)}"`;
+                return `<div class="seg" role="radiogroup" ${name} data-orient="${orient}" data-seg="${action}:${scale}" style="--n:${options.length}">
+                    <span class="seg-thumb" aria-hidden="true" style="--i:${i}"></span>
+                    ${options
+                        .map(
+                            (o) =>
+                                `<button type="button" class="seg-opt" role="radio" aria-checked="${o.value === value}" tabindex="${o.value === value ? 0 : -1}" data-action="${action}" data-scale="${scale}" data-value="${o.value}">${esc(o.label)}</button>`,
+                        )
+                        .join("")}
+                </div>`;
+            }
+            function levelSeg(scale, value, opts = {}) {
+                return seg({
+                    labelledby: opts.labelledby,
+                    label: SCALES[scale].name,
+                    options: SCALES[scale].levels.map((l) => ({ value: l.id, label: l.name })),
+                    action: "level",
+                    scale,
+                    value,
+                    orient: opts.orient,
+                });
+            }
+            function updateSegs(root) {
+                const st = S();
+                root.querySelectorAll(".seg").forEach((g) => {
+                    const [action, scale] = g.dataset.seg.split(":");
+                    const value = action === "level" ? st.levels[scale] : action === "compare" ? st.compare : null;
+                    if (value == null) return;
+                    const opts = [...g.querySelectorAll('[role="radio"]')];
+                    opts.forEach((o, i) => {
+                        const on = o.dataset.value === value;
+                        o.setAttribute("aria-checked", on);
+                        o.tabIndex = on ? 0 : -1;
+                        if (on) g.querySelector(".seg-thumb").style.setProperty("--i", i);
+                    });
+                });
+            }
+
+            function stepper() {
+                const st = S();
+                return `<div class="stepper" role="group" aria-label="Servings">
+                    <span class="stepper-label" aria-hidden="true">Serves</span>
+                    <button type="button" data-action="servings" data-delta="-1" aria-label="Fewer servings" ${st.servings <= 1 ? "disabled" : ""}>&minus;</button>
+                    <output data-bind="servings" aria-live="polite" aria-label="Serves">${st.servings}</output>
+                    <button type="button" data-action="servings" data-delta="1" aria-label="More servings" ${st.servings >= 12 ? "disabled" : ""}>+</button>
+                </div>`;
+            }
+            function updateStepper(root) {
+                const st = S();
+                root.querySelectorAll('[data-bind="servings"]').forEach((o) => (o.textContent = st.servings));
+                root.querySelectorAll('[data-action="servings"]').forEach((b) => {
+                    b.disabled = b.dataset.delta === "-1" ? st.servings <= 1 : st.servings >= 12;
+                });
+            }
+
+            function header() {
+                return `<a class="skip" href="#main">Skip to the recipe</a>
+                <header class="site">
+                    <a class="wordmark" href="#">recipes</a>
+                    <div class="demo" role="group" aria-label="Demo recipe">
+                        <span aria-hidden="true">Demo:</span>
+                        ${Object.values(RECIPES)
+                            .map(
+                                (r) =>
+                                    `<button type="button" class="demo-btn" data-action="recipe" data-id="${r.id}" aria-pressed="${r.id === state.recipe}">${esc(r.title)}</button>`,
+                            )
+                            .join("")}
+                    </div>
+                </header>`;
+            }
+
+            function hero() {
+                const r = R();
+                const st = S();
+                const d = detailsFor(r, st.levels);
+                return `<section class="hero" aria-labelledby="title">
+                    <div class="hero-text">
+                        <a class="partof" href="${r.partOf.href}">Part of: <b>${esc(r.partOf.name)}</b></a>
+                        <h1 class="title" id="title">${esc(r.title)}</h1>
+                        <ul class="chips" aria-label="Categories">
+                            ${r.categories
+                                .map(
+                                    (c, i) =>
+                                        `<li><a class="chip${i === 0 ? " is-main" : ""}" href="#category/${c}" title="${esc(CATEGORIES[c].blurb)}">${esc(CATEGORIES[c].name)}${i === 0 ? '<span class="sr-only"> (main category)</span>' : ""}</a></li>`,
+                                )
+                                .join("")}
+                        </ul>
+                        <div class="story">${r.story.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+                        <dl class="details">
+                            <div><dt>Total time</dt><dd data-bind="time">${fmtTime(d.time)}</dd></div>
+                            <div><dt>Cost</dt><dd data-bind="cost">${costHtml(d.cost)}</dd></div>
+                            <div><dt>Serves</dt><dd data-bind="serves">${st.servings}</dd></div>
+                        </dl>
+                    </div>
+                    <figure class="photo-fig">
+                        <div class="photo" data-recipe="${r.id}" role="img" aria-label="${esc(r.photoAlt)}"></div>
+                        <figcaption>${esc(r.caption)}</figcaption>
+                    </figure>
+                </section>`;
+            }
+            function updateDetails(root) {
+                const r = R();
+                const st = S();
+                const d = detailsFor(r, st.levels);
+                const t = root.querySelector('[data-bind="time"]');
+                if (t) t.textContent = fmtTime(d.time);
+                const c = root.querySelector('[data-bind="cost"]');
+                if (c) c.innerHTML = costHtml(d.cost);
+                const s = root.querySelector('[data-bind="serves"]');
+                if (s) s.textContent = st.servings;
+            }
+
+            function footer() {
+                return `<footer class="foot" data-flip="foot">
+                    <span>recipes. things i cook, sorted by how i actually think about them.</span>
+                    <a href="${R().partOf.href}">More in ${esc(R().partOf.name)}</a>
+                </footer>`;
+            }
+
+            const ingItems = (lines) => lines.map((l) => ({ key: l.id, cls: "ing", html: ingInner(l, S(), R()) }));
+            const stepItems = (steps) =>
+                steps.map((s, i) => ({
+                    key: s.id,
+                    cls: "step",
+                    html: `<span class="step-n" aria-hidden="true">${i + 1}</span><p class="step-t">${esc(s.text)}</p>`,
+                }));
+            function renderList(name, items, tag = "ul", extraCls = "") {
+                const cls = { ing: "ing-list", steps: "steps", notes: "notes" }[name] || name;
+                const inner = items
+                    .map((i) =>
+                        name === "notes"
+                            ? `<p class="note" data-key="${i.key}" data-flip="notes:${i.key}">${i.html}</p>`
+                            : `<li class="${i.cls}" data-key="${i.key}" data-flip="${name}:${i.key}">${i.html}</li>`,
+                    )
+                    .join("");
+                if (name === "notes") return `<div class="notes ${extraCls}" data-list="notes">${inner}</div>`;
+                return `<${tag} class="${cls} ${extraCls}" role="list" data-list="${name}">${inner}</${tag}>`;
+            }
+            const noteItems = () => notesFor(R(), S().levels).map((n) => ({ ...n, cls: "note" }));
+
+            function visibleLines() {
+                const st = S();
+                const r = R();
+                return {
+                    ing: r.ingredients.filter((l) => visible(l, st.levels)),
+                    steps: r.steps.filter((l) => visible(l, st.levels)),
+                };
+            }
+
+            /* ===================== Variant 1: Dock ===================== */
+            const Dock = {
+                key: "dock",
+                render() {
+                    const r = R();
+                    const st = S();
+                    const v = visibleLines();
+                    return `<div class="v v-dock" data-variant="dock" data-scales="${r.scales.length}">
+                        <div class="page">
+                            ${header()}
+                            <main id="main">
+                                ${hero()}
+                                <div class="dock-body">
+                                    <aside class="dock" aria-labelledby="dock-title">
+                                        <h2 class="dock-title" id="dock-title">Make it</h2>
+                                        ${r.scales
+                                            .map(
+                                                (s) => `<div class="dock-scale">
+                                                    <span class="dock-label" id="dock-${s}">${SCALES[s].name}</span>
+                                                    ${levelSeg(s, st.levels[s], { labelledby: `dock-${s}`, orient: "v" })}
+                                                </div>`,
+                                            )
+                                            .join("")}
+                                    </aside>
+                                    <section class="ingredients" aria-labelledby="h-ing">
+                                        <div class="sec-head" data-flip="h:ing">
+                                            <h2 class="h2" id="h-ing">Ingredients</h2>
+                                            ${stepper()}
+                                        </div>
+                                        ${renderList("notes", noteItems())}
+                                        ${renderList("ing", ingItems(v.ing))}
+                                    </section>
+                                    <section class="method" aria-labelledby="h-method">
+                                        <h2 class="h2 sec-head" id="h-method" data-flip="h:method">Method</h2>
+                                        ${renderList("steps", stepItems(v.steps), "ol")}
+                                    </section>
+                                </div>
+                            </main>
+                            ${footer()}
+                        </div>
+                        <p class="sr-only" aria-live="polite" data-live></p>
+                    </div>`;
+                },
+                update(root, kind) {
+                    morph(root, () => {
+                        updateSegs(root);
+                        updateStepper(root);
+                        updateDetails(root);
+                        const v = visibleLines();
+                        patchList(root.querySelector('[data-list="notes"]'), noteItems(), "p");
+                        patchList(root.querySelector('[data-list="ing"]'), ingItems(v.ing));
+                        patchList(root.querySelector('[data-list="steps"]'), stepItems(v.steps));
+                    });
+                    announce(
+                        root,
+                        kind === "servings" ? `Serves ${S().servings}. Quantities updated.` : summaryLine(R(), S()),
+                    );
+                },
+            };
+
+            /* ===================== Variant 2: Redline (tracked changes) ===================== */
+            function diffLines(lines, levels, defaults, show) {
+                return lines
+                    .map((l) => {
+                        const now = visible(l, levels);
+                        const was = visible(l, defaults);
+                        let status = now ? (was ? "same" : "added") : was ? "removed" : null;
+                        if (!show && status === "removed") status = null;
+                        if (!show && status === "added") status = "same";
+                        if (!status) return null;
+                        const why =
+                            status === "added"
+                                ? Object.entries(l.tags || {})
+                                      .filter(([s, ls]) => !ls.includes(defaults[s]))
+                                      .map(([s]) => levelName(s, levels[s]))
+                                : [];
+                        return { line: l, status, why };
+                    })
+                    .filter(Boolean);
+            }
+            function diffPrefix(d) {
+                if (d.status === "added")
+                    return `<span class="mark" aria-hidden="true">+</span><span class="sr-only">Added for ${esc(d.why.join(" and "))}: </span>`;
+                if (d.status === "removed")
+                    return `<span class="mark" aria-hidden="true">&minus;</span><span class="sr-only">Removed: </span>`;
+                return `<span class="mark" aria-hidden="true"></span>`;
+            }
+            function trackedIng() {
+                const st = S();
+                const r = R();
+                const defaults = Object.fromEntries(r.scales.map((s) => [s, SCALES[s].default]));
+                return diffLines(r.ingredients, st.levels, defaults, state.showDiff).map((d) => {
+                    const { qty, text } = ingHtml(d.line, st, r);
+                    const tag =
+                        d.status === "added"
+                            ? `<span class="tag" aria-hidden="true">${esc(d.why.join(" + "))}</span>`
+                            : "";
+                    const removed = d.status === "removed";
+                    return {
+                        key: d.line.id,
+                        cls: `ing d-line is-${d.status}`,
+                        html: removed
+                            ? `${diffPrefix(d)}<span class="qty"><span class="strike">${esc(qty)}</span></span><span style="min-width:0"><span class="strike">${text}</span></span>`
+                            : `${diffPrefix(d)}<span class="qty">${esc(qty)}</span><span>${text}${tag}</span>`,
+                    };
+                });
+            }
+            function trackedSteps() {
+                const st = S();
+                const r = R();
+                const defaults = Object.fromEntries(r.scales.map((s) => [s, SCALES[s].default]));
+                let n = 0;
+                return diffLines(r.steps, st.levels, defaults, state.showDiff).map((d) => {
+                    const removed = d.status === "removed";
+                    const num = removed ? "" : ++n;
+                    const tag =
+                        d.status === "added"
+                            ? `<span class="tag" aria-hidden="true">${esc(d.why.join(" + "))}</span>`
+                            : "";
+                    return {
+                        key: d.line.id,
+                        cls: `step d-line is-${d.status}`,
+                        html: `${diffPrefix(d)}<span class="step-n" aria-hidden="true">${num}</span><p class="step-t">${removed ? `<span class="strike">${esc(d.line.text)}</span>` : esc(d.line.text) + tag}</p>`,
+                    };
+                });
+            }
+            function trackedSummary() {
+                const r = R();
+                const st = S();
+                const defaults = Object.fromEntries(r.scales.map((s) => [s, SCALES[s].default]));
+                const base = r.scales.map((s) => levelName(s, defaults[s])).join(" + ");
+                if (isDefault(st.levels))
+                    return `This is the default, <b>${esc(base)}</b>. Pick another level and every change shows up right in the recipe.`;
+                const count = (lines) => {
+                    const ds = diffLines(lines, st.levels, defaults, true);
+                    return [
+                        ds.filter((d) => d.status === "added").length,
+                        ds.filter((d) => d.status === "removed").length,
+                    ];
+                };
+                const [ia, ir] = count(r.ingredients);
+                const [sa, sr] = count(r.steps);
+                const d0 = detailsFor(r, defaults);
+                const d1 = detailsFor(r, st.levels);
+                const parts = [];
+                if (ia || ir) parts.push(`<b>${ia} ingredient${ia === 1 ? "" : "s"} in, ${ir} out</b>`);
+                if (sa || sr) parts.push(`${sa} new step${sa === 1 ? "" : "s"}, ${sr} gone`);
+                let tail = "";
+                if (d1.time !== d0.time) tail += ` ${fmtTime(d1.time)} instead of ${fmtTime(d0.time)}.`;
+                if (d1.cost !== d0.cost) tail += ` ${"$".repeat(d1.cost)} instead of ${"$".repeat(d0.cost)}.`;
+                return `Compared with ${esc(base)}: ${parts.join(", ")}.${tail}`;
+            }
+            const Tracked = {
+                key: "tracked",
+                render() {
+                    const r = R();
+                    const st = S();
+                    return `<div class="v v-tracked" data-variant="tracked">
+                        <div class="page">
+                            ${header()}
+                            <main id="main">
+                                ${hero()}
+                                <div class="read">
+                                    <section class="version" aria-label="Recipe version">
+                                        ${r.scales
+                                            .map(
+                                                (s) => `<div class="version-row">
+                                                    <span class="dock-label" id="tr-${s}">${SCALES[s].name}</span>
+                                                    ${levelSeg(s, st.levels[s], { labelledby: `tr-${s}` })}
+                                                </div>`,
+                                            )
+                                            .join("")}
+                                        <div class="diff-bar">
+                                            <p class="diff-summary" data-bind="summary">${trackedSummary()}</p>
+                                            <button type="button" class="switch" role="switch" aria-checked="${state.showDiff}" data-action="diff-toggle">
+                                                <span class="switch-track" aria-hidden="true"></span>Show changes
+                                            </button>
+                                        </div>
+                                    </section>
+                                    ${renderList("notes", noteItems())}
+                                    <section class="ingredients" aria-labelledby="h-ing">
+                                        <div class="sec-head" data-flip="h:ing">
+                                            <h2 class="h2" id="h-ing">Ingredients</h2>
+                                            ${stepper()}
+                                        </div>
+                                        ${renderList("ing", trackedIng())}
+                                    </section>
+                                    <section class="method" aria-labelledby="h-method">
+                                        <h2 class="h2 sec-head" id="h-method" data-flip="h:method">Method</h2>
+                                        ${renderList("steps", trackedSteps(), "ol")}
+                                    </section>
+                                </div>
+                            </main>
+                            ${footer()}
+                        </div>
+                        <p class="sr-only" aria-live="polite" data-live></p>
+                    </div>`;
+                },
+                update(root, kind) {
+                    // Rows that only change status are patched in place, so the strike line can draw itself.
+                    morph(root, () => {
+                        updateSegs(root);
+                        updateStepper(root);
+                        updateDetails(root);
+                        root.querySelector('[data-bind="summary"]').innerHTML = trackedSummary();
+                        const sw = root.querySelector(".switch");
+                        sw.setAttribute("aria-checked", state.showDiff);
+                        patchList(root.querySelector('[data-list="notes"]'), noteItems(), "p");
+                        patchList(root.querySelector('[data-list="ing"]'), trackedIng());
+                        patchList(root.querySelector('[data-list="steps"]'), trackedSteps());
+                    });
+                    const summary = root.querySelector('[data-bind="summary"]').textContent;
+                    announce(root, kind === "servings" ? `Serves ${S().servings}. Quantities updated.` : summary);
+                },
+            };
+
+            /* ===================== Variant 3: Lineup ===================== */
+            function lineupModel() {
+                const r = R();
+                const st = S();
+                const scale = st.compare;
+                const cols = SCALES[scale].levels.filter((l) => r.levelInfo[scale]?.[l.id]);
+                const groups = [];
+                const shared = [];
+                let cur = null;
+                for (const line of r.ingredients) {
+                    const vis = cols.map((c) => visible(line, { ...st.levels, [scale]: c.id }));
+                    if (vis.every(Boolean)) {
+                        shared.push(line);
+                        cur = null;
+                    } else if (vis.some(Boolean)) {
+                        if (!cur) groups.push((cur = cols.map(() => [])));
+                        vis.forEach((on, i) => on && cur[i].push(line));
+                    }
+                }
+                return { scale, cols, groups, shared };
+            }
+            function lineupGrid() {
+                const r = R();
+                const st = S();
+                const m = lineupModel();
+                return `<div class="lineup" role="radiogroup" aria-labelledby="h-lineup" style="--cols:${m.cols.length};--rows:${m.groups.length}">
+                    ${m.cols
+                        .map((c, ci) => {
+                            const lv = { ...st.levels, [m.scale]: c.id };
+                            const d = detailsFor(r, lv);
+                            const on = st.levels[m.scale] === c.id;
+                            const note = r.levelInfo[m.scale][c.id]?.note;
+                            return `<div class="col${on ? " is-chosen" : ""}" data-col="${c.id}" style="grid-row:1 / span ${m.groups.length + 1}">
+                                <div class="col-head">
+                                    <button type="button" class="col-pick" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-action="level" data-scale="${m.scale}" data-value="${c.id}" aria-describedby="col-meta-${c.id}">
+                                        <span class="radio-dot" aria-hidden="true"></span><span class="col-name">${esc(c.name)}</span>
+                                    </button>
+                                    <span class="col-meta" id="col-meta-${c.id}">${fmtTime(d.time)} · ${costHtml(d.cost)}</span>
+                                    ${note ? `<p class="col-note">${esc(note)}</p>` : ""}
+                                </div>
+                                ${m.groups
+                                    .map(
+                                        (g) =>
+                                            `<ul class="col-cell" role="list">${g[ci].length ? g[ci].map((l) => `<li class="ing">${ingInner(l, st, r)}</li>`).join("") : `<li class="none">Nothing extra</li>`}</ul>`,
+                                    )
+                                    .join("")}
+                            </div>`;
+                        })
+                        .join("")}
+                </div>`;
+            }
+            function lineupOthers() {
+                const r = R();
+                const st = S();
+                const others = r.scales.filter((s) => s !== st.compare);
+                if (r.scales.length < 2) return "";
+                return `<div class="lineup-ctl"><span id="lu-compare">Compare</span>${seg({
+                    labelledby: "lu-compare",
+                    options: r.scales.map((s) => ({ value: s, label: SCALES[s].name })),
+                    action: "compare",
+                    value: st.compare,
+                })}</div>
+                ${others
+                    .map(
+                        (s) =>
+                            `<div class="lineup-ctl"><span id="lu-${s}">${SCALES[s].name}</span>${levelSeg(s, st.levels[s], { labelledby: `lu-${s}` })}</div>`,
+                    )
+                    .join("")}`;
+            }
+            const methodTitle = () =>
+                `Method <span class="method-for">for ${esc(
+                    R()
+                        .scales.map((s) => levelName(s, S().levels[s]))
+                        .join(", "),
+                )}</span>`;
+            const Lineup = {
+                key: "lineup",
+                render() {
+                    const m = lineupModel();
+                    const v = visibleLines();
+                    return `<div class="v v-lineup" data-variant="lineup">
+                        <div class="page">
+                            ${header()}
+                            <main id="main">
+                                ${hero()}
+                                <section class="lineup-sec" aria-labelledby="h-lineup">
+                                    <div class="lineup-head">
+                                        <h2 class="h2" id="h-lineup">Pick your ${esc(SCALES[m.scale].name.toLowerCase())}</h2>
+                                        <div data-slot="others" style="display:contents">${lineupOthers()}</div>
+                                        ${stepper()}
+                                    </div>
+                                    <div data-slot="grid">${lineupGrid()}</div>
+                                </section>
+                                <div class="lineup-lower">
+                                    <section aria-labelledby="h-shared">
+                                        <h3 class="shared-title" id="h-shared">Same at every level</h3>
+                                        <div data-slot="shared">${renderList("ing", ingItems(m.shared))}</div>
+                                    </section>
+                                    <section class="method" aria-labelledby="h-method">
+                                        <h2 class="h2 sec-head" id="h-method" data-flip="h:method">${methodTitle()}</h2>
+                                        ${renderList("notes", noteItems())}
+                                        ${renderList("steps", stepItems(v.steps), "ol")}
+                                    </section>
+                                </div>
+                            </main>
+                            ${footer()}
+                        </div>
+                        <p class="sr-only" aria-live="polite" data-live></p>
+                    </div>`;
+                },
+                update(root, kind, scale) {
+                    const r = R();
+                    const st = S();
+                    if (kind === "compare") {
+                        // Changing what is compared is a different view, not a state change: swap instantly.
+                        root.querySelector("#h-lineup").textContent =
+                            `Pick your ${SCALES[st.compare].name.toLowerCase()}`;
+                        root.querySelector('[data-slot="others"]').innerHTML = lineupOthers();
+                        root.querySelector('[data-slot="grid"]').innerHTML = lineupGrid();
+                        root.querySelector('[data-slot="shared"]').innerHTML = renderList(
+                            "ing",
+                            ingItems(lineupModel().shared),
+                        );
+                        root.querySelector(`[data-action="compare"][data-value="${st.compare}"]`)?.focus();
+                        announce(root, `Comparing ${SCALES[st.compare].name} levels side by side.`);
+                        return;
+                    }
+                    if (kind === "level" && scale === st.compare) {
+                        // Only the chosen column moves: flip the radios in place so their transitions run.
+                        root.querySelectorAll(".col").forEach((col) => {
+                            const on = col.dataset.col === st.levels[st.compare];
+                            col.classList.toggle("is-chosen", on);
+                            const pick = col.querySelector(".col-pick");
+                            pick.setAttribute("aria-checked", on);
+                            pick.tabIndex = on ? 0 : -1;
+                        });
+                    }
+                    const focused = document.activeElement?.closest?.("[data-action]");
+                    const refocus = focused && {
+                        a: focused.dataset.action,
+                        s: focused.dataset.scale,
+                        v: focused.dataset.value,
+                    };
+                    morph(root, () => {
+                        updateStepper(root);
+                        updateDetails(root);
+                        updateSegs(root);
+                        if (!(kind === "level" && scale === st.compare)) {
+                            root.querySelector('[data-slot="grid"]').innerHTML = lineupGrid();
+                            root.querySelector('[data-slot="shared"]').innerHTML = renderList(
+                                "ing",
+                                ingItems(lineupModel().shared),
+                            );
+                        }
+                        root.querySelector("#h-method").innerHTML = methodTitle();
+                        patchList(root.querySelector('.method [data-list="notes"]'), noteItems(), "p");
+                        patchList(root.querySelector('.method [data-list="steps"]'), stepItems(visibleLines().steps));
+                    });
+                    if (refocus && refocus.a === "level")
+                        root.querySelector(
+                            `[data-action="level"][data-scale="${refocus.s}"][data-value="${refocus.v}"]`,
+                        )?.focus({ preventScroll: true });
+                    if (kind === "level") {
+                        const col = root.querySelector(`.col[data-col="${st.levels[st.compare]}"]`);
+                        const strip = root.querySelector(".lineup");
+                        if (col && strip.scrollWidth > strip.clientWidth + 1)
+                            strip.scrollTo({
+                                left: col.offsetLeft - 20,
+                                behavior: reduceMotion.matches ? "auto" : "smooth",
+                            });
+                    }
+                    announce(
+                        root,
+                        kind === "servings" ? `Serves ${st.servings}. Quantities updated.` : summaryLine(r, st),
+                    );
+                },
+            };
+
+            /* ===================== Variant 4: Sentence ===================== */
+            function sayToken(id, label, aria, items, title) {
+                return `<span class="tok-wrap"><button type="button" class="tok" id="tok-${id}" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-${id}" aria-label="${esc(aria)}" data-action="menu-open" data-menu="${id}">${esc(label)}<span class="tok-chev" aria-hidden="true"></span></button><span class="menu" id="menu-${id}" role="menu" aria-labelledby="tok-${id}" hidden>
+                    <span class="menu-label" aria-hidden="true">${esc(title)}</span>
+                    ${items
+                        .map(
+                            (it) =>
+                                `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${it.checked}" tabindex="-1" data-action="menu-pick" data-menu="${id}" data-value="${it.value}"><span class="menu-check" aria-hidden="true">✓</span><span class="menu-name">${esc(it.name)}</span>${it.note ? `<span class="menu-note">${esc(it.note)}</span>` : ""}</button>`,
+                        )
+                        .join("")}
+                </span></span>`;
+            }
+            function sayLine() {
+                const r = R();
+                const st = S();
+                const toks = r.scales.map((s) => {
+                    const cur = st.levels[s];
+                    return sayToken(
+                        s,
+                        levelName(s, cur).toLowerCase(),
+                        `${SCALES[s].name}: ${levelName(s, cur).toLowerCase()}`,
+                        SCALES[s].levels.map((l) => ({
+                            value: l.id,
+                            name: l.name + (l.id === SCALES[s].default ? " (default)" : ""),
+                            note: r.levelInfo[s]?.[l.id]?.note,
+                            checked: l.id === cur,
+                        })),
+                        SCALES[s].name,
+                    );
+                });
+                const n = st.servings;
+                const serves = sayToken(
+                    "serves",
+                    `${n} ${n === 1 ? "person" : "people"}`,
+                    `Servings: ${n} ${n === 1 ? "person" : "people"}`,
+                    Array.from({ length: 8 }, (_, i) => ({
+                        value: String(i + 1),
+                        name: `${i + 1} ${i ? "people" : "person"}${i + 1 === r.serves ? " (as written)" : ""}`,
+                        checked: i + 1 === n,
+                    })),
+                    "Servings",
+                );
+                const joined =
+                    toks.length === 1 ? toks[0] : `${toks.slice(0, -1).join(", ")} and ${toks[toks.length - 1]}`;
+                return `Make it ${joined}, for ${serves}.`;
+            }
+            function sayBody() {
+                const r = R();
+                const st = S();
+                const v = visibleLines();
+                const echo = [
+                    `For ${st.servings}`,
+                    ...r.scales.map((s) => levelName(s, st.levels[s]).toLowerCase()),
+                ].join(" · ");
+                return `<section class="ingredients" aria-labelledby="h-ing">
+                        <h2 class="h2 sec-head" id="h-ing">Ingredients</h2>
+                        <p class="echo">${esc(echo)} <button type="button" class="echo-btn" data-action="say-focus">Change</button></p>
+                        ${renderList("ing", ingItems(v.ing))}
+                    </section>
+                    <section class="method" aria-labelledby="h-method">
+                        <h2 class="h2 sec-head" id="h-method">Method</h2>
+                        ${renderList("steps", stepItems(v.steps), "ol")}
+                    </section>`;
+            }
+            const Say = {
+                key: "say",
+                render() {
+                    return `<div class="v v-say" data-variant="say">
+                        <div class="page">
+                            ${header()}
+                            <main id="main">
+                                ${hero()}
+                                <section class="say" aria-label="Your version">
+                                    <div class="say-line" data-slot="line">${sayLine()}</div>
+                                    <div data-slot="notes">${renderList("notes", noteItems(), "div", "say-notes")}</div>
+                                </section>
+                                <div class="say-body" data-slot="body">${sayBody()}</div>
+                            </main>
+                            ${footer()}
+                        </div>
+                        <p class="sr-only" aria-live="polite" data-live></p>
+                    </div>`;
+                },
+                update(root, kind) {
+                    const r = R();
+                    root.querySelector('[data-slot="line"]').innerHTML = sayLine();
+                    root.querySelector('[data-slot="notes"]').innerHTML = renderList(
+                        "notes",
+                        noteItems(),
+                        "div",
+                        "say-notes",
+                    );
+                    const body = root.querySelector('[data-slot="body"]');
+                    body.innerHTML = sayBody();
+                    updateDetails(root);
+                    crossfade(body);
+                    crossfade(root.querySelector('[data-slot="notes"]'));
+                    announce(
+                        root,
+                        kind === "servings" ? `Serves ${S().servings}. Quantities updated.` : summaryLine(r, S()),
+                    );
+                },
+            };
+
+            /* ===================== Popover menu (Say it) ===================== */
+            let openMenu = null;
+            function showMenu(id, focusWhich = "checked") {
+                const root = stageEl.firstElementChild;
+                if (openMenu) hideMenu(false);
+                const btn = root.querySelector(`#tok-${id}`);
+                const menu = root.querySelector(`#menu-${id}`);
+                menu.hidden = false;
+                menu.removeAttribute("data-align");
+                const rect = menu.getBoundingClientRect();
+                if (rect.right > window.innerWidth - 12) menu.setAttribute("data-align", "right");
+                btn.setAttribute("aria-expanded", "true");
+                menu.animate(
+                    reduceMotion.matches
+                        ? [{ opacity: 0 }, { opacity: 1 }]
+                        : [
+                              { opacity: 0, transform: "scale(0.96) translateY(-4px)" },
+                              { opacity: 1, transform: "none" },
+                          ],
+                    { duration: 160, easing: EASE_OUT },
+                );
+                openMenu = { id, btn, menu };
+                const items = [...menu.querySelectorAll(".menu-item")];
+                const target =
+                    focusWhich === "last"
+                        ? items[items.length - 1]
+                        : items.find((i) => i.getAttribute("aria-checked") === "true") || items[0];
+                target.focus({ preventScroll: true });
+            }
+            function hideMenu(returnFocus = true) {
+                if (!openMenu) return;
+                const { btn, menu } = openMenu;
+                openMenu = null;
+                btn.setAttribute("aria-expanded", "false");
+                const a = menu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: EASE_OUT });
+                a.onfinish = () => (menu.hidden = true);
+                if (returnFocus) btn.focus({ preventScroll: true });
+            }
+
+            /* ===================== Actions + events (delegated, bound once) ===================== */
+            const VARIANT_LIST = [Dock, Tracked, Lineup, Say];
+            const BY_KEY = Object.fromEntries(VARIANT_LIST.map((v) => [v.key, v]));
+            const stageEl = document.getElementById("stage");
+            const activeVariant = () => BY_KEY[stageEl.firstElementChild?.dataset.variant];
+
+            function rerender(focusSel) {
+                const v = activeVariant();
+                if (!v) return;
+                stageEl.innerHTML = v.render();
+                if (focusSel) stageEl.querySelector(focusSel)?.focus({ preventScroll: true });
+            }
+
+            function act(el) {
+                const v = activeVariant();
+                const root = stageEl.firstElementChild;
+                const st = S();
+                const a = el.dataset.action;
+                if (a === "recipe") {
+                    if (state.recipe === el.dataset.id) return;
+                    state.recipe = el.dataset.id;
+                    rerender(`[data-action="recipe"][data-id="${el.dataset.id}"]`);
+                    return;
+                }
+                if (a === "level") {
+                    if (st.levels[el.dataset.scale] === el.dataset.value) return;
+                    st.levels[el.dataset.scale] = el.dataset.value;
+                    v.update(root, "level", el.dataset.scale);
+                    return;
+                }
+                if (a === "compare") {
+                    if (st.compare === el.dataset.value) return;
+                    st.compare = el.dataset.value;
+                    v.update(root, "compare");
+                    return;
+                }
+                if (a === "servings") {
+                    const next = Math.min(12, Math.max(1, st.servings + Number(el.dataset.delta)));
+                    if (next === st.servings) return;
+                    st.servings = next;
+                    v.update(root, "servings");
+                    if (el.disabled) el.parentElement.querySelector(`[data-delta="${-el.dataset.delta}"]`)?.focus();
+                    return;
+                }
+                if (a === "diff-toggle") {
+                    state.showDiff = !state.showDiff;
+                    v.update(root, "diff");
+                    return;
+                }
+                if (a === "menu-open") {
+                    if (openMenu?.id === el.dataset.menu) hideMenu();
+                    else showMenu(el.dataset.menu);
+                    return;
+                }
+                if (a === "menu-pick") {
+                    const id = el.dataset.menu;
+                    hideMenu(false);
+                    if (id === "serves") st.servings = Number(el.dataset.value);
+                    else st.levels[id] = el.dataset.value;
+                    v.update(root, id === "serves" ? "servings" : "level", id);
+                    root.querySelector(`#tok-${id}`)?.focus({ preventScroll: true });
+                    return;
+                }
+                if (a === "say-focus") {
+                    const line = root.querySelector('[data-slot="line"]');
+                    line.scrollIntoView({ block: "center", behavior: reduceMotion.matches ? "auto" : "smooth" });
+                    line.querySelector(".tok")?.focus({ preventScroll: true });
+                }
+            }
+
+            stageEl.addEventListener("click", (e) => {
+                const col = e.target.closest(".col:not(.is-chosen)");
+                if (col && !e.target.closest("button")) {
+                    col.querySelector(".col-pick")?.click();
+                    return;
+                }
+                const el = e.target.closest("[data-action]");
+                if (el && stageEl.contains(el)) act(el);
+            });
+
+            stageEl.addEventListener("keydown", (e) => {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                // Radiogroups: roving focus, arrows select (WAI-ARIA radio pattern).
+                const radio = e.target.closest('[role="radio"]');
+                if (radio && ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+                    const group = radio.closest('[role="radiogroup"]');
+                    const opts = [...group.querySelectorAll('[role="radio"]')];
+                    let i = opts.indexOf(radio);
+                    if (e.key === "Home") i = 0;
+                    else if (e.key === "End") i = opts.length - 1;
+                    else if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % opts.length;
+                    else i = (i - 1 + opts.length) % opts.length;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const target = opts[i];
+                    act(target);
+                    const again = stageEl.querySelector(
+                        `[role="radio"][data-action="${target.dataset.action}"][data-scale="${target.dataset.scale}"][data-value="${target.dataset.value}"]`,
+                    );
+                    (again || target).focus();
+                    return;
+                }
+                // Menu button + menu (WAI-ARIA menu button pattern).
+                const tok = e.target.closest(".tok");
+                if (tok && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showMenu(tok.dataset.menu, e.key === "ArrowUp" ? "last" : "checked");
+                    return;
+                }
+                const menu = e.target.closest('[role="menu"]');
+                if (menu) {
+                    const items = [...menu.querySelectorAll(".menu-item")];
+                    let i = items.indexOf(document.activeElement);
+                    if (e.key === "Tab") {
+                        hideMenu(false);
+                        return;
+                    }
+                    e.stopPropagation();
+                    if (e.key === "Escape") {
+                        e.preventDefault();
+                        hideMenu();
+                    } else if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+                        e.preventDefault();
+                        if (e.key === "Home") i = 0;
+                        else if (e.key === "End") i = items.length - 1;
+                        else i = (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+                        items[i].focus();
+                    }
+                }
+            });
+
+            stageEl.addEventListener("click", () => writeUrl());
+            stageEl.addEventListener("keydown", () => writeUrl());
+            document.addEventListener("pointerdown", (e) => {
+                if (openMenu && !e.target.closest(".tok-wrap")) hideMenu(false);
+            });
+            window.addEventListener("resize", () => openMenu && hideMenu(false));
+
+            const variants = VARIANT_LIST.map((v) => () => v.render());
+        </script>
+        <script>
+            // `variants` is an array of render functions, one per variant, in picker order.
+            const stage = document.getElementById("stage");
+            const picker = document.querySelector(".proto-picker");
+            const highlight = picker.querySelector(".proto-picker-highlight");
+            const items = [...picker.querySelectorAll(".proto-picker-item:not(.proto-picker-replay)")];
+            const replay = picker.querySelector(".proto-picker-replay");
+            let current = 0;
+
+            function moveHighlight() {
+                const el = items[current];
+                highlight.style.width = el.offsetWidth + "px";
+                highlight.style.transform = `translateX(${el.offsetLeft}px)`;
+            }
+
+            function mount(i) {
+                stage.innerHTML = "";
+                // Clear first, render next frame, so entrance animations re-run.
+                requestAnimationFrame(() => {
+                    stage.innerHTML = variants[i]();
+                });
+            }
+
+            function setActive(i) {
+                if (i < 0 || i >= variants.length) return;
+                current = i;
+                items.forEach((el, j) => {
+                    el.toggleAttribute("data-active", j === i);
+                    if (j === i) el.setAttribute("aria-current", "true");
+                    else el.removeAttribute("aria-current");
+                });
+                moveHighlight();
+                const url = new URL(location);
+                url.searchParams.set("v", i + 1);
+                history.replaceState(null, "", url);
+                mount(i);
+            }
+
+            items.forEach((el, i) => el.addEventListener("click", () => setActive(i)));
+            replay?.addEventListener("click", () => mount(current));
+            window.addEventListener("resize", moveHighlight);
+
+            document.addEventListener("keydown", (e) => {
+                if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                const num = parseInt(e.key, 10);
+                if (num >= 1 && num <= variants.length) setActive(num - 1);
+                else if (e.key === "ArrowRight") setActive((current + 1) % variants.length);
+                else if (e.key === "ArrowLeft") setActive((current - 1 + variants.length) % variants.length);
+                else if (e.key === "r" || e.key === "R") mount(current);
+            });
+
+            setActive((parseInt(new URLSearchParams(location.search).get("v"), 10) || 1) - 1);
+            // Enable the slide only after first paint, so load doesn't animate.
+            requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute("data-ready", "")));
+        </script>
+    </body>
+</html>
