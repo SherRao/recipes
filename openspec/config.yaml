@@ -1,0 +1,16 @@
+schema: spec-driven
+
+context: |
+  Minimalist recipe lookup and food blog for the owner's own cooking.
+  Recipes are grouped by the owner's personal categories (vibe-based, e.g. "bougie and annoying but impresses",
+  "instant food made fancy", "no real cooking", "mid but comforting", "feeds a crowd"), not by cuisine or course.
+  Content is managed from the owner's separate admin panel (github.com/SherRao/admin) through this site's signed
+  content API (/api/admin/v1), the same contract as the portfolio (github.com/SherRao/Website, capability content-api).
+  Stack mirrors the portfolio: Next.js 16 App Router, React 19, TypeScript, pnpm, Oxlint/Oxfmt, Vitest, Playwright + axe,
+  Conventional Commits, release-please to the live branch, Vercel.
+  Design skills installed in .claude/skills:
+  - design-taste-frontend: design direction and building UI
+  - prototype: build several versions of a UI piece to compare
+  - emil-design-eng: UI polish and motion decisions
+  - review-animations: review animation code
+  - web-design-guidelines: review UI for accessibility and UX before finishing a UI task
