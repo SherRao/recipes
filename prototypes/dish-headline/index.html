@@ -1,0 +1,3984 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="color-scheme" content="light dark" />
+        <title>recipes: calm headline prototypes</title>
+        <style>
+            /* ---------- font (SIL OFL 1.1, see assets/licenses) ---------- */
+            @font-face {
+                font-family: "Bricolage Grotesque";
+                src: url("assets/bricolage-grotesque.woff2") format("woff2");
+                font-weight: 200 800;
+                font-display: swap;
+            }
+
+            /* ---------- tokens: the home page's Gallery look ---------- */
+            :root {
+                --bg: #ffffff;
+                --ink: #18181a;
+                --mute: #5e5f64;
+                --soft: #8a8b90;
+                --tile: #f0f0ed;
+                --tile-2: #e6e6e2;
+                --line: #e4e4e0;
+                --elev: #ffffff;
+                --acc: #b8321c;
+                --acc-soft: #fbeee9;
+                --bar: rgb(255 255 255 / 0.95);
+                --scrim: rgb(24 24 26 / 0.32);
+                --shadow: 0 18px 40px -16px rgb(24 24 26 / 0.28), 0 2px 8px rgb(24 24 26 / 0.08);
+                --r: 14px;
+                --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+                --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+                color-scheme: light;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --bg: #131314;
+                    --ink: #f1f0ec;
+                    --mute: #a4a49f;
+                    --soft: #8d8d88;
+                    --tile: #202022;
+                    --tile-2: #2a2a2d;
+                    --line: #2e2e31;
+                    --elev: #1c1c1e;
+                    --acc: #ff8b6e;
+                    --acc-soft: #3a211b;
+                    --bar: rgb(19 19 20 / 0.94);
+                    --scrim: rgb(0 0 0 / 0.55);
+                    --shadow: 0 18px 40px -16px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
+                    color-scheme: dark;
+                }
+            }
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+            }
+            html {
+                -webkit-text-size-adjust: 100%;
+            }
+            html[data-lock] {
+                overflow: hidden;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font-family: "Bricolage Grotesque", system-ui, sans-serif;
+                font-size: 17px;
+                line-height: 1.5;
+                -webkit-font-smoothing: antialiased;
+                text-rendering: optimizeLegibility;
+            }
+            a {
+                color: inherit;
+                text-underline-offset: 4px;
+                text-decoration-thickness: 1px;
+            }
+            button {
+                font: inherit;
+                color: inherit;
+            }
+            :focus-visible {
+                outline: 2px solid var(--ink);
+                outline-offset: 3px;
+            }
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                padding: 0;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+                border: 0;
+            }
+            .skip {
+                position: absolute;
+                top: 12px;
+                left: 12px;
+                z-index: 90;
+                padding: 10px 14px;
+                border-radius: 999px;
+                background: var(--ink);
+                color: var(--bg);
+                font-weight: 600;
+                text-decoration: none;
+                transform: translateY(-200%);
+            }
+            .skip:focus-visible {
+                transform: none;
+            }
+            .tnum {
+                font-variant-numeric: tabular-nums;
+            }
+            .wrap {
+                max-width: 1360px;
+                margin: 0 auto;
+                padding: 0 40px;
+            }
+            .nb {
+                white-space: nowrap;
+            }
+
+            /* ---------- site header: wordmark, search; the demo switch is prototype chrome ---------- */
+            .top {
+                display: flex;
+                align-items: center;
+                gap: 24px;
+                min-height: 80px;
+            }
+            .wordmark {
+                font-size: 26px;
+                font-weight: 800;
+                letter-spacing: -0.035em;
+                text-decoration: none;
+            }
+            .demo {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                font-size: 14px;
+            }
+            .demo-label {
+                margin-right: 6px;
+                color: var(--mute);
+            }
+            .demo button {
+                min-height: 36px;
+                padding: 0 9px;
+                border: 0;
+                border-radius: 999px;
+                background: none;
+                color: var(--mute);
+                white-space: nowrap;
+                cursor: pointer;
+                transition:
+                    color 150ms ease,
+                    background-color 150ms ease;
+            }
+            .demo button[aria-pressed="true"] {
+                background: var(--tile);
+                color: var(--ink);
+                font-weight: 600;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .demo button:hover {
+                    color: var(--ink);
+                }
+            }
+            .search {
+                position: relative;
+                width: min(300px, 100%);
+                margin-left: auto;
+            }
+            .search svg {
+                position: absolute;
+                left: 15px;
+                top: 50%;
+                width: 17px;
+                height: 17px;
+                transform: translateY(-50%);
+                color: var(--mute);
+                pointer-events: none;
+            }
+            .search input {
+                width: 100%;
+                height: 42px;
+                padding: 0 16px 0 41px;
+                border: 1px solid transparent;
+                border-radius: 999px;
+                background: var(--tile);
+                color: var(--ink);
+                font: inherit;
+                font-size: 16px;
+            }
+            .search input::placeholder {
+                color: var(--mute);
+                opacity: 1;
+            }
+            .search input:focus-visible {
+                outline: none;
+                border-color: var(--ink);
+            }
+            .foot {
+                padding: 96px 0 132px;
+                color: var(--mute);
+                font-size: 15px;
+            }
+
+            /* ---------- the headline sentence ---------- */
+            .cat {
+                display: inline-block;
+                margin: 0 0 14px;
+                color: var(--mute);
+                font-size: 15px;
+                font-weight: 600;
+                text-decoration: none;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .cat:hover {
+                    color: var(--ink);
+                    text-decoration: underline;
+                }
+            }
+            .say {
+                margin: 0;
+                max-width: 19.5em;
+                font-size: clamp(36px, 4.1vw, 60px);
+                font-weight: 700;
+                line-height: 1.08;
+                letter-spacing: -0.038em;
+                text-wrap: balance;
+            }
+            /* A changeable word: ink text with a dotted underline. It only gets a fill when you touch it. */
+            .tok {
+                position: relative;
+                display: inline;
+                margin: 0 -0.06em;
+                padding: 0 0.06em;
+                border: 0;
+                border-radius: 0.16em;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                letter-spacing: inherit;
+                line-height: inherit;
+                text-decoration: underline dotted;
+                text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+                text-decoration-thickness: max(2px, 0.06em);
+                text-underline-offset: 0.16em;
+                text-decoration-skip-ink: none;
+                white-space: nowrap;
+                cursor: pointer;
+                touch-action: manipulation;
+                -webkit-tap-highlight-color: transparent;
+                transition:
+                    background-color 150ms ease,
+                    color 150ms ease,
+                    text-decoration-color 150ms ease;
+            }
+            /* Bigger hit area than the glyphs, without moving the text. */
+            .tok::after {
+                content: "";
+                position: absolute;
+                inset: -6px -4px;
+            }
+            .tok.tok[aria-expanded="true"] {
+                background: var(--ink);
+                color: var(--bg);
+                text-decoration-color: transparent;
+            }
+            .tok-flag {
+                display: inline-block;
+                width: 0.2em;
+                height: 0.2em;
+                min-width: 8px;
+                min-height: 8px;
+                margin-left: 0.06em;
+                border-radius: 50%;
+                background: var(--acc);
+                vertical-align: super;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .tok:hover:not([aria-expanded="true"]) {
+                    background: var(--tile);
+                    text-decoration-color: currentColor;
+                }
+            }
+            .tok:active {
+                background: var(--tile-2);
+            }
+
+            /* The quiet line under the headline: everything on the plate, each swappable. */
+            .plate-line {
+                margin: 20px 0 0;
+                max-width: 60ch;
+                color: var(--mute);
+                font-size: 19px;
+                line-height: 1.45;
+                letter-spacing: -0.01em;
+            }
+            .plate-line .tok {
+                color: var(--ink);
+                font-weight: 550;
+            }
+            .meta {
+                margin: 8px 0 0;
+                color: var(--mute);
+                font-size: 16px;
+                font-variant-numeric: tabular-nums;
+            }
+            .est {
+                color: var(--mute);
+            }
+            .kick {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 18px;
+                margin: 0 0 16px;
+                color: var(--mute);
+                font-size: 15.5px;
+                font-variant-numeric: tabular-nums;
+            }
+            .kick .cat {
+                margin: 0;
+            }
+            .kick:empty,
+            .plate-line:empty,
+            .after:empty {
+                display: none;
+            }
+
+            /* The pairing nudge: one sentence, not a box. */
+            .nudge,
+            .nudge-ok {
+                margin: 18px 0 0;
+                max-width: 62ch;
+                font-size: 16.5px;
+                line-height: 1.5;
+            }
+            .nudge p,
+            .nudge-ok {
+                margin: 0;
+            }
+            .dot {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                margin-right: 9px;
+                border-radius: 50%;
+                background: var(--acc);
+                vertical-align: 1px;
+            }
+            .nudge-ok {
+                color: var(--mute);
+            }
+            .nudge-ok .dot {
+                background: var(--soft);
+            }
+            .nudge-warn {
+                display: block;
+                padding-left: 17px;
+                color: var(--mute);
+            }
+            .nlink {
+                position: relative;
+                padding: 0;
+                border: 0;
+                background: none;
+                font-weight: 650;
+                text-decoration: underline;
+                text-decoration-thickness: 1.5px;
+                text-underline-offset: 4px;
+                cursor: pointer;
+            }
+            .nlink::after {
+                content: "";
+                position: absolute;
+                inset: -10px -4px;
+            }
+            .nlink:active {
+                opacity: 0.6;
+            }
+
+            /* ---------- menus: a popover from the word on desktop, a bottom sheet on a phone ---------- */
+            .menu[hidden],
+            .scrim[hidden] {
+                display: none;
+            }
+            .menu {
+                position: fixed;
+                z-index: 80;
+                top: 0;
+                left: 0;
+                display: block;
+                width: max-content;
+                min-width: 260px;
+                max-width: min(360px, calc(100vw - 24px));
+                max-height: min(440px, 70dvh);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding: 6px;
+                border: 1px solid var(--line);
+                border-radius: var(--r);
+                background: var(--elev);
+                box-shadow: var(--shadow);
+                color: var(--ink);
+                font-size: 15px;
+                line-height: 1.35;
+                text-align: left;
+            }
+            .menu-label {
+                display: block;
+                padding: 8px 12px 6px;
+                color: var(--mute);
+                font-size: 13px;
+                font-weight: 500;
+            }
+            .mi {
+                display: grid;
+                grid-template-columns: 18px minmax(0, 1fr);
+                column-gap: 8px;
+                width: 100%;
+                padding: 9px 12px 10px 8px;
+                border: 0;
+                border-radius: 9px;
+                background: none;
+                text-align: left;
+                cursor: pointer;
+            }
+            .mi > span:not(.mi-check) {
+                grid-column: 2;
+                display: block;
+            }
+            .mi:focus {
+                outline: none;
+                background: var(--tile);
+            }
+            .mi:focus-visible {
+                outline: 2px solid var(--ink);
+                outline-offset: -2px;
+            }
+            .mi-check {
+                grid-row: 1 / span 3;
+                margin-top: 1px;
+                font-weight: 700;
+                visibility: hidden;
+            }
+            .mi[aria-checked="true"] .mi-check {
+                visibility: visible;
+            }
+            .mi-name {
+                font-weight: 600;
+                letter-spacing: -0.01em;
+            }
+            .mi-tag {
+                margin-top: 2px;
+                font-size: 13px;
+                font-weight: 600;
+            }
+            .mi[data-state="rec"] .mi-tag {
+                color: var(--acc);
+            }
+            .mi[data-state="avoid"] .mi-tag {
+                color: var(--mute);
+                font-weight: 500;
+                font-style: italic;
+            }
+            .mi-note {
+                margin-top: 2px;
+                color: var(--mute);
+                font-size: 13.5px;
+            }
+            .scrim {
+                position: fixed;
+                inset: 0;
+                z-index: 75;
+                background: var(--scrim);
+            }
+            .menu[data-sheet] {
+                top: auto;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                width: auto;
+                min-width: 0;
+                max-width: none;
+                max-height: 80dvh;
+                padding: 22px 10px calc(14px + env(safe-area-inset-bottom));
+                border: 0;
+                border-radius: 22px 22px 0 0;
+                font-size: 16px;
+            }
+            .menu[data-sheet]::before {
+                content: "";
+                position: absolute;
+                top: 8px;
+                left: 50%;
+                width: 36px;
+                height: 4px;
+                margin-left: -18px;
+                border-radius: 2px;
+                background: var(--tile-2);
+            }
+            .menu[data-sheet] .menu-label {
+                padding: 4px 14px 10px;
+                color: var(--ink);
+                font-size: 17px;
+                font-weight: 650;
+            }
+            .menu[data-sheet] .mi {
+                min-height: 52px;
+                padding: 12px 14px 13px 10px;
+                border-radius: 12px;
+            }
+
+            /* ---------- the plate (the Gallery's CSS food photo) ---------- */
+            [data-tex] {
+                background-color: var(--table);
+            }
+            [data-tex="wood"] {
+                background-image:
+                    repeating-linear-gradient(
+                        93deg,
+                        rgb(255 255 255 / 0.035) 0 2px,
+                        transparent 2px 9px,
+                        rgb(0 0 0 / 0.05) 9px 10px,
+                        transparent 10px 23px
+                    ),
+                    linear-gradient(90deg, rgb(0 0 0 / 0.06), transparent 40%, rgb(255 255 255 / 0.04));
+            }
+            [data-tex="linen"] {
+                background-image:
+                    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 4px),
+                    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.04) 0 1px, transparent 1px 4px);
+            }
+            [data-tex="stone"] {
+                background-image:
+                    radial-gradient(60% 40% at 20% 30%, rgb(255 255 255 / 0.08), transparent),
+                    radial-gradient(50% 60% at 80% 70%, rgb(0 0 0 / 0.08), transparent),
+                    linear-gradient(120deg, transparent 45%, rgb(255 255 255 / 0.07) 47%, transparent 49%);
+            }
+            .stage {
+                position: relative;
+                aspect-ratio: 1;
+                width: 100%;
+                overflow: hidden;
+                border-radius: var(--r);
+                container-type: size;
+                isolation: isolate;
+            }
+            .stage::after,
+            .photo::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: 3;
+                background:
+                    radial-gradient(120% 90% at 15% 5%, rgb(255 255 255 / 0.14), transparent 55%),
+                    radial-gradient(140% 120% at 50% 50%, transparent 58%, rgb(0 0 0 / 0.2));
+                pointer-events: none;
+            }
+            .vessel {
+                position: absolute;
+                left: var(--vx, 47%);
+                top: var(--vy, 53%);
+                width: var(--vw, 82%);
+                height: var(--vw, 82%);
+                border-radius: 50%;
+                transform: translate(-50%, -50%);
+                background: var(--food), var(--dish-bg);
+                box-shadow:
+                    0 2cqmin 5cqmin -1cqmin rgb(0 0 0 / 0.38),
+                    0 0.4cqmin 0.8cqmin rgb(0 0 0 / 0.18);
+            }
+            .vessel[data-vessel="plate"] {
+                --dish-bg: radial-gradient(
+                    closest-side,
+                    var(--dish) 0 76%,
+                    color-mix(in srgb, var(--dish), #000 9%) 79%,
+                    var(--dish) 84%,
+                    color-mix(in srgb, var(--dish), #000 6%) 100%
+                );
+            }
+            .vessel[data-vessel="bowl"] {
+                --vx: 50%;
+                --vy: 50%;
+                --vw: 74%;
+                --dish-bg: radial-gradient(
+                    closest-side,
+                    color-mix(in srgb, var(--dish), #000 22%) 0 80%,
+                    var(--dish) 82%,
+                    color-mix(in srgb, var(--dish), #fff 12%) 92%,
+                    color-mix(in srgb, var(--dish), #000 10%) 100%
+                );
+            }
+            .zone {
+                position: absolute;
+                z-index: 2;
+                padding: 0;
+                border: 0;
+                border-radius: 50%;
+                background: none;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                touch-action: manipulation;
+            }
+            .food {
+                position: absolute;
+                inset: 0;
+                border-radius: 50%;
+                background: var(--art);
+                transition: transform 200ms var(--ease-out);
+            }
+            .zone:active .food {
+                transform: scale(0.97);
+            }
+            .zone--hot {
+                border: 2px dashed transparent;
+                transition: border-color 150ms ease;
+            }
+            .zone--hot:focus-visible,
+            .zone--hot[data-active] {
+                border-color: rgb(255 255 255 / 0.8);
+            }
+            .zone:focus-visible {
+                outline: 2px solid #fff;
+                outline-offset: 3px;
+                box-shadow: 0 0 0 6px rgb(0 0 0 / 0.55);
+            }
+            .zone[data-active] {
+                box-shadow:
+                    0 0 0 3px rgb(255 255 255 / 0.95),
+                    0 0 0 6px rgb(24 24 26 / 0.55);
+            }
+            /* Labels stay hidden until you point at, focus or open a thing on the plate. */
+            .ztag {
+                position: absolute;
+                left: 50%;
+                top: 100%;
+                z-index: 4;
+                padding: 4px 10px 5px;
+                border-radius: 999px;
+                background: rgb(255 255 255 / 0.95);
+                color: #18181a;
+                font-size: 13px;
+                font-weight: 650;
+                line-height: 1.1;
+                white-space: nowrap;
+                box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.35);
+                opacity: 0;
+                transform: translate(-50%, -40%);
+                transition:
+                    opacity 150ms ease,
+                    transform 200ms var(--ease-out);
+                pointer-events: none;
+            }
+            .zone--hot .ztag {
+                top: 50%;
+                transform: translate(-50%, -40%);
+            }
+            .zone:focus-visible .ztag,
+            .zone[data-active] .ztag {
+                opacity: 1;
+                transform: translate(-50%, -55%);
+            }
+            .zflag {
+                position: absolute;
+                top: 4%;
+                right: 6%;
+                z-index: 5;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #c23a1f;
+                box-shadow: 0 0 0 3px #fff;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .zone:hover .food {
+                    transform: scale(1.03);
+                }
+                .zone:hover .ztag {
+                    opacity: 1;
+                    transform: translate(-50%, -55%);
+                }
+                .zone--hot:hover {
+                    border-color: rgb(255 255 255 / 0.5);
+                }
+            }
+
+            /* ---------- content: shared, calmed ---------- */
+            .story {
+                max-width: 62ch;
+                font-size: 18.5px;
+                line-height: 1.55;
+            }
+            .story p {
+                margin: 0 0 1em;
+                text-wrap: pretty;
+            }
+            .story p:last-child {
+                margin-bottom: 0;
+            }
+            .partof {
+                color: var(--mute);
+                font-size: 16px;
+            }
+            .partof a {
+                color: var(--ink);
+                font-weight: 600;
+            }
+            .sec-h {
+                margin: 0 0 6px;
+                font-size: 28px;
+                font-weight: 700;
+                line-height: 1.1;
+                letter-spacing: -0.03em;
+            }
+            .sec-sub {
+                margin: 0 0 24px;
+                color: var(--mute);
+                font-size: 16px;
+            }
+            .lvl-notes {
+                display: grid;
+                gap: 4px;
+                margin: -12px 0 24px;
+                padding: 0;
+                list-style: none;
+                color: var(--mute);
+                font-size: 15.5px;
+            }
+            .lvl-notes b {
+                color: var(--ink);
+                font-weight: 600;
+            }
+            .dish .lvl-notes {
+                margin: -6px 0 18px;
+            }
+            .ing,
+            .steps {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .ing li {
+                display: grid;
+                grid-template-columns: 5.4em minmax(0, 1fr);
+                gap: 14px;
+                padding: 6px 0;
+                font-size: 16.5px;
+                line-height: 1.4;
+            }
+            .ing .q {
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+            .ing .n {
+                color: var(--mute);
+            }
+            .ing li[data-s="skip"] .t,
+            .ing li[data-s="skip"] .q {
+                color: var(--mute);
+                text-decoration: line-through;
+                text-decoration-thickness: 1.5px;
+            }
+            .mark {
+                display: block;
+                color: var(--mute);
+                font-size: 13.5px;
+            }
+            .ing li[data-s="add"] .mark {
+                color: var(--acc);
+                font-weight: 600;
+            }
+            .ing li[data-s="add"] .q::before {
+                content: "+ ";
+                color: var(--acc);
+            }
+            .steps {
+                counter-reset: st;
+            }
+            .steps li {
+                counter-increment: st;
+                position: relative;
+                padding: 0 0 18px 34px;
+                max-width: 64ch;
+                text-wrap: pretty;
+            }
+            .steps li::before {
+                content: counter(st);
+                position: absolute;
+                left: 0;
+                top: 0;
+                color: var(--soft);
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+            .steps p {
+                margin: 0;
+            }
+            .h4 {
+                margin: 0 0 8px;
+                color: var(--mute);
+                font-size: 15px;
+                font-weight: 600;
+            }
+            .plan-note {
+                margin-top: 6px !important;
+                padding-left: 14px;
+                border-left: 2px solid var(--tile-2);
+                color: var(--mute);
+                font-size: 15.5px;
+            }
+            .plan-note b,
+            .in-meal b {
+                color: var(--ink);
+                font-weight: 650;
+            }
+            .dish + .dish {
+                margin-top: 56px;
+                padding-top: 40px;
+                border-top: 1px solid var(--line);
+            }
+            .dish-h {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+                gap: 2px 14px;
+                margin-bottom: 18px;
+            }
+            .dish-slot {
+                flex-basis: 100%;
+                margin: 0;
+                color: var(--mute);
+                font-size: 14.5px;
+            }
+            .dish-h h3 {
+                margin: 0;
+                font-size: 25px;
+                font-weight: 700;
+                line-height: 1.15;
+                letter-spacing: -0.025em;
+            }
+            .dish-h h3 a {
+                text-decoration: none;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                .dish-h h3 a:hover {
+                    text-decoration: underline;
+                }
+            }
+            .dish-meta {
+                margin: 0;
+                color: var(--mute);
+                font-size: 15px;
+            }
+            .swap {
+                position: relative;
+                margin-left: auto;
+                padding: 4px 0;
+                border: 0;
+                background: none;
+                color: var(--mute);
+                font-size: 15px;
+                text-decoration: underline dotted;
+                text-decoration-thickness: 2px;
+                text-underline-offset: 4px;
+                cursor: pointer;
+            }
+            .swap::after {
+                content: "";
+                position: absolute;
+                inset: -10px -8px;
+            }
+            .swap[aria-expanded="true"],
+            .swap:active {
+                color: var(--ink);
+            }
+            .in-meal {
+                margin: -6px 0 20px;
+                max-width: 64ch;
+                color: var(--mute);
+                font-size: 16px;
+            }
+            .dish-cols {
+                display: grid;
+                grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+                gap: 48px;
+            }
+            .dish .steps li {
+                font-size: 16.5px;
+            }
+
+            /* shopping list */
+            .shop-list {
+                columns: 2 220px;
+                column-gap: 40px;
+            }
+            .aisle {
+                padding-bottom: 14px;
+            }
+            .item {
+                break-inside: avoid;
+            }
+            .aisle h3 {
+                break-after: avoid;
+                margin: 0 0 2px;
+                color: var(--mute);
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .aisle ul {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .item {
+                position: relative;
+                z-index: 0;
+            }
+            .item label {
+                display: grid;
+                grid-template-columns: 20px minmax(0, 1fr) auto;
+                gap: 0 12px;
+                align-items: center;
+                min-height: 40px;
+                font-size: 16px;
+                cursor: pointer;
+            }
+            .item::before {
+                content: "";
+                position: absolute;
+                inset: 0 -8px;
+                z-index: -1;
+                border-radius: 8px;
+                background: var(--acc-soft);
+                opacity: 0;
+                transition: opacity 700ms ease;
+            }
+            .item[data-fresh]::before {
+                opacity: 1;
+                transition: none;
+            }
+            .item input {
+                width: 18px;
+                height: 18px;
+                margin: 0;
+                accent-color: var(--ink);
+            }
+            .item-q {
+                color: var(--mute);
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+            .item input:checked ~ .item-n {
+                color: var(--mute);
+                text-decoration: line-through;
+            }
+            .staples {
+                margin: 12px 0 0;
+                max-width: 62ch;
+                color: var(--mute);
+                font-size: 15px;
+            }
+            .staples b {
+                color: var(--ink);
+                font-weight: 600;
+            }
+
+            /* ---------- entrance + update motion ---------- */
+            @media (prefers-reduced-motion: no-preference) {
+                .in {
+                    animation: rise 300ms var(--ease-out) both;
+                    animation-delay: calc(var(--d, 0) * 50ms);
+                }
+                @keyframes rise {
+                    from {
+                        opacity: 0;
+                        transform: translateY(8px);
+                    }
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .in {
+                    animation: fade 200ms ease both;
+                }
+                @keyframes fade {
+                    from {
+                        opacity: 0;
+                    }
+                }
+            }
+
+            /* toast for links that leave the prototype */
+            .toast {
+                position: fixed;
+                top: 16px;
+                left: 50%;
+                z-index: 95;
+                max-width: calc(100vw - 32px);
+                padding: 10px 16px;
+                border-radius: 999px;
+                background: #18181a;
+                color: #fff;
+                font-size: 14px;
+                box-shadow: var(--shadow);
+                transform: translateX(-50%);
+                transition:
+                    opacity 160ms ease,
+                    transform 200ms var(--ease-out);
+            }
+            .toast[hidden] {
+                display: block;
+                opacity: 0;
+                transform: translate(-50%, -8px);
+                pointer-events: none;
+            }
+
+            /* ---------- page frame shared by the variants ---------- */
+            .hero {
+                padding: 40px 0 0;
+            }
+            .lead {
+                margin-top: 56px;
+            }
+            .body {
+                display: grid;
+                gap: 88px;
+                margin-top: 88px;
+            }
+            .recipe-cols {
+                display: grid;
+                grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+                gap: 72px;
+                align-items: start;
+            }
+
+            /* =====================================================================
+               1. BARE: headline, story, recipe. Everything else folds behind one row.
+               ===================================================================== */
+            .fold {
+                margin-top: 56px;
+                border-top: 1px solid var(--line);
+                border-bottom: 1px solid var(--line);
+            }
+            .fold-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 16px;
+                width: 100%;
+                min-height: 64px;
+                padding: 12px 0;
+                border: 0;
+                background: none;
+                font-size: 17px;
+                text-align: left;
+                cursor: pointer;
+                touch-action: manipulation;
+            }
+            .fold-row:focus-visible {
+                outline-offset: -2px;
+            }
+            .fold-sum {
+                color: var(--mute);
+                font-variant-numeric: tabular-nums;
+            }
+            .fold-more {
+                margin-left: auto;
+                font-weight: 600;
+            }
+            .plus {
+                position: relative;
+                flex: none;
+                width: 14px;
+                height: 14px;
+                transition: transform 200ms var(--ease-out);
+            }
+            .plus::before,
+            .plus::after {
+                content: "";
+                position: absolute;
+                top: 6px;
+                left: 0;
+                width: 14px;
+                height: 2px;
+                border-radius: 1px;
+                background: currentColor;
+            }
+            .plus::after {
+                transform: rotate(90deg);
+            }
+            [aria-expanded="true"] > .plus {
+                transform: rotate(45deg);
+            }
+            .fold-panel[hidden] {
+                display: none;
+            }
+            .fold-panel {
+                display: grid;
+                grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+                gap: 64px;
+                padding: 28px 0 40px;
+            }
+            .fold-static {
+                margin-top: 48px;
+                padding: 18px 0;
+                border-top: 1px solid var(--line);
+                border-bottom: 1px solid var(--line);
+                color: var(--mute);
+            }
+            .v1 .lead {
+                margin-top: 48px;
+            }
+
+            /* =====================================================================
+               2. HEADLINE TO BAR: the headline condenses into a pinned bar once it scrolls away
+               ===================================================================== */
+            .hbar {
+                position: fixed;
+                top: 0;
+                right: 0;
+                left: 0;
+                z-index: 60;
+                border-bottom: 1px solid var(--line);
+                background: var(--bar);
+                -webkit-backdrop-filter: blur(14px) saturate(1.3);
+                backdrop-filter: blur(14px) saturate(1.3);
+                transform: translateY(-100%);
+                transition: transform 220ms var(--ease-out);
+            }
+            .hbar[data-shown] {
+                transform: none;
+            }
+            .hbar-in {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                min-height: 64px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+            .hbar .thumb {
+                flex: none;
+                width: 44px;
+            }
+            .hbar .thumb .stage {
+                border-radius: 10px;
+            }
+            .hbar .say {
+                max-width: none;
+                font-size: 20px;
+                font-weight: 650;
+                line-height: 1.35;
+                letter-spacing: -0.02em;
+                text-wrap: pretty;
+            }
+            .hbar .nudge {
+                max-width: none;
+                margin: 0;
+                padding: 0 0 10px 58px;
+                font-size: 15px;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .hbar {
+                    transform: none;
+                    opacity: 0;
+                    transition: opacity 150ms ease;
+                }
+                .hbar[data-shown] {
+                    opacity: 1;
+                }
+            }
+            .v2 .shop-sec .shop-list {
+                columns: 3 220px;
+            }
+
+            /* =====================================================================
+               3. PHOTO, NO PLATE: one calm photo, the plate drawing is gone
+               ===================================================================== */
+            .photo {
+                position: relative;
+                display: flex;
+                justify-content: center;
+                margin: 40px 0 0;
+                aspect-ratio: 5 / 2;
+                overflow: hidden;
+                border-radius: var(--r);
+            }
+            .photo .stage {
+                width: auto;
+                height: 100%;
+                border-radius: 0;
+            }
+            .photo .stage::after {
+                display: none;
+            }
+            .photo-cap {
+                margin: 10px 0 0;
+                color: var(--mute);
+                font-size: 14.5px;
+            }
+            .photo-cap:empty {
+                display: none;
+            }
+            .v3 .meal-cols {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+                gap: 88px;
+                align-items: start;
+            }
+            .v3 .meal-cols .main {
+                display: grid;
+                gap: 88px;
+                min-width: 0;
+            }
+            .v3 .shop-side {
+                position: sticky;
+                top: 32px;
+            }
+            .v3 .shop-side .shop-list {
+                columns: 1;
+            }
+            .v3 .shop-side .sec-h {
+                font-size: 22px;
+            }
+
+            /* =====================================================================
+               4. POCKET: plan, list and details live in one sheet you can pull up from anywhere
+               ===================================================================== */
+            .v4 .say {
+                font-size: clamp(36px, 3.5vw, 54px);
+            }
+            .v4 .hero-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+                gap: 72px;
+                align-items: start;
+            }
+            .v4 .plate-fig {
+                position: sticky;
+                top: 32px;
+                margin: 48px 0 0;
+            }
+            .pocket-btn {
+                position: fixed;
+                right: 24px;
+                bottom: 24px;
+                z-index: 55;
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 52px;
+                padding: 0 20px 0 18px;
+                border: 0;
+                border-radius: 999px;
+                background: var(--ink);
+                color: var(--bg);
+                font-size: 16px;
+                font-weight: 600;
+                box-shadow: var(--shadow);
+                cursor: pointer;
+                touch-action: manipulation;
+                transition: transform 140ms var(--ease-out);
+            }
+            .pocket-btn:active {
+                transform: scale(0.97);
+            }
+            .pocket-btn .count {
+                color: color-mix(in srgb, var(--bg) 70%, transparent);
+                font-weight: 500;
+                font-variant-numeric: tabular-nums;
+            }
+            .pocket[hidden] {
+                display: none;
+            }
+            .pocket {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 85;
+                display: flex;
+                flex-direction: column;
+                width: min(460px, 100vw);
+                background: var(--elev);
+                box-shadow: var(--shadow);
+            }
+            .pocket-h {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 18px 20px 12px 28px;
+            }
+            .pocket-h h2 {
+                margin: 0;
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: -0.02em;
+            }
+            .pocket-x {
+                display: grid;
+                place-items: center;
+                width: 44px;
+                height: 44px;
+                margin-left: auto;
+                border: 0;
+                border-radius: 50%;
+                background: var(--tile);
+                cursor: pointer;
+            }
+            .pocket-x svg {
+                width: 18px;
+                height: 18px;
+            }
+            .pocket-body {
+                flex: 1;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                padding: 8px 28px 40px;
+            }
+            .pocket-body section + section {
+                margin-top: 40px;
+            }
+            .pocket .sec-h {
+                font-size: 20px;
+            }
+            .pocket .shop-list {
+                columns: 1;
+            }
+            .pocket .plan .steps li {
+                font-size: 16px;
+            }
+            .facts {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px 28px;
+                margin: 0;
+            }
+            .facts dt {
+                color: var(--mute);
+                font-size: 14px;
+            }
+            .facts dd {
+                margin: 0;
+                font-size: 18px;
+                font-weight: 650;
+                font-variant-numeric: tabular-nums;
+            }
+
+            /* ---------- tablet + phone ---------- */
+            @media (max-width: 1100px) {
+                .v3 .meal-cols,
+                .fold-panel {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 48px;
+                }
+                .v3 .shop-side {
+                    position: static;
+                }
+                .v3 .shop-side .shop-list {
+                    columns: 2 220px;
+                }
+            }
+            @media (max-width: 900px) {
+                .wrap {
+                    padding: 0 20px;
+                }
+                .top {
+                    flex-wrap: wrap;
+                    gap: 6px 16px;
+                    min-height: 0;
+                    padding: 14px 0 4px;
+                }
+                .search {
+                    width: auto;
+                    flex: 1;
+                    min-width: 0;
+                }
+                .demo {
+                    order: 3;
+                    flex-basis: 100%;
+                    overflow-x: auto;
+                    scrollbar-width: none;
+                    margin: 0 -20px;
+                    padding: 0 20px;
+                }
+                .hero {
+                    padding-top: 28px;
+                }
+                .say,
+                .v4 .say {
+                    font-size: 34px;
+                    line-height: 1.12;
+                }
+                .plate-line {
+                    margin-top: 16px;
+                    font-size: 18px;
+                }
+                .lead {
+                    margin-top: 40px;
+                }
+                .body {
+                    gap: 64px;
+                    margin-top: 64px;
+                }
+                .recipe-cols,
+                .dish-cols {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 32px;
+                }
+                .dish + .dish {
+                    margin-top: 44px;
+                    padding-top: 32px;
+                }
+                .sec-h {
+                    font-size: 26px;
+                }
+                .story {
+                    font-size: 18px;
+                }
+                .fold {
+                    margin-top: 40px;
+                }
+                .fold-more {
+                    margin-left: 0;
+                }
+                .fold-row .plus {
+                    margin-left: auto;
+                }
+                .photo {
+                    aspect-ratio: 4 / 3;
+                    margin-top: 28px;
+                    margin-right: -20px;
+                    margin-left: -20px;
+                    border-radius: 0;
+                }
+                .v4 .hero-grid {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 0;
+                }
+                .v4 .hero-grid > div:first-child {
+                    display: contents;
+                }
+                .v4 .plate-fig {
+                    position: static;
+                    order: 1;
+                    width: min(100%, 320px);
+                    margin: 28px auto 0;
+                }
+                .v4 .lead {
+                    order: 2;
+                }
+                .pocket-btn {
+                    right: 16px;
+                    bottom: calc(16px + env(safe-area-inset-bottom));
+                }
+            }
+            @media (max-width: 640px) {
+                .search {
+                    display: none;
+                }
+                .ing li {
+                    grid-template-columns: 4.6em minmax(0, 1fr);
+                    gap: 12px;
+                    padding: 7px 0;
+                }
+                .hbar {
+                    top: auto;
+                    bottom: 0;
+                    border-top: 1px solid var(--line);
+                    border-bottom: 0;
+                    padding-bottom: env(safe-area-inset-bottom);
+                    transform: translateY(100%);
+                }
+                .hbar .say {
+                    font-size: 17px;
+                }
+                .hbar-in {
+                    gap: 12px;
+                    min-height: 60px;
+                }
+                .hbar .thumb {
+                    width: 40px;
+                }
+                .hbar .nudge {
+                    padding-left: 52px;
+                    font-size: 14.5px;
+                }
+                .v2 .foot {
+                    padding-bottom: 200px;
+                }
+                .pocket {
+                    top: auto;
+                    width: 100vw;
+                    max-height: 88dvh;
+                    border-radius: 22px 22px 0 0;
+                    padding-bottom: env(safe-area-inset-bottom);
+                }
+                .pocket-h {
+                    padding: 20px 14px 8px 20px;
+                }
+                .pocket-body {
+                    padding: 4px 20px 32px;
+                }
+            }
+
+            /* ================= Picker (verbatim from PICKER.md) ================= */
+            .proto-picker {
+                position: fixed;
+                bottom: 24px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 2147483647;
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                padding: 4px;
+                border-radius: 999px;
+                background: rgba(10, 10, 10, 0.82);
+                -webkit-backdrop-filter: blur(12px) saturate(1.4);
+                backdrop-filter: blur(12px) saturate(1.4);
+                box-shadow:
+                    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+                    0 8px 24px rgba(0, 0, 0, 0.24),
+                    0 2px 6px rgba(0, 0, 0, 0.12);
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                font-size: 13px;
+                line-height: 1;
+                -webkit-font-smoothing: antialiased;
+                user-select: none;
+                -webkit-user-select: none;
+            }
+
+            .proto-picker-highlight {
+                position: absolute;
+                top: 4px;
+                left: 0;
+                height: 28px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.12);
+                will-change: transform;
+            }
+
+            /* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+            .proto-picker[data-ready] .proto-picker-highlight {
+                transition:
+                    transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+                    width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .proto-picker[data-ready] .proto-picker-highlight {
+                    transition: none;
+                }
+            }
+
+            .proto-picker-item {
+                position: relative; /* sits above the highlight */
+                display: flex;
+                align-items: center;
+                height: 28px;
+                padding: 0 12px;
+                border: 0;
+                border-radius: 999px;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.55);
+                font: inherit;
+                cursor: pointer;
+                transition: color 150ms ease-out;
+            }
+
+            .proto-picker-item:hover {
+                color: rgba(255, 255, 255, 0.85);
+            }
+
+            .proto-picker-item:active {
+                transform: scale(0.97);
+            }
+
+            .proto-picker-item:focus-visible {
+                outline: 2px solid rgba(255, 255, 255, 0.4);
+                outline-offset: 2px;
+            }
+
+            .proto-picker-item[data-active] {
+                color: #fff;
+            }
+
+            .proto-picker-divider {
+                width: 1px;
+                height: 16px;
+                margin: 0 4px;
+                background: rgba(255, 255, 255, 0.12);
+            }
+
+            .proto-picker-replay {
+                padding: 0 10px;
+                font-size: 14px;
+            }
+
+            .proto-picker[data-position="top"] {
+                bottom: auto;
+                top: 24px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="stage"></div>
+        <p class="sr-only" id="live" aria-live="polite" aria-atomic="true"></p>
+        <p class="toast" id="toast" role="status" hidden></p>
+        <div class="scrim" id="scrim" hidden></div>
+
+        <nav class="proto-picker" aria-label="Prototype variants">
+            <span class="proto-picker-highlight" aria-hidden="true"></span>
+            <button class="proto-picker-item" data-active aria-current="true">Bare</button>
+            <button class="proto-picker-item">Headline → bar</button>
+            <button class="proto-picker-item">Photo, no plate</button>
+            <button class="proto-picker-item">Pocket</button>
+            <span class="proto-picker-divider" aria-hidden="true"></span>
+            <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+        </nav>
+
+        <script>
+            (() => {
+                "use strict";
+
+                /* ================= Content =================
+                   Recipes and meals are separate data, exactly as planned. Only the page is shared:
+                   a recipe is shown as a plate with one dish, a meal as a plate with slots. */
+
+                const CATS = {
+                    bougie: {
+                        short: "bougie",
+                        line: "Foods that are super bougie and annoying to make, but low key impress as fuck.",
+                    },
+                    mid: {
+                        short: "mid, but slaps",
+                        line: "Foods that low key are kind of mid, but like are comforting and slap.",
+                    },
+                    crowd: {
+                        short: "feeds a crowd",
+                        line: "Foods that are really good to make for a large group of people, are kind of easy to make and impress as well and everyone loves them.",
+                    },
+                };
+
+                // Shared, Admin-managed scales. First level listed is not the default; `def` is.
+                const SCALES = {
+                    richness: {
+                        name: "Richness",
+                        def: "normal",
+                        levels: [
+                            ["healthy", "Healthy"],
+                            ["normal", "Normal"],
+                            ["fatass", "Fat-ass"],
+                        ],
+                    },
+                    heat: {
+                        name: "Heat",
+                        def: "mild",
+                        levels: [
+                            ["mild", "Mild"],
+                            ["spicy", "Spicy"],
+                            ["unhinged", "Unhinged"],
+                        ],
+                    },
+                };
+                const SCALE_ORDER = ["richness", "heat"];
+
+                // Shopping catalog: ingredient identity -> display name and aisle.
+                const ITEMS = {
+                    sirloin: ["Sirloin steaks", "Butcher"],
+                    strip: ["Striploin steaks", "Butcher"],
+                    ribeye: ["Bone-in ribeye", "Butcher"],
+                    garlic: ["Garlic", "Produce"],
+                    thyme: ["Thyme", "Produce"],
+                    rosemary: ["Rosemary", "Produce"],
+                    yukon: ["Yukon gold potatoes", "Produce"],
+                    baby: ["Baby potatoes", "Produce"],
+                    parsley: ["Flat-leaf parsley", "Produce"],
+                    pepperRed: ["Red bell pepper", "Produce"],
+                    zucchini: ["Zucchini", "Produce"],
+                    onion: ["Red onion", "Produce"],
+                    mushroom: ["Cremini mushrooms", "Produce"],
+                    broccolini: ["Broccolini", "Produce"],
+                    lemon: ["Lemon", "Produce"],
+                    shallot: ["Shallot", "Produce"],
+                    scallion: ["Scallions", "Produce"],
+                    butter: ["Unsalted butter", "Dairy"],
+                    milk2: ["2% milk", "Dairy"],
+                    milk: ["Whole milk", "Dairy"],
+                    cream: ["Heavy cream", "Dairy"],
+                    dijon: ["Dijon mustard", "Pantry"],
+                    worcs: ["Worcestershire sauce", "Pantry"],
+                    stock: ["Beef stock", "Pantry"],
+                    soy: ["Soy sauce", "Pantry"],
+                    honey: ["Honey", "Pantry"],
+                    gochujang: ["Gochujang", "Pantry"],
+                    gochugaru: ["Gochugaru", "Pantry"],
+                    riceVinegar: ["Rice vinegar", "Pantry"],
+                    sesameOil: ["Sesame oil", "Pantry"],
+                    sesame: ["Sesame seeds", "Pantry"],
+                    rwv: ["Red wine vinegar", "Pantry"],
+                    chili: ["Chili flakes", "Pantry"],
+                    oregano: ["Dried oregano", "Pantry"],
+                    garlicPowder: ["Garlic powder", "Pantry"],
+                    jasmine: ["Jasmine rice", "Pantry"],
+                    salt: ["Kosher salt", "Staple"],
+                    flaky: ["Flaky salt", "Staple"],
+                    pepper: ["Black pepper", "Staple"],
+                    whitePepper: ["White pepper", "Staple"],
+                    oil: ["Neutral oil", "Staple"],
+                    olive: ["Olive oil", "Staple"],
+                    drippings: ["Steak drippings", "Free"],
+                };
+                const AISLES = ["Butcher", "Produce", "Dairy", "Pantry"];
+
+                // I(id, qty, unit, name, note, extra). unit/name may be [singular, plural].
+                // extra: { item: shopping identity, tags: { scale: [levels] }, whole: round up }.
+                const I = (id, qty, unit, name, note, x = {}) => ({ id, qty, unit, name, note, ...x });
+                const R_ = (lv) => ({ tags: { richness: lv } });
+                const S_ = (text, tags) => ({ text, tags });
+
+                const RECIPES = {
+                    steak: {
+                        slug: "pan-seared-steak",
+                        name: "Pan-seared steak",
+                        short: "steak",
+                        desc: "Cast iron, hard sear, rest it properly.",
+                        serves: 2,
+                        details: { time: 25, cost: 2 },
+                        scales: ["richness"],
+                        levelInfo: {
+                            richness: {
+                                healthy: {
+                                    note: "Lean cut, barely any oil. Still a steak, not a punishment.",
+                                    time: 20,
+                                },
+                                fatass: {
+                                    note: "Bone-in ribeye basted in way too much garlic-herb butter.",
+                                    time: 45,
+                                    cost: 3,
+                                },
+                            },
+                        },
+                        ingredients: [
+                            I("sirloin", 2, "", ["sirloin steak", "sirloin steaks"], "about 8 oz each", {
+                                item: "sirloin",
+                                whole: true,
+                                ...R_(["healthy"]),
+                            }),
+                            I("strip", 2, "", ["striploin steak", "striploin steaks"], "1¼ inches thick", {
+                                item: "strip",
+                                whole: true,
+                                ...R_(["normal"]),
+                            }),
+                            I("ribeye", 1, "", ["bone-in ribeye", "bone-in ribeyes"], "about 2 lb", {
+                                item: "ribeye",
+                                whole: true,
+                                ...R_(["fatass"]),
+                            }),
+                            I("salt", null, "", "kosher salt", "more than you think", { item: "salt" }),
+                            I("pepper", null, "", "black pepper", "freshly ground", { item: "pepper" }),
+                            I("oil-tsp", 1, "tsp", "neutral oil", "", { item: "oil", ...R_(["healthy"]) }),
+                            I("oil", 2, "tbsp", "neutral oil", "avocado or canola", {
+                                item: "oil",
+                                ...R_(["normal", "fatass"]),
+                            }),
+                            I("butter", 6, "tbsp", "unsalted butter", "yes, six", {
+                                item: "butter",
+                                ...R_(["fatass"]),
+                            }),
+                            I("garlic", 6, ["clove", "cloves"], "garlic", "smashed", {
+                                item: "garlic",
+                                ...R_(["fatass"]),
+                            }),
+                            I("thyme", 5, ["sprig", "sprigs"], "thyme", "", { item: "thyme", ...R_(["fatass"]) }),
+                            I("rosemary", 2, ["sprig", "sprigs"], "rosemary", "", {
+                                item: "rosemary",
+                                ...R_(["fatass"]),
+                            }),
+                            I("flaky", null, "", "flaky salt", "to finish", { item: "flaky" }),
+                        ],
+                        steps: [
+                            S_(
+                                "Pat the steak bone dry and salt it hard on every side. Overnight uncovered in the fridge if you can, otherwise 45 minutes on the counter.",
+                            ),
+                            S_("Get a cast-iron pan screaming hot, about 5 minutes. A little smoke is correct."),
+                            S_(
+                                "Rub the oil on the steaks, not the pan. Sear 3 minutes a side for medium-rare. Don’t poke them.",
+                                { richness: ["healthy"] },
+                            ),
+                            S_(
+                                "Add the oil, lay the steaks in away from you, and flip every minute for 6 to 8 minutes, until the middle hits 125°F.",
+                                { richness: ["normal"] },
+                            ),
+                            S_(
+                                "Sear the ribeye 2 minutes a side, then stand it on its fat cap for 2 minutes so the fat renders.",
+                                { richness: ["fatass"] },
+                            ),
+                            S_(
+                                "Drop to medium. Butter, garlic, thyme and rosemary in. When it foams, tilt the pan and spoon butter over the steak nonstop for 5 minutes.",
+                                { richness: ["fatass"] },
+                            ),
+                            S_("Rest the steak on a board for 5 to 10 minutes. Do not wash the pan."),
+                            S_("Slice against the grain, flaky salt, and eat it before anyone asks for a bite."),
+                        ],
+                    },
+                    mash: {
+                        slug: "restaurant-mash",
+                        name: "Restaurant mash",
+                        short: "mash",
+                        desc: "Silky, stupid amounts of butter, sieved if you’re feeling fancy.",
+                        cats: ["mid", "bougie"],
+                        partOf: "steak-night",
+                        serves: 4,
+                        details: { time: 45, timeEst: true, cost: 1, holds: "1 hr, lid on" },
+                        scales: ["richness"],
+                        levelInfo: {
+                            richness: {
+                                healthy: { note: "One spoon of butter and 2% milk. It’s fine. It’s mash." },
+                                fatass: {
+                                    note: "Two sticks of butter and cream. This is why restaurant mash tastes like that.",
+                                    cost: 2,
+                                },
+                            },
+                        },
+                        story: [
+                            "Restaurant mash is a butter delivery system with some potato in it. That’s not a joke, that’s the recipe.",
+                            "Rice or sieve the potatoes. Do not put them in a blender unless you want wallpaper paste, and do not add cold butter to hot potatoes all at once. Patience. A few cubes at a time.",
+                        ],
+                        alt: "A white bowl of very smooth mashed potatoes with a pool of melted butter, on grey linen.",
+                        ingredients: [
+                            I("yukon", 900, "g", "Yukon gold potatoes", "peeled and cubed", { item: "yukon" }),
+                            I("salt", 1, "tbsp", "kosher salt", "for the water", { item: "salt" }),
+                            I("butter-h", 1, "tbsp", "unsalted butter", "", {
+                                item: "butter",
+                                ...R_(["healthy"]),
+                            }),
+                            I("butter", 8, "tbsp", "unsalted butter", "cold, cubed", {
+                                item: "butter",
+                                ...R_(["normal"]),
+                            }),
+                            I("butter-f", 16, "tbsp", "unsalted butter", "cold, cubed, two whole sticks", {
+                                item: "butter",
+                                ...R_(["fatass"]),
+                            }),
+                            I("milk-h", 0.75, ["cup", "cups"], "2% milk", "warm", {
+                                item: "milk2",
+                                ...R_(["healthy"]),
+                            }),
+                            I("milk", 0.5, ["cup", "cups"], "whole milk", "warm", {
+                                item: "milk",
+                                ...R_(["normal"]),
+                            }),
+                            I("cream", 0.75, ["cup", "cups"], "heavy cream", "warm", {
+                                item: "cream",
+                                ...R_(["fatass"]),
+                            }),
+                            I("wp", null, "", "white pepper", "a pinch", { item: "whitePepper" }),
+                        ],
+                        steps: [
+                            S_(
+                                "Potatoes into cold, well-salted water. Bring to a simmer and cook until a knife slides in, 15 to 20 minutes.",
+                            ),
+                            S_("Drain and let them steam dry in the pot for 2 minutes."),
+                            S_("Rice them, or push them through a sieve."),
+                            S_("Sieve them a second time. Yes, really. This is the restaurant part.", {
+                                richness: ["fatass"],
+                            }),
+                            S_("Beat in the butter a few cubes at a time, then the warm dairy."),
+                            S_("Season with salt and white pepper. Lid on, it holds for an hour."),
+                        ],
+                    },
+                    rice: {
+                        slug: "steamed-rice",
+                        name: "Steamed rice",
+                        short: "rice",
+                        desc: "Plain jasmine. Soaks up sauce like nothing else.",
+                        serves: 4,
+                        details: { time: 30, timeEst: true, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("jasmine", 1.5, ["cup", "cups"], "jasmine rice", "", { item: "jasmine" }),
+                            I("water", 1.75, ["cup", "cups"], "water", ""),
+                            I("salt", null, "", "kosher salt", "a pinch", { item: "salt" }),
+                        ],
+                        steps: [
+                            S_("Rinse the rice until the water runs mostly clear."),
+                            S_("Rice, water and salt to a boil, cover, then lowest heat for 15 minutes."),
+                            S_("Off the heat, lid on, 10 more minutes. Fluff it."),
+                        ],
+                    },
+                    smashed: {
+                        slug: "crispy-smashed-potatoes",
+                        name: "Crispy smashed potatoes",
+                        short: "smashed potatoes",
+                        desc: "Boiled, smashed flat, roasted till the edges shatter.",
+                        serves: 4,
+                        details: { time: 60, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("baby", 700, "g", "baby potatoes", "", { item: "baby" }),
+                            I("salt", 1, "tbsp", "kosher salt", "for the water", { item: "salt" }),
+                            I("olive", 3, "tbsp", "olive oil", "", { item: "olive" }),
+                            I("gp", 1, "tsp", "garlic powder", "", { item: "garlicPowder" }),
+                            I("parsley", 0.25, ["bunch", "bunches"], "flat-leaf parsley", "chopped", {
+                                item: "parsley",
+                            }),
+                        ],
+                        steps: [
+                            S_("Boil the potatoes in salted water until tender, about 20 minutes. Drain and dry."),
+                            S_("Smash each one flat with the bottom of a glass on an oiled tray."),
+                            S_("Oil, garlic powder, salt. Roast at 450°F for 35 to 40 minutes."),
+                            S_("Parsley on the way out."),
+                        ],
+                    },
+                    seared: {
+                        slug: "seared-mixed-veg",
+                        name: "Seared mixed veg",
+                        short: "seared veg",
+                        desc: "Peppers, zucchini, onion, mushrooms. Hard sear, no stirring.",
+                        serves: 2,
+                        details: { time: 15, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("pepperRed", 1, "", "red bell pepper", "in strips", { item: "pepperRed", whole: true }),
+                            I("zucchini", 1, "", "zucchini", "in half moons", { item: "zucchini", whole: true }),
+                            I("onion", 0.5, "", "red onion", "in wedges", { item: "onion" }),
+                            I("mushroom", 225, "g", "cremini mushrooms", "halved", { item: "mushroom" }),
+                            I("olive", 2, "tbsp", "olive oil", "", { item: "olive" }),
+                            I("garlic", 2, ["clove", "cloves"], "garlic", "sliced", { item: "garlic" }),
+                            I("salt", null, "", "kosher salt and black pepper", "", { item: "salt" }),
+                        ],
+                        steps: [
+                            S_(
+                                "Get the pan hot with the oil. Mushrooms in first, alone, and leave them until browned.",
+                            ),
+                            S_("Add the pepper, onion and zucchini. Toss once or twice, max."),
+                            S_("Garlic for the last minute. Season and get it out."),
+                        ],
+                    },
+                    broccolini: {
+                        slug: "charred-broccolini",
+                        name: "Charred broccolini",
+                        short: "broccolini",
+                        desc: "Blistered hard, lemon and chili. Ten minutes.",
+                        serves: 2,
+                        details: { time: 10, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("broccolini", 2, ["bunch", "bunches"], "broccolini", "ends trimmed", {
+                                item: "broccolini",
+                            }),
+                            I("olive", 1, "tbsp", "olive oil", "", { item: "olive" }),
+                            I("garlic", 2, ["clove", "cloves"], "garlic", "sliced", { item: "garlic" }),
+                            I("chili", 0.5, "tsp", "chili flakes", "", { item: "chili" }),
+                            I("lemon", 0.5, "", "lemon", "", { item: "lemon" }),
+                        ],
+                        steps: [
+                            S_("Toss the broccolini in oil and salt."),
+                            S_("Into a dry, very hot pan in one layer. Let it char, 3 minutes a side."),
+                            S_("Garlic and chili for the last minute, then squeeze the lemon over."),
+                        ],
+                    },
+                    dijon: {
+                        slug: "dijon-worcestershire-pan-sauce",
+                        name: "Dijon-worcestershire pan sauce",
+                        short: "dijon sauce",
+                        desc: "The classic. Made in the pan you already dirtied.",
+                        serves: 2,
+                        details: { time: 8, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("shallot", 1, "", "shallot", "minced", { item: "shallot", whole: true }),
+                            I("butter", 2, "tbsp", "unsalted butter", "", { item: "butter" }),
+                            I("stock", 0.75, ["cup", "cups"], "beef stock", "", { item: "stock" }),
+                            I("dijon", 1, "tbsp", "dijon mustard", "", { item: "dijon" }),
+                            I("worcs", 2, "tsp", "worcestershire sauce", "", { item: "worcs" }),
+                            I("cream", 2, "tbsp", "heavy cream", "", { item: "cream" }),
+                        ],
+                        steps: [
+                            S_("Medium heat. Half the butter and the shallot into the steak pan, 1 minute."),
+                            S_("Stock in, scrape up every brown bit, reduce by half."),
+                            S_(
+                                "Whisk in the dijon, worcestershire and cream. Off the heat, swirl in the rest of the butter.",
+                            ),
+                        ],
+                    },
+                    soy: {
+                        slug: "soy-butter-pan-sauce",
+                        name: "Soy-butter pan sauce",
+                        short: "soy-butter sauce",
+                        desc: "Salty, glossy, a bit sweet. Unreal on rice.",
+                        serves: 2,
+                        details: { time: 5, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("butter", 3, "tbsp", "unsalted butter", "", { item: "butter" }),
+                            I("garlic", 3, ["clove", "cloves"], "garlic", "grated", { item: "garlic" }),
+                            I("soy", 2, "tbsp", "soy sauce", "", { item: "soy" }),
+                            I("honey", 1, "tsp", "honey", "", { item: "honey" }),
+                            I("scallion", 2, "", ["scallion", "scallions"], "sliced", {
+                                item: "scallion",
+                                whole: true,
+                            }),
+                        ],
+                        steps: [
+                            S_("Low heat. Butter and garlic into the steak pan until it smells amazing, 1 minute."),
+                            S_("Soy and honey in, bubble for 30 seconds until glossy."),
+                            S_("Off the heat, scallions in, spoon it over everything."),
+                        ],
+                    },
+                    gochu: {
+                        slug: "gochujang-glaze",
+                        name: "Gochujang glaze",
+                        short: "gochujang glaze",
+                        desc: "Sticky, spicy-sweet. Brush it on at the very end.",
+                        serves: 2,
+                        details: { time: 5, cost: 1 },
+                        scales: ["heat"],
+                        levelInfo: {
+                            heat: {
+                                mild: { note: "Sweet first, heat second." },
+                                unhinged: { note: "Extra gochujang and a spoon of gochugaru. You will sweat." },
+                            },
+                        },
+                        ingredients: [
+                            I("g1", 1, "tbsp", "gochujang", "", { item: "gochujang", tags: { heat: ["mild"] } }),
+                            I("g2", 2, "tbsp", "gochujang", "", { item: "gochujang", tags: { heat: ["spicy"] } }),
+                            I("g3", 3, "tbsp", "gochujang", "", { item: "gochujang", tags: { heat: ["unhinged"] } }),
+                            I("gg", 1, "tsp", "gochugaru", "", { item: "gochugaru", tags: { heat: ["unhinged"] } }),
+                            I("honey", 1, "tbsp", "honey", "", { item: "honey" }),
+                            I("soy", 1, "tbsp", "soy sauce", "", { item: "soy" }),
+                            I("rv", 1, "tsp", "rice vinegar", "", { item: "riceVinegar" }),
+                            I("so", 1, "tsp", "sesame oil", "", { item: "sesameOil" }),
+                            I("sesame", 1, "tsp", "sesame seeds", "", { item: "sesame" }),
+                        ],
+                        steps: [
+                            S_("Whisk everything except the sesame seeds."),
+                            S_("Warm it in the steak pan for 1 minute so it goes sticky."),
+                            S_("Brush onto the sliced steak, sesame seeds on top."),
+                        ],
+                    },
+                    chimi: {
+                        slug: "chimichurri",
+                        name: "Chimichurri",
+                        short: "chimichurri",
+                        desc: "Bright and herby. Cuts right through the fat.",
+                        serves: 4,
+                        details: { time: 10, cost: 1 },
+                        scales: [],
+                        ingredients: [
+                            I("parsley", 1, ["bunch", "bunches"], "flat-leaf parsley", "finely chopped", {
+                                item: "parsley",
+                            }),
+                            I("oregano", 1, "tsp", "dried oregano", "", { item: "oregano" }),
+                            I("garlic", 3, ["clove", "cloves"], "garlic", "minced", { item: "garlic" }),
+                            I("rwv", 3, "tbsp", "red wine vinegar", "", { item: "rwv" }),
+                            I("olive", 0.5, ["cup", "cups"], "olive oil", "", { item: "olive" }),
+                            I("chili", 0.5, "tsp", "chili flakes", "", { item: "chili" }),
+                        ],
+                        steps: [
+                            S_("Garlic, vinegar and a big pinch of salt in a bowl. Let it sit 5 minutes."),
+                            S_("Stir in the parsley, oregano and chili, then the oil."),
+                            S_("Let it sit at least 20 minutes. It only gets better."),
+                        ],
+                    },
+                    mapo: {
+                        slug: "mapo-tofu",
+                        name: "Mapo tofu",
+                        short: "mapo tofu",
+                        desc: "Silky tofu, crispy pork, numbing heat.",
+                        cats: ["mid", "crowd"],
+                        serves: 4,
+                        details: { time: 30, cost: 1 },
+                        scales: ["richness", "heat"],
+                        levelInfo: {
+                            richness: {
+                                healthy: { note: "Mushrooms instead of pork. Honestly still slaps." },
+                                fatass: {
+                                    note: "Lard. Yes, really. It’s why takeout tastes like takeout.",
+                                    time: 35,
+                                    cost: 2,
+                                },
+                            },
+                            heat: {
+                                mild: { note: "Mild still has a kick. Doubanjiang isn’t ketchup." },
+                                spicy: { note: "Where I usually land." },
+                                unhinged: {
+                                    note: "Have milk ready. Wash your hands before you touch your eyes. Or anything else.",
+                                },
+                            },
+                        },
+                        story: [
+                            "This is what I make when I want to feel something. Silky tofu, crispy little bits of pork, and a sauce that makes your mouth go numb in a way that’s weirdly addictive.",
+                            "Go to an Asian grocery and get proper doubanjiang (the Pixian kind) and whole Sichuan peppercorns. The sad jar from the regular store makes sad mapo tofu, and you’ll blame me.",
+                        ],
+                        alt: "Mapo tofu in a shallow white bowl: soft tofu cubes in glossy red chili sauce with scallions, on a dark slate table.",
+                        ingredients: [
+                            I("tofu", 1, "lb", "soft tofu", "cut into 1-inch cubes"),
+                            I("shiitake", 6, "oz", "shiitake mushrooms", "finely chopped", R_(["healthy"])),
+                            I("pork", 6, "oz", "ground pork", "", R_(["normal"])),
+                            I("pork-fat", 10, "oz", "ground pork", "the fattiest you can find", R_(["fatass"])),
+                            I("oil-1", 1, "tbsp", "neutral oil", "", R_(["healthy"])),
+                            I("oil-3", 3, "tbsp", "neutral oil", "", R_(["normal"])),
+                            I("lard", 3, "tbsp", "lard", "or the bacon fat you’ve been hoarding", R_(["fatass"])),
+                            I("dbj-1", 1, "tbsp", "doubanjiang", "Pixian chili bean paste", {
+                                tags: { heat: ["mild"] },
+                            }),
+                            I("dbj-2", 2, "tbsp", "doubanjiang", "Pixian chili bean paste", {
+                                tags: { heat: ["spicy"] },
+                            }),
+                            I("dbj-3", 3, "tbsp", "doubanjiang", "Pixian chili bean paste", {
+                                tags: { heat: ["unhinged"] },
+                            }),
+                            I("beans", 1, "tbsp", "fermented black beans", "rinsed and chopped"),
+                            I("garlic", 4, ["clove", "cloves"], "garlic", "minced"),
+                            I("ginger", 1, "tbsp", "ginger", "minced"),
+                            I("chilies", 8, "", ["dried red chili", "dried red chilies"], "snipped", {
+                                whole: true,
+                                tags: { heat: ["unhinged"] },
+                            }),
+                            I("stock", 1, ["cup", "cups"], "chicken stock", "or water"),
+                            I("soy", 1, "tbsp", "soy sauce", ""),
+                            I("sugar", 1, "tsp", "sugar", ""),
+                            I("starch", 1.5, "tbsp", "cornstarch", "stirred into twice as much water"),
+                            I("sp-1", 0.5, "tsp", "ground Sichuan peppercorn", "toasted first", {
+                                tags: { heat: ["mild"] },
+                            }),
+                            I("sp-2", 1, "tsp", "ground Sichuan peppercorn", "toasted first", {
+                                tags: { heat: ["spicy"] },
+                            }),
+                            I("sp-3", 2, "tsp", "ground Sichuan peppercorn", "toasted first", {
+                                tags: { heat: ["unhinged"] },
+                            }),
+                            I("co-1", 1, "tbsp", "chili oil", "to finish", { tags: { heat: ["spicy"] } }),
+                            I("co-3", 3, "tbsp", "chili oil", "to finish", {
+                                tags: { heat: ["unhinged"], richness: ["normal", "fatass"] },
+                            }),
+                            I("flakes", 2, "tsp", "chili flakes", "to finish, instead of oil", {
+                                tags: { heat: ["unhinged"], richness: ["healthy"] },
+                            }),
+                            I("scallions", 3, "", ["scallion", "scallions"], "sliced", { whole: true }),
+                            I("rice", null, "", "steamed rice", "for serving"),
+                        ],
+                        steps: [
+                            S_(
+                                "Bring a pot of salted water to a bare simmer and slide the tofu in for 2 minutes. It firms up so it doesn’t fall apart later.",
+                            ),
+                            S_(
+                                "Heat the oil in a wok over medium-high. Fry the mushrooms until browned, about 5 minutes.",
+                                {
+                                    richness: ["healthy"],
+                                },
+                            ),
+                            S_(
+                                "Heat the oil in a wok over medium-high. Fry the pork, breaking it up, until crispy at the edges, 5 to 6 minutes.",
+                                { richness: ["normal"] },
+                            ),
+                            S_(
+                                "Melt the lard in a wok over medium-high. Fry the pork until it’s deeply browned and crispy, 6 to 7 minutes. Don’t rush this part.",
+                                { richness: ["fatass"] },
+                            ),
+                            S_(
+                                "Toss in the dried chilies for 30 seconds, until they darken. Darker, not black. Black is bitter.",
+                                {
+                                    heat: ["unhinged"],
+                                },
+                            ),
+                            S_(
+                                "Medium-low. Fry the doubanjiang until the oil turns red, about a minute. Black beans, garlic and ginger for 30 seconds more.",
+                            ),
+                            S_(
+                                "Stock, soy and sugar in, bring it to a simmer. Slide in the tofu and simmer 5 minutes. Shake the pan, don’t stir.",
+                            ),
+                            S_(
+                                "Add the cornstarch slurry in three goes, shaking between each, until it’s glossy and clings.",
+                            ),
+                            S_("Off the heat, hit it with the Sichuan pepper and scallions, then serve it over rice."),
+                            S_("Spoon the chili oil (or flakes) over the top right before it goes on the table.", {
+                                heat: ["spicy", "unhinged"],
+                            }),
+                        ],
+                    },
+                };
+
+                // A meal: slots (each option is a full recipe), per-option adjustments, pairings
+                // and soft clashes stored as undirected pairs between slot options, and a game plan.
+                const ENTRIES = {
+                    "steak-night": {
+                        kind: "meal",
+                        slug: "steak-night",
+                        name: "Steak night",
+                        cats: ["bougie"],
+                        serves: 2,
+                        details: { time: 75 },
+                        story: [
+                            "This is the meal I make when I want someone to think I have my life together. A steak, a starch, some veg and a sauce, which sounds boring until you realize basically everything gets cooked in the same pan and the sauce is free.",
+                            "The default plate is the restaurant one. But honestly, swap whatever. Rice with soy-butter is a whole different vibe and it slaps just as hard.",
+                            "One rule. Do not wash the pan between things. That brown crusty shit on the bottom is the entire point.",
+                        ],
+                        alt: "Steak night from above: sliced steak next to a pile of mash and seared veg on a white plate, pan sauce in a ramekin, on a dark wood table.",
+                        levelNotes: {
+                            richness: {
+                                healthy: "Sirloin, a teaspoon of oil, a lighter mash. Still slaps, promise.",
+                                normal: "Striploin and a normal person’s amount of butter.",
+                                fatass: "Bone-in ribeye basted in garlic-herb butter, and the mash is basically cream. Worth it.",
+                            },
+                        },
+                        slots: [
+                            { id: "main", label: "Main", fixed: true, options: ["steak"] },
+                            {
+                                id: "starch",
+                                label: "Starch",
+                                options: ["mash", "rice", "smashed"],
+                                adjust: {
+                                    rice: { note: "Start this 25 min before the steak.", plan: "starch" },
+                                    smashed: {
+                                        note: "Get these boiling about 1 hr before you want to eat. The oven does the rest.",
+                                        plan: "starch",
+                                    },
+                                },
+                            },
+                            {
+                                id: "veg",
+                                label: "Veg",
+                                options: ["seared", "broccolini"],
+                                adjust: {
+                                    seared: {
+                                        note: "Once the steak is resting, cook the veg in the same pan with the drippings, then deglaze with the dijon and worcestershire.",
+                                        plan: "pan",
+                                        skip: ["olive"],
+                                        add: [
+                                            I("drippings", null, "", "steak drippings", "whatever’s left in the pan", {
+                                                item: "drippings",
+                                            }),
+                                            I("dijon", 1, "tsp", "dijon mustard", "", { item: "dijon" }),
+                                            I("worcs", 1, "tsp", "worcestershire sauce", "", { item: "worcs" }),
+                                        ],
+                                    },
+                                },
+                            },
+                            {
+                                id: "sauce",
+                                label: "Sauce",
+                                options: ["dijon", "soy", "gochu", "chimi"],
+                                adjust: {
+                                    chimi: { note: "Make this first. It wants 20 min to sit.", plan: "prep" },
+                                },
+                            },
+                        ],
+                        pairs: [
+                            ["starch:mash", "sauce:dijon"],
+                            ["starch:mash", "sauce:chimi"],
+                            ["starch:rice", "sauce:soy"],
+                            ["starch:rice", "sauce:gochu"],
+                        ],
+                        clashes: [
+                            [
+                                "starch:rice",
+                                "sauce:dijon",
+                                "A dijon pan sauce on rice doesn’t really work. Totally your call though.",
+                            ],
+                            [
+                                "starch:mash",
+                                "sauce:gochu",
+                                "Mash and gochujang glaze don’t really work together. Your plate, your call.",
+                            ],
+                        ],
+                        plan: [
+                            {
+                                id: "salt",
+                                text: "Salt the steak at least 45 min ahead and leave it uncovered in the fridge. Dry steak, better crust.",
+                            },
+                            {
+                                id: "starch",
+                                text: "Start your starch. It’s the slowest thing on the plate and it doesn’t mind waiting.",
+                            },
+                            {
+                                id: "prep",
+                                text: "Prep every veg and sauce thing now. Once the steak is on, you won’t have hands.",
+                            },
+                            { id: "sear", text: "Sear the steak, then rest it on a board. Do not wash the pan." },
+                            { id: "pan", text: "Veg and sauce go into that same dirty pan while the steak rests." },
+                            {
+                                id: "plate",
+                                text: "Slice against the grain, plate it, eat it immediately like an animal.",
+                            },
+                        ],
+                        plate: {
+                            table: "#3b2b22",
+                            tex: "wood",
+                            vessel: "plate",
+                            dish: "#efede8",
+                            zones: {
+                                main: [40, 31, 41, 36],
+                                starch: [13, 21, 31, 31],
+                                veg: [15, 57, 39, 23],
+                                sauce: [72, 5, 23, 23],
+                            },
+                        },
+                    },
+                    "mapo-tofu": {
+                        kind: "recipe",
+                        recipe: "mapo",
+                        plate: {
+                            table: "#2d383d",
+                            tex: "stone",
+                            vessel: "bowl",
+                            dish: "#ecebe5",
+                            zones: { richness: [21, 22, 30, 30], heat: [49, 47, 31, 31] },
+                        },
+                    },
+                    "restaurant-mash": {
+                        kind: "recipe",
+                        recipe: "mash",
+                        plate: {
+                            table: "#8f979b",
+                            tex: "linen",
+                            vessel: "bowl",
+                            dish: "#f3f1ec",
+                            zones: { richness: [31, 31, 38, 38] },
+                        },
+                    },
+                };
+                const DEMO = [
+                    ["steak-night", "Steak night"],
+                    ["mapo-tofu", "Mapo tofu"],
+                    ["restaurant-mash", "Restaurant mash"],
+                ];
+
+                /* ================= Plate art (the Gallery's CSS food photos, per pick and level) ================= */
+                const blob = (rx, ry, x, y, stops) => {
+                    const s = stops.includes("%") ? stops : stops + " 82%";
+                    const last = Math.max(...[...s.matchAll(/(\d+(?:\.\d+)?)%/g)].map((m) => +m[1]));
+                    return `radial-gradient(${rx}% ${ry}% at ${x}% ${y}%, ${s}, transparent ${Math.min(100, last + 7)}%)`;
+                };
+                const scatter = (pts, rx, ry, col) => pts.map(([x, y]) => blob(rx, ry, x, y, col));
+                const slice = (x, y, rx, ry, c = "#d4826c") =>
+                    blob(rx, ry, x, y, `${c} 46%, #b85f49 60%, #7a3220 72%, #4f1f10 84%`);
+                const shadow = (rx, ry, x, y, a = 0.22) => blob(rx, ry, x, y, `rgb(40 20 8 / ${a}) 45%`);
+                const ramekin = (sauce, top = []) => [
+                    ...top,
+                    `radial-gradient(circle closest-side, ${sauce} 0 64%, #f9f7f2 67% 84%, #ddd6c9 92%, #c7bfb1 99%, transparent 100%)`,
+                ];
+
+                // Art for a dish in a meal zone, given the levels that apply to it.
+                const ART = {
+                    steak: (lv) => {
+                        if (lv.richness === "fatass")
+                            return [
+                                blob(20, 3.2, 52, 14, "#3f6b33"),
+                                blob(16, 3, 60, 88, "#4f7a39"),
+                                ...scatter(
+                                    [
+                                        [24, 18],
+                                        [80, 84],
+                                        [86, 20],
+                                    ],
+                                    4.5,
+                                    5.5,
+                                    "#f1ead7 55%, #d9cfb4 75%",
+                                ),
+                                slice(34, 52, 9.5, 31, "#cf735d"),
+                                slice(48, 50, 9.5, 31, "#cf735d"),
+                                slice(62, 48, 9.5, 31, "#cf735d"),
+                                slice(76, 47, 9.5, 30, "#cf735d"),
+                                blob(5.5, 26, 19, 52, "#f3ece0 50%, #d8cdb8 74%"),
+                                blob(46, 40, 50, 54, "rgb(232 190 110 / 0.5) 45%"),
+                                shadow(46, 42, 50, 58),
+                            ];
+                        if (lv.richness === "healthy")
+                            return [
+                                slice(34, 52, 7, 27, "#d48c78"),
+                                slice(48, 50, 7, 27, "#d48c78"),
+                                slice(62, 48, 7, 27, "#d48c78"),
+                                shadow(34, 32, 50, 56),
+                            ];
+                        return [
+                            slice(26, 54, 10, 29),
+                            slice(41, 51, 10, 29),
+                            slice(56, 49, 10, 29),
+                            slice(71, 47, 10, 29),
+                            blob(30, 20, 50, 40, "rgb(108 58 24 / 0.4) 45%"),
+                            shadow(42, 36, 50, 56),
+                        ];
+                    },
+                    mash: (lv) => {
+                        const pat =
+                            lv.richness === "fatass"
+                                ? blob(20, 16, 50, 44, "#f6d45e 45%, #efc23d 68%")
+                                : lv.richness === "healthy"
+                                  ? blob(6, 6, 54, 44, "#f5d468 50%")
+                                  : blob(11, 10, 52, 44, "#f2c548 55%");
+                        return [
+                            pat,
+                            ...scatter(
+                                [
+                                    [40, 34],
+                                    [62, 58],
+                                    [46, 62],
+                                ],
+                                1.4,
+                                1.4,
+                                "#6e6258",
+                            ),
+                            blob(
+                                42,
+                                40,
+                                50,
+                                52,
+                                lv.richness === "healthy" ? "#ece3c9 62%, #d8cca8 80%" : "#f3e8c4 60%, #e1d2a2 80%",
+                            ),
+                            shadow(46, 44, 52, 60, 0.18),
+                        ];
+                    },
+                    rice: () => [
+                        ...scatter(
+                            [
+                                [36, 38],
+                                [48, 30],
+                                [60, 40],
+                                [42, 56],
+                                [56, 60],
+                                [66, 54],
+                                [32, 50],
+                                [50, 46],
+                                [44, 70],
+                                [60, 70],
+                            ],
+                            3,
+                            1.6,
+                            "#ffffff 60%",
+                        ),
+                        blob(42, 40, 50, 52, "#f6f3ec 60%, #e2dccd 80%"),
+                        shadow(46, 44, 52, 60, 0.16),
+                    ],
+                    smashed: () => [
+                        ...scatter(
+                            [
+                                [30, 34],
+                                [62, 30],
+                                [52, 66],
+                                [36, 64],
+                                [70, 58],
+                            ],
+                            2.2,
+                            1.4,
+                            "#3f7a2c",
+                        ),
+                        blob(22, 22, 32, 40, "#e7b85a 45%, #b8762a 66%, #8a5520 80%"),
+                        blob(22, 22, 66, 36, "#e2ae4f 45%, #b8762a 66%, #8a5520 80%"),
+                        blob(22, 22, 50, 66, "#e9bc60 45%, #b8762a 66%, #8a5520 80%"),
+                        shadow(44, 42, 50, 56, 0.18),
+                    ],
+                    seared: () => [
+                        blob(9, 8, 72, 42, "#8d6040 50%, #5f3d26 72%"),
+                        blob(8, 7, 30, 64, "#8d6040 50%, #5f3d26 72%"),
+                        blob(9, 9, 50, 34, "#88b25a 40%, #4f7a39 66%"),
+                        blob(8, 8, 62, 66, "#88b25a 40%, #4f7a39 66%"),
+                        blob(16, 6, 34, 40, "#c8412b 60%"),
+                        blob(14, 5.5, 56, 52, "#d0502f 60%"),
+                        blob(11, 5, 44, 68, "#94437a 60%"),
+                        shadow(46, 40, 50, 56, 0.2),
+                    ],
+                    broccolini: () => [
+                        blob(11, 10, 20, 38, "#2f5524 45%, #3e6b2e 70%"),
+                        blob(11, 10, 24, 62, "#2f5524 45%, #3e6b2e 70%"),
+                        blob(10, 9, 30, 50, "#365e28 45%, #47763a 70%"),
+                        blob(34, 5, 54, 40, "#6a9a48 60%"),
+                        blob(32, 5, 56, 62, "#5c8a3c 60%"),
+                        blob(30, 5, 58, 51, "#77a653 60%"),
+                        blob(5, 5, 82, 30, "#f1d45a 55%"),
+                        shadow(46, 36, 50, 56, 0.2),
+                    ],
+                    dijon: () => ramekin("#d6b169", [blob(18, 12, 40, 36, "rgb(255 255 255 / 0.35) 40%")]),
+                    soy: () =>
+                        ramekin("#6d3f1e", [
+                            ...scatter(
+                                [
+                                    [40, 42],
+                                    [58, 56],
+                                    [48, 62],
+                                ],
+                                4,
+                                2.4,
+                                "#84c060",
+                            ),
+                            blob(18, 12, 40, 36, "rgb(255 220 170 / 0.4) 40%"),
+                        ]),
+                    gochu: (lv) =>
+                        ramekin(lv.heat === "unhinged" ? "#8f1f12" : lv.heat === "spicy" ? "#a92b18" : "#bf4426", [
+                            ...scatter(
+                                [
+                                    [42, 44],
+                                    [56, 40],
+                                    [50, 58],
+                                    [60, 56],
+                                ],
+                                2.4,
+                                1.6,
+                                "#fbf3dc",
+                            ),
+                            blob(18, 12, 40, 36, "rgb(255 220 190 / 0.35) 40%"),
+                        ]),
+                    chimi: () =>
+                        ramekin("#55772f", [
+                            ...scatter(
+                                [
+                                    [40, 40],
+                                    [58, 52],
+                                    [46, 60],
+                                    [60, 38],
+                                ],
+                                2.6,
+                                2,
+                                "#b23a22",
+                            ),
+                            blob(20, 14, 42, 38, "rgb(240 230 140 / 0.35) 40%"),
+                        ]),
+                };
+
+                // Art for a single recipe's bowl (the whole vessel reflects its levels).
+                const VESSEL_ART = {
+                    mapo: (lv) => {
+                        const sauce =
+                            lv.heat === "unhinged"
+                                ? "#8a1d10 58%, #6a150b 78%"
+                                : lv.heat === "spicy"
+                                  ? "#a9311b 58%, #7d1f10 80%"
+                                  : "#c45a2c 58%, #9a3c1c 80%";
+                        const bits =
+                            lv.richness === "healthy"
+                                ? scatter(
+                                      [
+                                          [30, 40],
+                                          [36, 30],
+                                          [44, 42],
+                                          [28, 52],
+                                          [40, 50],
+                                          [62, 30],
+                                          [70, 66],
+                                      ],
+                                      3.4,
+                                      2.4,
+                                      "#a07c55 50%, #7a5a3a 75%",
+                                  )
+                                : scatter(
+                                      lv.richness === "fatass"
+                                          ? [
+                                                [30, 38],
+                                                [34, 30],
+                                                [42, 36],
+                                                [26, 48],
+                                                [36, 46],
+                                                [44, 28],
+                                                [32, 56],
+                                                [64, 30],
+                                                [72, 62],
+                                                [58, 74],
+                                                [40, 62],
+                                            ]
+                                          : [
+                                                [30, 38],
+                                                [36, 30],
+                                                [42, 40],
+                                                [28, 50],
+                                                [64, 32],
+                                                [70, 64],
+                                            ],
+                                      2.6,
+                                      2.2,
+                                      "#6e3e20 50%, #4e2a14 76%",
+                                  );
+                        const chilies =
+                            lv.heat === "unhinged"
+                                ? scatter(
+                                      [
+                                          [58, 50],
+                                          [66, 44],
+                                          [62, 62],
+                                          [52, 66],
+                                          [72, 54],
+                                      ],
+                                      4.2,
+                                      1.8,
+                                      "#4a0b06 50%, #6b120a 70%",
+                                  )
+                                : [];
+                        const oil = lv.heat === "mild" ? [] : [blob(26, 20, 62, 54, "rgb(230 50 20 / 0.32) 45%")];
+                        const gloss =
+                            lv.richness === "fatass" ? [blob(30, 16, 42, 36, "rgb(255 200 140 / 0.22) 45%")] : [];
+                        return [
+                            ...gloss,
+                            ...chilies,
+                            ...scatter(
+                                [
+                                    [47, 30],
+                                    [62, 42],
+                                    [38, 62],
+                                    [56, 68],
+                                ],
+                                2.2,
+                                1.4,
+                                "#79a33d",
+                            ),
+                            ...scatter(
+                                [
+                                    [52, 40],
+                                    [64, 52],
+                                    [46, 58],
+                                    [56, 60],
+                                    [40, 46],
+                                    [50, 50],
+                                    [60, 34],
+                                ],
+                                5.4,
+                                5.4,
+                                "#f3ead5 62%, #dfd2b4 78%",
+                            ),
+                            ...bits,
+                            ...oil,
+                            blob(39, 39, 50, 50, sauce),
+                        ];
+                    },
+                    mash: (lv) => {
+                        const pool =
+                            lv.richness === "fatass"
+                                ? blob(19, 16, 52, 48, "#f3cc48 50%, #e8b52e 70%")
+                                : lv.richness === "healthy"
+                                  ? blob(6, 5, 52, 48, "#f0c23f 55%")
+                                  : blob(12, 10, 52, 48, "#f0c23f 55%");
+                        return [
+                            ...scatter(
+                                [
+                                    [44, 40],
+                                    [58, 46],
+                                    [50, 60],
+                                    [38, 55],
+                                    [62, 58],
+                                ],
+                                1.4,
+                                1.4,
+                                "#6e6258",
+                            ),
+                            pool,
+                            blob(38, 38, 50, 50, lv.richness === "healthy" ? "#ebe2c6 70%" : "#ede1b9 80%"),
+                        ];
+                    },
+                };
+                const HOT_LABEL = {
+                    mapo: {
+                        richness: (lv) => (lv.richness === "healthy" ? "the mushrooms" : "the pork"),
+                        heat: () => "the chili",
+                    },
+                    mash: { richness: () => "the butter" },
+                };
+
+                /* ================= State (one per demo dish, mirrored to the URL) ================= */
+                const st = { dish: "steak-night", by: {}, last: null };
+                for (const [id, e] of Object.entries(ENTRIES)) {
+                    const levels = {};
+                    for (const sc of SCALE_ORDER) levels[sc] = SCALES[sc].def;
+                    const picks = {};
+                    if (e.kind === "meal") for (const sl of e.slots) if (!sl.fixed) picks[sl.id] = sl.options[0];
+                    st.by[id] = {
+                        picks,
+                        levels,
+                        serves: e.kind === "meal" ? e.serves : RECIPES[e.recipe].serves,
+                    };
+                }
+                const E = () => ENTRIES[st.dish];
+                const S = () => st.by[st.dish];
+                const R = (id) => RECIPES[id];
+                const nameOf = (e) => (e.kind === "meal" ? e.name : R(e.recipe).name);
+                const baseServes = (e) => (e.kind === "meal" ? e.serves : R(e.recipe).serves);
+                const maxServes = (e) => Math.min(4 * baseServes(e), 16);
+
+                function readUrl() {
+                    const q = new URLSearchParams(location.search);
+                    if (ENTRIES[q.get("d")]) st.dish = q.get("d");
+                    const e = E();
+                    const s = S();
+                    if (e.kind === "meal")
+                        for (const sl of e.slots) {
+                            const v = q.get(sl.id);
+                            if (!sl.fixed && v && sl.options.includes(v)) s.picks[sl.id] = v;
+                        }
+                    for (const sc of SCALE_ORDER) {
+                        const v = q.get(sc);
+                        if (SCALES[sc].levels.some(([id]) => id === v)) s.levels[sc] = v;
+                    }
+                    const n = parseInt(q.get("serves"), 10);
+                    if (n >= 1 && n <= maxServes(e)) s.serves = n;
+                }
+                function writeUrl() {
+                    const url = new URL(location);
+                    for (const k of ["d", "starch", "veg", "sauce", "serves", ...SCALE_ORDER])
+                        url.searchParams.delete(k);
+                    const e = E();
+                    const s = S();
+                    url.searchParams.set("d", st.dish);
+                    if (e.kind === "meal")
+                        for (const sl of e.slots)
+                            if (!sl.fixed && s.picks[sl.id] !== sl.options[0])
+                                url.searchParams.set(sl.id, s.picks[sl.id]);
+                    for (const sc of scalesNow())
+                        if (s.levels[sc] !== SCALES[sc].def) url.searchParams.set(sc, s.levels[sc]);
+                    if (s.serves !== baseServes(e)) url.searchParams.set("serves", s.serves);
+                    history.replaceState(null, "", url);
+                }
+
+                /* ================= Helpers ================= */
+                const $ = (sel, el = document) => el.querySelector(sel);
+                const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+                const esc = (v) =>
+                    String(v).replace(
+                        /[&<>"']/g,
+                        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+                    );
+                const cap = (v) => v.charAt(0).toUpperCase() + v.slice(1);
+                const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+                const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+                const plural = (v, n) => (Array.isArray(v) ? v[n > 1 || n === 0 ? 1 : 0] : v);
+                const list = (arr, word = "and") =>
+                    arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} ${word} ${arr[arr.length - 1]}`;
+                const levelName = (sc, id) => SCALES[sc].levels.find(([l]) => l === id)[1];
+                const mins = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`);
+                const COST_WORD = ["cheap", "mid-priced", "pricey"];
+                const costHTML = (c) =>
+                    `<span aria-hidden="true">${"$".repeat(c)}<span class="faint">${"$".repeat(3 - c)}</span></span><span class="sr-only">${COST_WORD[c - 1]}</span>`;
+                const timeHTML = (m, est) =>
+                    est
+                        ? `<span title="Estimated by the site, not written by me"><span class="est" aria-hidden="true">~</span>${mins(m)}</span><span class="sr-only"> (estimated)</span>`
+                        : mins(m);
+                const FRACS = [
+                    [0.125, "⅛"],
+                    [0.25, "¼"],
+                    [1 / 3, "⅓"],
+                    [0.5, "½"],
+                    [2 / 3, "⅔"],
+                    [0.75, "¾"],
+                    [0.875, "⅞"],
+                ];
+                function fmtQty(n) {
+                    if (n >= 10) return String(Math.round(n));
+                    const w = Math.floor(n + 1e-9);
+                    const f = n - w;
+                    if (f < 0.02) return String(w);
+                    if (f > 0.98) return String(w + 1);
+                    const hit = FRACS.find(([v]) => Math.abs(v - f) < 0.02);
+                    if (hit) return (w ? String(w) : "") + hit[1];
+                    return String(Math.round(n * 100) / 100);
+                }
+                const visible = (line, r, lv) =>
+                    Object.entries(line.tags || {}).every(([sc, ls]) => !r.scales.includes(sc) || ls.includes(lv[sc]));
+
+                /* ================= Derived: one model for recipes and meals ================= */
+                // A recipe is a plate with one fixed slot.
+                const slotsOf = (e) =>
+                    e.kind === "meal" ? e.slots : [{ id: "dish", label: "Dish", fixed: true, options: [e.recipe] }];
+                const pickOf = (sl) => (sl.fixed ? sl.options[0] : S().picks[sl.id]);
+                const plateNow = () =>
+                    slotsOf(E()).map((sl) => {
+                        const rid = pickOf(sl);
+                        return { slot: sl, rid, r: R(rid), adj: sl.adjust?.[rid] };
+                    });
+                const scalesNow = () => SCALE_ORDER.filter((sc) => plateNow().some((p) => p.r.scales.includes(sc)));
+                const usersOf = (sc) => plateNow().filter((p) => p.r.scales.includes(sc));
+
+                const sameEdge = (x, y, a, b) => (x === a && y === b) || (x === b && y === a);
+                function relation(a, b) {
+                    const e = E();
+                    if (e.pairs?.some(([x, y]) => sameEdge(x, y, a, b))) return { kind: "pair" };
+                    const c = e.clashes?.find(([x, y]) => sameEdge(x, y, a, b));
+                    return c ? { kind: "clash", text: c[2] } : null;
+                }
+                // Label for an option in a slot's menu, judged against the other slots' picks.
+                function tagFor(slotId, opt) {
+                    const e = E();
+                    if (e.kind !== "meal") return { state: "", text: "" };
+                    for (const sl of e.slots) {
+                        if (sl.id === slotId) continue;
+                        const p = pickOf(sl);
+                        const rel = relation(`${slotId}:${opt}`, `${sl.id}:${p}`);
+                        if (rel?.kind === "pair") return { state: "rec", text: `goes with ${R(p).short}` };
+                        if (rel?.kind === "clash")
+                            return { state: "avoid", text: `doesn’t really work with ${R(p).short}` };
+                    }
+                    return { state: "", text: "" };
+                }
+                function rankedOptions(sl) {
+                    const score = (o) => ({ rec: 0, "": 1, avoid: 2 })[tagFor(sl.id, o).state];
+                    return sl.options.slice().sort((a, b) => score(a) - score(b));
+                }
+                // Every slot whose pick misses a pairing (or clashes); the page shows one of them.
+                function nudges() {
+                    const e = E();
+                    if (e.kind !== "meal") return [];
+                    const out = [];
+                    for (const sl of e.slots) {
+                        if (sl.fixed) continue;
+                        const cur = pickOf(sl);
+                        for (const other of e.slots) {
+                            if (other.id === sl.id) continue;
+                            const p = pickOf(other);
+                            const recs = sl.options.filter(
+                                (o) => relation(`${sl.id}:${o}`, `${other.id}:${p}`)?.kind === "pair",
+                            );
+                            const clash = relation(`${sl.id}:${cur}`, `${other.id}:${p}`);
+                            const warn = clash?.kind === "clash" ? clash.text : "";
+                            if ((recs.length && !recs.includes(cur)) || warn)
+                                out.push({ slot: sl, src: p, recs: recs.filter((o) => o !== cur), warn });
+                        }
+                    }
+                    return out;
+                }
+                function nudgeNow() {
+                    const all = nudges();
+                    if (!all.length) return null;
+                    const notLast = all.filter((n) => n.slot.id !== st.last);
+                    const pool = notLast.length ? notLast : all;
+                    return pool[pool.length - 1];
+                }
+                function okNow() {
+                    if (!st.last || st.last.startsWith("scale") || st.last === "serves") return null;
+                    const e = E();
+                    const sl = e.slots?.find((x) => x.id === st.last);
+                    if (!sl) return null;
+                    for (const other of e.slots) {
+                        if (other.id === sl.id) continue;
+                        if (relation(`${sl.id}:${pickOf(sl)}`, `${other.id}:${pickOf(other)}`)?.kind === "pair")
+                            return `${cap(R(pickOf(sl)).short)} goes with ${R(pickOf(other)).short}.`;
+                    }
+                    return null;
+                }
+
+                function recipeDetails(r, lv) {
+                    const d = { ...r.details };
+                    for (const sc of r.scales) {
+                        const o = r.levelInfo?.[sc]?.[lv[sc]];
+                        if (o?.time) {
+                            d.time = o.time;
+                            d.timeEst = false;
+                        }
+                        if (o?.cost) d.cost = o.cost;
+                    }
+                    return d;
+                }
+                function detailsNow() {
+                    const e = E();
+                    const s = S();
+                    if (e.kind === "recipe") {
+                        const r = R(e.recipe);
+                        return { ...recipeDetails(r, s.levels), serves: r.serves };
+                    }
+                    const comps = plateNow().map((p) => recipeDetails(p.r, s.levels));
+                    const time =
+                        e.details.time ?? (comps.every((c) => c.time) ? Math.max(...comps.map((c) => c.time)) : null);
+                    return {
+                        time,
+                        timeEst: e.details.time == null && comps.some((c) => c.timeEst),
+                        cost: Math.max(...comps.map((c) => c.cost || 1)),
+                        serves: e.serves,
+                    };
+                }
+                function levelNote(sc, lv) {
+                    const e = E();
+                    if (e.kind === "meal" && e.levelNotes?.[sc]?.[lv]) return e.levelNotes[sc][lv];
+                    for (const p of usersOf(sc)) {
+                        const n = p.r.levelInfo?.[sc]?.[lv]?.note;
+                        if (n) return n;
+                    }
+                    return "";
+                }
+
+                // Lines for one dish at the chosen levels and servings, with the meal's adjustments.
+                function dishLines(p) {
+                    const s = S();
+                    const k = s.serves / p.r.serves;
+                    const skip = new Set(p.adj?.skip || []);
+                    const scale = (l) => {
+                        if (l.qty == null) return { ...l, n: null };
+                        const raw = l.qty * k;
+                        return { ...l, n: l.whole ? Math.max(1, Math.ceil(raw - 1e-9)) : raw };
+                    };
+                    const base = p.r.ingredients
+                        .filter((l) => visible(l, p.r, s.levels))
+                        .map((l) => ({ ...scale(l), status: skip.has(l.id) ? "skip" : "" }));
+                    const adds = (p.adj?.add || []).map((l) => ({ ...scale(l), status: "add" }));
+                    return base.concat(adds);
+                }
+                function qtyText(l) {
+                    if (l.n == null) return "";
+                    const num = l.whole ? String(l.n) : fmtQty(l.n);
+                    return l.unit ? `${num} ${plural(l.unit, l.n)}` : num;
+                }
+                function computeShopping() {
+                    const map = new Map();
+                    for (const p of plateNow()) {
+                        for (const l of dishLines(p)) {
+                            if (l.status === "skip" || !l.item) continue;
+                            let row = map.get(l.item);
+                            if (!row) {
+                                row = {
+                                    key: l.item,
+                                    name: ITEMS[l.item][0],
+                                    aisle: ITEMS[l.item][1],
+                                    units: new Map(),
+                                    src: [],
+                                };
+                                map.set(l.item, row);
+                            }
+                            if (l.n != null) {
+                                const u = Array.isArray(l.unit) ? l.unit[0] : l.unit;
+                                const cur = row.units.get(u) || { n: 0, unit: l.unit, whole: l.whole };
+                                cur.n += l.n;
+                                row.units.set(u, cur);
+                            }
+                            if (!row.src.includes(p.r.short)) row.src.push(p.r.short);
+                        }
+                    }
+                    for (const row of map.values())
+                        row.amount = [...row.units.values()]
+                            .map((u) =>
+                                qtyText({ n: u.whole ? Math.ceil(u.n - 1e-9) : u.n, unit: u.unit, whole: u.whole }),
+                            )
+                            .join(" + ");
+                    return [...map.values()];
+                }
+
+                /* ================= Shared renderers ================= */
+                const SEARCH_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>`;
+                const X_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>`;
+                const costText = (c) =>
+                    `<span aria-hidden="true">${"$".repeat(c)}</span><span class="sr-only">${COST_WORD[c - 1]}</span>`;
+                const phone = matchMedia("(max-width: 640px)");
+
+                function siteHeader() {
+                    return `<header class="top">
+                        <a class="wordmark" href="/">recipes</a>
+                        <ul class="demo" aria-label="Demo dish">
+                            <li class="demo-label" aria-hidden="true">Demo</li>
+                            ${DEMO.map(
+                                ([id, label]) =>
+                                    `<li><button type="button" data-dish="${id}" aria-pressed="${st.dish === id}">${label}</button></li>`,
+                            ).join("")}
+                        </ul>
+                        <form class="search" role="search" data-search>
+                            <label class="sr-only" for="q">search recipes and meals</label>
+                            ${SEARCH_ICON}
+                            <input id="q" type="search" name="q" placeholder="bougie recipes i can make in 30 mins" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+                        </form>
+                    </header>`;
+                }
+                const footer = () =>
+                    `<footer class="foot">recipes. Things I cook, sorted by how I actually think about them.</footer>`;
+
+                // One quiet line above the headline: the category, and (in most variants) time and cost.
+                function kickHTML(withFacts) {
+                    const e = E();
+                    const cats = e.kind === "meal" ? e.cats : R(e.recipe).cats || [];
+                    const parts = [];
+                    if (cats[0]) parts.push(`<a class="cat" href="/#${cats[0]}">${esc(CATS[cats[0]].short)}</a>`);
+                    if (withFacts) {
+                        const d = detailsNow();
+                        if (d.time) parts.push(`<span>${timeHTML(d.time, d.timeEst)}</span>`);
+                        if (d.cost) parts.push(`<span>${costText(d.cost)}</span>`);
+                    }
+                    return parts.join("");
+                }
+
+                // A changeable word. Its text is its name, so the headline still reads as a sentence.
+                function tokBtn(id, where, text, flagged) {
+                    return `<button type="button" class="tok" id="${where}-${id}" data-open="${id}" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-${id}">${esc(text)}${
+                        flagged
+                            ? `<span class="tok-flag" aria-hidden="true"></span><span class="sr-only"> (has a suggestion)</span>`
+                            : ""
+                    }</button>`;
+                }
+                const slotTok = (sl, where, flagged) => tokBtn(`slot-${sl.id}`, where, R(pickOf(sl)).short, flagged);
+                const scaleTok = (sc, where) =>
+                    tokBtn(`scale-${sc}`, where, levelName(sc, S().levels[sc]).toLowerCase(), false);
+                const servesTok = (where) => tokBtn("serves", where, String(S().serves), false);
+
+                // Punctuation is glued to the word before it, so a comma never starts a line.
+                const glue = (html, p) => `<span class="nb">${html}${p}</span>`;
+                const glueList = (arr, end) =>
+                    arr
+                        .map((t, i) => {
+                            if (i === arr.length - 1) return glue(t, end);
+                            if (i === arr.length - 2) return `${t} and`;
+                            return glue(t, ",");
+                        })
+                        .join(" ");
+
+                // The headline. Levels and servings always; a meal's dishes only when they differ from the
+                // owner's default plate ("Steak night with rice and soy-butter sauce, fat-ass, for 4.").
+                function sentenceHTML(where) {
+                    const e = E();
+                    const n = nudgeNow();
+                    const lv = scalesNow().map((sc) => scaleTok(sc, where));
+                    const levels = lv.length ? `${glueList(lv, ",")} ` : "";
+                    const serves = glue(servesTok(where), ".");
+                    if (e.kind === "meal") {
+                        const changed = e.slots
+                            .filter((sl) => !sl.fixed && pickOf(sl) !== sl.options[0])
+                            .map((sl) => slotTok(sl, where, n?.slot.id === sl.id));
+                        const head = changed.length
+                            ? `${esc(e.name)} with ${glueList(changed, ",")}`
+                            : glue(esc(e.name), ",");
+                        return `${head} ${levels}for ${serves}`;
+                    }
+                    return `${glue(esc(nameOf(e)), ",")} ${levels}for ${serves}`;
+                }
+                // The quiet line under it: the whole plate, every dish swappable.
+                function plateLineHTML() {
+                    const e = E();
+                    if (e.kind !== "meal") return "";
+                    const n = nudgeNow();
+                    const items = e.slots.map((sl) =>
+                        sl.fixed ? `<span>${esc(R(pickOf(sl)).short)}</span>` : slotTok(sl, "pl", n?.slot.id === sl.id),
+                    );
+                    return `On the plate: ${glueList(items, ".")}`;
+                }
+                // The pairing nudge, as one sentence with one-tap picks.
+                function nudgeHTML(compact) {
+                    const n = nudgeNow();
+                    if (!n) {
+                        const ok = compact ? null : okNow();
+                        return ok
+                            ? `<p class="nudge-ok"><span class="dot" aria-hidden="true"></span>${esc(ok)}</p>`
+                            : "";
+                    }
+                    const recs = n.recs.map(
+                        (o) =>
+                            `<button type="button" class="nlink" data-pick="slot:${n.slot.id}:${o}">${esc(R(o).short)}</button>`,
+                    );
+                    const head = recs.length
+                        ? `Going with ${esc(R(n.src).short)}? Try ${list(recs, "or")} for the ${n.slot.label.toLowerCase()} instead.`
+                        : "";
+                    const warn = n.warn && !compact ? ` <span class="nudge-warn">${esc(n.warn)}</span>` : "";
+                    return `<div class="nudge" role="group" aria-label="Pairing suggestion"><p><span class="dot" aria-hidden="true"></span>${head || esc(n.warn)}${head ? warn : ""}</p></div>`;
+                }
+
+                function factsHTML() {
+                    const d = detailsNow();
+                    const s = S();
+                    const rows = [];
+                    if (d.time) rows.push(["Time", timeHTML(d.time, d.timeEst)]);
+                    if (d.cost) rows.push(["Cost", costText(d.cost)]);
+                    rows.push([
+                        "Serves",
+                        `${s.serves}${s.serves !== d.serves ? ` <span class="est">(written for ${d.serves})</span>` : ""}`,
+                    ]);
+                    if (d.holds) rows.push(["Holds", esc(d.holds)]);
+                    return `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+                }
+                function storyHTML() {
+                    const e = E();
+                    const story = e.kind === "meal" ? e.story : R(e.recipe).story;
+                    const partOf = e.kind === "recipe" && R(e.recipe).partOf;
+                    const meal = partOf && ENTRIES[partOf];
+                    return `<div class="story">${story.map((p) => `<p>${esc(p)}</p>`).join("")}${
+                        meal ? `<p class="partof">Part of <a href="/meals/${meal.slug}">${esc(meal.name)}</a></p>` : ""
+                    }</div>`;
+                }
+
+                // A recipe's own note for each level that isn't its default (shown with that recipe, not up top).
+                function dishNotes(r) {
+                    const s = S();
+                    return r.scales
+                        .filter((sc) => s.levels[sc] !== SCALES[sc].def)
+                        .map((sc) => ({ sc, lv: s.levels[sc], note: r.levelInfo?.[sc]?.[s.levels[sc]]?.note }))
+                        .filter((x) => x.note);
+                }
+                const notesList = (arr) =>
+                    arr.length
+                        ? `<ul class="lvl-notes">${arr.map((x) => `<li><b>${levelName(x.sc, x.lv)}:</b> ${esc(x.note)}</li>`).join("")}</ul>`
+                        : "";
+
+                function ingLi(l, mealName) {
+                    const note = l.note ? `<span class="n">, ${esc(l.note)}</span>` : "";
+                    const nm = esc(plural(l.name, l.n ?? 1));
+                    let mark = "";
+                    if (l.status === "skip") mark = `<span class="mark">skipped in ${esc(mealName)}</span>`;
+                    if (l.status === "add") mark = `<span class="mark">added for ${esc(mealName)}</span>`;
+                    return `<li${l.status ? ` data-s="${l.status}"` : ""}><span class="q">${esc(qtyText(l))}</span><span><span class="t">${l.status === "skip" ? "<del>" : ""}${nm}${note}${l.status === "skip" ? "</del>" : ""}</span>${mark}</span></li>`;
+                }
+                const stepsHTML = (r) =>
+                    `<ol class="steps">${r.steps
+                        .filter((x) => visible(x, r, S().levels))
+                        .map((x) => `<li>${esc(x.text)}</li>`)
+                        .join("")}</ol>`;
+                const recipeHref = (r) => {
+                    const lv = r.scales
+                        .filter((sc) => S().levels[sc] !== SCALES[sc].def)
+                        .map((sc) => `${sc}=${S().levels[sc]}`);
+                    return `/recipes/${r.slug}${lv.length ? `?${lv.join("&")}` : ""}`;
+                };
+
+                function planHTML() {
+                    const e = E();
+                    const notes = {};
+                    for (const p of plateNow())
+                        if (p.adj?.note && p.adj.plan)
+                            (notes[p.adj.plan] ||= []).push({ name: p.r.name, note: p.adj.note });
+                    return `<section class="plan" aria-labelledby="plan-h">
+                        <h2 class="sec-h" id="plan-h">Game plan</h2>
+                        <p class="sec-sub">The order I actually do it in.</p>
+                        <ol class="steps">${e.plan
+                            .map(
+                                (x) =>
+                                    `<li><p>${esc(x.text)}</p>${(notes[x.id] || []).map((n) => `<p class="plan-note"><b>${esc(n.name)}:</b> ${esc(n.note)}</p>`).join("")}</li>`,
+                            )
+                            .join("")}</ol>
+                    </section>`;
+                }
+                function dishesHTML() {
+                    const e = E();
+                    const s = S();
+                    return `<section aria-labelledby="dishes-h">
+                        <h2 class="sec-h" id="dishes-h">The recipes</h2>
+                        <p class="sec-sub">For ${s.serves}, with the ${esc(e.name)} changes made.</p>
+                        ${plateNow()
+                            .map((p) => {
+                                const lv = p.r.scales.map((sc) => levelName(sc, s.levels[sc])).join(", ");
+                                const d = recipeDetails(p.r, s.levels);
+                                const meta = [lv, d.time ? timeHTML(d.time, d.timeEst) : ""].filter(Boolean).join(", ");
+                                const swap = p.slot.fixed
+                                    ? ""
+                                    : `<button type="button" class="swap" id="sw-slot-${p.slot.id}" data-open="slot-${p.slot.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-slot-${p.slot.id}">Swap<span class="sr-only"> the ${esc(p.slot.label.toLowerCase())}</span></button>`;
+                                return `<article class="dish" id="dish-${p.slot.id}" aria-labelledby="dish-${p.slot.id}-h">
+                                    <div class="dish-h">
+                                        <p class="dish-slot">${esc(p.slot.label)}</p>
+                                        <h3 id="dish-${p.slot.id}-h"><a href="${recipeHref(p.r)}">${esc(p.r.name)}</a></h3>
+                                        ${meta ? `<p class="dish-meta">${meta}</p>` : ""}
+                                        ${swap}
+                                    </div>
+                                    ${notesList(dishNotes(p.r))}
+                                    ${p.adj?.note ? `<p class="in-meal"><b>In ${esc(e.name)}:</b> ${esc(p.adj.note)}</p>` : ""}
+                                    <div class="dish-cols">
+                                        <div><h4 class="h4">Ingredients</h4><ul class="ing">${dishLines(p)
+                                            .map((l) => ingLi(l, e.name))
+                                            .join("")}</ul></div>
+                                        <div><h4 class="h4">Steps</h4>${stepsHTML(p.r)}</div>
+                                    </div>
+                                </article>`;
+                            })
+                            .join("")}
+                    </section>`;
+                }
+                let prevShop = new Map();
+                const checked = new Set();
+                const buyCount = () => computeShopping().filter((r) => AISLES.includes(r.aisle)).length;
+                function shopHTML() {
+                    const rows = computeShopping();
+                    const buy = rows.filter((r) => AISLES.includes(r.aisle));
+                    const staples = rows.filter((r) => r.aisle === "Staple");
+                    const free = rows.some((r) => r.aisle === "Free");
+                    const first = prevShop.size === 0;
+                    const fresh = new Set(
+                        buy.filter((r) => !first && prevShop.get(r.key) !== r.amount).map((r) => r.key),
+                    );
+                    prevShop = new Map(rows.map((r) => [r.key, r.amount]));
+                    return `<section class="shop-sec" aria-labelledby="shop-h">
+                        <h2 class="sec-h" id="shop-h">Shopping list</h2>
+                        <p class="sec-sub">For ${S().serves}. <span class="tnum">${buy.length}</span> things to buy.</p>
+                        <div class="shop-list">${AISLES.map((a) => {
+                            const l = buy.filter((r) => r.aisle === a);
+                            if (!l.length) return "";
+                            return `<div class="aisle"><h3>${a}</h3><ul>${l
+                                .map(
+                                    (r) =>
+                                        `<li class="item"${fresh.has(r.key) ? " data-fresh" : ""}><label><input type="checkbox" data-item="${r.key}"${checked.has(r.key) ? " checked" : ""} /><span class="item-n">${esc(r.name)}</span><span class="item-q">${esc(r.amount)}</span></label></li>`,
+                                )
+                                .join("")}</ul></div>`;
+                        }).join("")}</div>
+                        <p class="staples"><b>Probably already have:</b> ${esc(staples.map((r) => r.name.toLowerCase()).join(", "))}.${free ? " Steak drippings are free, from the pan." : ""}</p>
+                    </section>`;
+                }
+                const recipeIngHTML = (r) =>
+                    `<ul class="ing">${dishLines({ r, adj: null })
+                        .map((l) => ingLi(l, ""))
+                        .join("")}</ul>`;
+                function recipeBodyHTML() {
+                    const r = R(E().recipe);
+                    const s = S();
+                    return `<div class="recipe-cols">
+                        <section aria-labelledby="ing-h"><h2 class="sec-h" id="ing-h">Ingredients</h2><p class="sec-sub">For ${s.serves}${s.serves !== r.serves ? `, scaled from ${r.serves}` : ""}.</p>${notesList(dishNotes(r))}${recipeIngHTML(r)}</section>
+                        <section aria-labelledby="method-h"><h2 class="sec-h" id="method-h">Method</h2><p class="sec-sub">${s.serves === r.serves ? "As written." : "Cook times stay the same."}</p>${stepsHTML(r)}</section>
+                    </div>`;
+                }
+                function contentHTML(layout) {
+                    const e = E();
+                    if (e.kind !== "meal") return recipeBodyHTML();
+                    if (layout === "dishes") return dishesHTML();
+                    if (layout === "side")
+                        return `<div class="meal-cols"><div class="main">${planHTML()}${dishesHTML()}</div><div class="shop-side">${shopHTML()}</div></div>`;
+                    return planHTML() + dishesHTML() + shopHTML();
+                }
+
+                // Menus: one per changeable thing, shared by every word, plate zone and Swap button that opens it.
+                function menuHTML(id, label, items) {
+                    return `<div class="menu" id="menu-${id}" role="menu" aria-label="${esc(label)}" hidden>
+                        <span class="menu-label" aria-hidden="true">${esc(label)}</span>
+                        ${items
+                            .map(
+                                (it) =>
+                                    `<button type="button" class="mi" role="menuitemradio" aria-checked="${it.checked}" tabindex="-1" data-pick="${it.pick}"${it.state ? ` data-state="${it.state}"` : ""}><span class="mi-check" aria-hidden="true">✓</span><span class="mi-name">${esc(it.name)}</span>${it.tag ? `<span class="mi-tag">${esc(it.tag)}</span>` : ""}${it.note ? `<span class="mi-note">${esc(it.note)}</span>` : ""}</button>`,
+                            )
+                            .join("")}
+                    </div>`;
+                }
+                function menusHTML() {
+                    const e = E();
+                    const s = S();
+                    const out = [];
+                    if (e.kind === "meal")
+                        for (const sl of e.slots) {
+                            if (sl.fixed) continue;
+                            const cur = pickOf(sl);
+                            const items = rankedOptions(sl).map((o) => {
+                                const t = tagFor(sl.id, o);
+                                return {
+                                    pick: `slot:${sl.id}:${o}`,
+                                    name: R(o).name + (o === sl.options[0] ? " (the usual)" : ""),
+                                    note: R(o).desc,
+                                    tag: t.text,
+                                    state: t.state,
+                                    checked: o === cur,
+                                };
+                            });
+                            out.push(menuHTML(`slot-${sl.id}`, sl.label, items));
+                        }
+                    for (const sc of scalesNow()) {
+                        const users = usersOf(sc).map((p) => p.r.short);
+                        const label =
+                            e.kind === "meal"
+                                ? `${SCALES[sc].name}, sets the ${list(users)}${users.length > 1 ? " at once" : ""}`
+                                : SCALES[sc].name;
+                        out.push(
+                            menuHTML(
+                                `scale-${sc}`,
+                                label,
+                                SCALES[sc].levels.map(([id, name]) => ({
+                                    pick: `scale:${sc}:${id}`,
+                                    name: name + (id === SCALES[sc].def ? " (default)" : ""),
+                                    note: levelNote(sc, id),
+                                    checked: s.levels[sc] === id,
+                                })),
+                            ),
+                        );
+                    }
+                    out.push(
+                        menuHTML(
+                            "serves",
+                            "How many people",
+                            Array.from({ length: maxServes(e) }, (_, i) => ({
+                                pick: `serves:${i + 1}`,
+                                name: `${i + 1} ${i ? "people" : "person"}${i + 1 === baseServes(e) ? " (as written)" : ""}`,
+                                checked: s.serves === i + 1,
+                            })),
+                        ),
+                    );
+                    return out.join("");
+                }
+
+                // The plate drawing. live: tappable zones; thumb: decoration; photo: the default plate, standing in for
+                // the one photo the owner uploads (it does not redraw when you swap things).
+                function stageHTML(mode) {
+                    const e = E();
+                    const s = S();
+                    const pl = e.plate;
+                    const def = mode === "photo";
+                    const levels = def ? Object.fromEntries(SCALE_ORDER.map((sc) => [sc, SCALES[sc].def])) : s.levels;
+                    const pk = (sl) => (sl.fixed || def ? sl.options[0] : s.picks[sl.id]);
+                    const vArt = e.kind === "recipe" ? VESSEL_ART[e.recipe](levels).join(",") : "none";
+                    const n = mode === "live" ? nudgeNow() : null;
+                    const posOf = (b) => `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
+                    let zones = "";
+                    if (e.kind === "meal")
+                        zones = e.slots
+                            .map((sl) => {
+                                const p = pk(sl);
+                                const lv = Object.fromEntries(R(p).scales.map((sc) => [sc, levels[sc]]));
+                                const pos = posOf(pl.zones[sl.id]);
+                                const key = esc(`${p}|${JSON.stringify(lv)}`);
+                                const food = `<span class="food" style="--art:${ART[p](lv).join(",")}"></span>`;
+                                if (mode !== "live")
+                                    return `<span class="zone" style="${pos}" data-art="${key}" data-zid="${mode}-${sl.id}">${food}</span>`;
+                                const sc0 = R(p).scales[0];
+                                const opens = sl.fixed ? (sc0 ? `scale-${sc0}` : null) : `slot-${sl.id}`;
+                                const sub = sl.fixed && sc0 ? `, ${levelName(sc0, levels[sc0]).toLowerCase()}` : "";
+                                const flag = n?.slot.id === sl.id;
+                                const inner = `${food}${flag ? `<span class="zflag" aria-hidden="true"></span>` : ""}<span class="ztag" aria-hidden="true">${esc(R(p).short + sub)}</span>`;
+                                const aria = `${R(p).short}${sub}, ${sl.label.toLowerCase()}: ${R(p).name}${flag ? ", has a suggestion" : ""}. Change`;
+                                return `<button type="button" class="zone" id="z-${opens}" style="${pos}" data-open="${opens}" data-art="${key}" data-zid="live-${sl.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-${opens}" aria-label="${esc(aria)}">${inner}</button>`;
+                            })
+                            .join("");
+                    else if (mode === "live")
+                        zones = scalesNow()
+                            .map((sc) => {
+                                const what = HOT_LABEL[e.recipe][sc](levels);
+                                const lvl = levelName(sc, levels[sc]).toLowerCase();
+                                return `<button type="button" class="zone zone--hot" id="z-scale-${sc}" style="${posOf(pl.zones[sc])}" data-open="scale-${sc}" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-scale-${sc}" aria-label="${esc(`${what}, ${lvl}. Change ${SCALES[sc].name.toLowerCase()}`)}"><span class="ztag" aria-hidden="true">${esc(`${what}, ${lvl}`)}</span></button>`;
+                            })
+                            .join("");
+                    const alt = e.kind === "meal" ? e.alt : R(e.recipe).alt;
+                    const attrs =
+                        mode === "live"
+                            ? `role="group" aria-label="${esc(
+                                  `The plate: ${plateNow()
+                                      .map((p) => p.r.name)
+                                      .join(", ")}`,
+                              )}"`
+                            : mode === "photo"
+                              ? `role="img" aria-label="${esc(alt)}"`
+                              : `aria-hidden="true"`;
+                    const tex = def ? "" : ` data-tex="${pl.tex}"`;
+                    return `<div class="stage"${tex} style="--table:${pl.table};--dish:${pl.dish}" ${attrs}>
+                        <div class="vessel" data-vessel="${pl.vessel}" style="--food:${vArt}"></div>
+                        ${zones}
+                    </div>`;
+                }
+                // Under the photo, only when the photo no longer matches the page.
+                function capHTML() {
+                    const e = E();
+                    const s = S();
+                    const parts = [];
+                    if (e.kind === "meal")
+                        for (const sl of e.slots)
+                            if (!sl.fixed && s.picks[sl.id] !== sl.options[0]) parts.push(R(sl.options[0]).short);
+                    for (const sc of scalesNow())
+                        if (s.levels[sc] !== SCALES[sc].def)
+                            parts.push(
+                                `${levelName(sc, SCALES[sc].def).toLowerCase()} ${SCALES[sc].name.toLowerCase()}`,
+                            );
+                    return parts.length ? `The photo shows the usual: ${esc(list(parts))}.` : "";
+                }
+                function foldSum() {
+                    const d = detailsNow();
+                    const parts = [];
+                    if (d.time) parts.push(timeHTML(d.time, d.timeEst));
+                    if (d.cost) parts.push(costText(d.cost));
+                    if (E().kind === "meal") parts.push(`<span class="tnum">${buyCount()}</span> things to buy`);
+                    else if (d.holds) parts.push(`holds ${esc(d.holds)}`);
+                    return parts.join(", ");
+                }
+                function pocketBody() {
+                    const e = E();
+                    if (e.kind === "meal")
+                        return `<section aria-label="Details">${factsHTML()}</section>${planHTML()}${shopHTML()}`;
+                    return `<section aria-label="Details">${factsHTML()}</section><section aria-label="Ingredients">${notesList(dishNotes(R(e.recipe)))}${recipeIngHTML(R(e.recipe))}</section>`;
+                }
+                const pocketTitle = () => (E().kind === "meal" ? "Game plan and shopping list" : "Ingredients");
+                const pocketCount = () =>
+                    E().kind === "meal"
+                        ? `${buyCount()} to buy`
+                        : `${dishLines({ r: R(E().recipe), adj: null }).length}`;
+
+                // Regions re-render on every change; the rest of the page stays put.
+                const REGIONS = {
+                    kick: (el) => kickHTML("facts" in el.dataset),
+                    sentence: (el) => sentenceHTML(el.dataset.where || "h"),
+                    plateline: () => plateLineHTML(),
+                    nudge: (el) => nudgeHTML("compact" in el.dataset),
+                    content: (el) => contentHTML(el.dataset.layout),
+                    foldsum: () => foldSum(),
+                    plan: () => planHTML(),
+                    shop: () => shopHTML(),
+                    thumb: () => stageHTML("thumb"),
+                    plate: () => stageHTML("live"),
+                    cap: () => capHTML(),
+                    pocket: () => pocketBody(),
+                    pcount: () => pocketCount(),
+                    menus: () => menusHTML(),
+                };
+                const rg = (name, tag = "div", cls = "", attrs = "") => {
+                    const ds = Object.fromEntries(
+                        [...attrs.matchAll(/data-([\w-]+)(?:="([^"]*)")?/g)].map((m) => [m[1], m[2] ?? ""]),
+                    );
+                    return `<${tag}${cls ? ` class="${cls}"` : ""} data-r="${name}" ${attrs}>${REGIONS[name]({ dataset: ds })}</${tag}>`;
+                };
+                const heroText = (facts) =>
+                    `${rg("kick", "p", "kick in", `${facts ? "data-facts " : ""}style="--d:0"`)}
+                    ${rg("sentence", "h1", "say in", 'id="title" data-where="h" style="--d:0"')}
+                    ${rg("plateline", "p", "plate-line in", 'style="--d:1"')}
+                    ${rg("nudge", "div", "after")}`;
+                const frame = (v, inner, after = "") => `<div class="page v${v}" data-v="${v}">
+                        <a class="skip" href="#main">Skip to the recipe</a>
+                        <div class="wrap">
+                            ${siteHeader()}
+                            <main id="main" tabindex="-1">${inner}</main>
+                            ${footer()}
+                        </div>
+                        ${after}
+                        ${rg("menus")}
+                    </div>`;
+
+                /* ================= Variants ================= */
+                let io = null;
+                function begin(v) {
+                    open = null;
+                    prevShop = new Map();
+                    io?.disconnect();
+                    io = null;
+                    document.documentElement.removeAttribute("data-lock");
+                    document.getElementById("scrim").hidden = true;
+                    document.title = `${nameOf(E())}: recipes`;
+                    setTimeout(() => afterMount(v), 0);
+                }
+                function afterMount(v) {
+                    pickerPos();
+                    if (v !== 2) return;
+                    const h1 = document.getElementById("title");
+                    const bar = $("[data-hbar]");
+                    if (!h1 || !bar) return;
+                    io = new IntersectionObserver(([en]) => {
+                        const show = !en.isIntersecting && en.boundingClientRect.top < 0;
+                        bar.toggleAttribute("data-shown", show);
+                        bar.inert = !show;
+                        if (show) bar.removeAttribute("aria-hidden");
+                        else {
+                            bar.setAttribute("aria-hidden", "true");
+                            if (open && bar.contains(open.invoker)) closeMenu(false);
+                        }
+                    });
+                    io.observe(h1);
+                }
+                // The picker moves to the top when a variant puts its own control at the bottom of a phone.
+                function pickerPos() {
+                    const p = document.querySelector(".proto-picker");
+                    const v = vIndex() + 1;
+                    if ((v === 2 || v === 4) && phone.matches) p.setAttribute("data-position", "top");
+                    else p.removeAttribute("data-position");
+                }
+                phone.addEventListener("change", pickerPos);
+
+                // 1. Bare
+                function renderBare() {
+                    begin(1);
+                    const meal = E().kind === "meal";
+                    const fold = meal
+                        ? `<div class="fold in" style="--d:3">
+                                <button type="button" class="fold-row" aria-expanded="false" aria-controls="fold-panel" data-fold>
+                                    ${rg("foldsum", "span", "fold-sum")}
+                                    <span class="fold-more">Game plan and shopping list</span>
+                                    <span class="plus" aria-hidden="true"></span>
+                                </button>
+                                <div class="fold-panel" id="fold-panel" hidden>${rg("plan")}${rg("shop")}</div>
+                            </div>`
+                        : rg("foldsum", "p", "fold-static in", 'style="--d:3"');
+                    return frame(
+                        1,
+                        `<section class="hero" aria-labelledby="title">${heroText(false)}</section>
+                        <div class="lead in" style="--d:2">${storyHTML()}</div>
+                        ${fold}
+                        ${rg("content", "div", "body", 'data-layout="dishes"')}`,
+                    );
+                }
+
+                // 2. Headline -> bar
+                function renderBar() {
+                    begin(2);
+                    return frame(
+                        2,
+                        `<section class="hero" aria-labelledby="title">${heroText(true)}</section>
+                        <div class="lead in" style="--d:2">${storyHTML()}</div>
+                        ${rg("content", "div", "body", 'data-layout="flow"')}`,
+                        `<div class="hbar" data-hbar role="region" aria-label="Your plate" inert aria-hidden="true">
+                            <div class="wrap">
+                                <div class="hbar-in">
+                                    ${rg("thumb", "div", "thumb")}
+                                    ${rg("sentence", "p", "say", 'data-where="bar"')}
+                                </div>
+                                ${rg("nudge", "div", "", "data-compact")}
+                            </div>
+                        </div>`,
+                    );
+                }
+
+                // 3. Photo, no plate
+                function renderPhoto() {
+                    begin(3);
+                    const pl = E().plate;
+                    return frame(
+                        3,
+                        `<section class="hero" aria-labelledby="title">${heroText(true)}</section>
+                        <figure class="photo in" style="--d:2;--table:${pl.table}" data-tex="${pl.tex}">${stageHTML("photo")}</figure>
+                        ${rg("cap", "p", "photo-cap")}
+                        <div class="lead in" style="--d:3">${storyHTML()}</div>
+                        ${rg("content", "div", "body", 'data-layout="side"')}`,
+                    );
+                }
+
+                // 4. Pocket
+                function renderPocket() {
+                    begin(4);
+                    return frame(
+                        4,
+                        `<div class="hero-grid">
+                            <div>
+                                <section class="hero" aria-labelledby="title">${heroText(true)}</section>
+                                <div class="lead in" style="--d:3">${storyHTML()}</div>
+                            </div>
+                            ${rg("plate", "div", "plate-fig in", 'style="--d:2"')}
+                        </div>
+                        ${rg("content", "div", "body", 'data-layout="dishes"')}`,
+                        `<button type="button" class="pocket-btn" data-pocket aria-haspopup="dialog" aria-expanded="false" aria-controls="pocket">
+                            <span>${E().kind === "meal" ? "Plan and list" : "Ingredients"}</span>${rg("pcount", "span", "count")}
+                        </button>
+                        <div class="pocket" id="pocket" role="dialog" aria-modal="true" aria-labelledby="pocket-h" hidden>
+                            <div class="pocket-h"><h2 id="pocket-h">${pocketTitle()}</h2><button type="button" class="pocket-x" data-pocket-close aria-label="Close">${X_ICON}</button></div>
+                            ${rg("pocket", "div", "pocket-body")}
+                        </div>`,
+                    );
+                }
+
+                /* ================= Updating ================= */
+                const root = () => document.getElementById("stage");
+                // The picker keeps the active variant in the URL (?v=2).
+                const vIndex = () =>
+                    Math.min(Math.max((parseInt(new URLSearchParams(location.search).get("v"), 10) || 1) - 1, 0), 3);
+                // Focus goes back to the same control, or its twin if the headline dropped that word.
+                function focusBack(id) {
+                    if (!id) return;
+                    const rest = id.replace(/^(h|bar|pl|sw|z)-/, "");
+                    const el =
+                        document.getElementById(id) ||
+                        document.getElementById(`pl-${rest}`) ||
+                        document.getElementById(`h-${rest}`);
+                    el?.focus({ preventScroll: true });
+                }
+                function update(kind) {
+                    writeUrl();
+                    const before = new Map($$("[data-art]").map((z) => [z.dataset.zid, z.dataset.art]));
+                    const fid = document.activeElement?.id;
+                    for (const el of $$("[data-r]", root())) el.innerHTML = REGIONS[el.dataset.r](el);
+                    if (!reduce.matches) {
+                        for (const z of $$("[data-art]")) {
+                            if (before.has(z.dataset.zid) && before.get(z.dataset.zid) !== z.dataset.art)
+                                z.querySelector(".food")?.animate(
+                                    [
+                                        { opacity: 0, transform: "scale(0.92)" },
+                                        { opacity: 1, transform: "none" },
+                                    ],
+                                    { duration: 240, easing: EASE },
+                                );
+                        }
+                        if (kind === "level" && E().kind === "recipe")
+                            for (const v of $$(".plate-fig .vessel, .thumb .vessel"))
+                                v.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 220, easing: EASE });
+                    }
+                    for (const c of $$('[data-r="content"]'))
+                        c.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 200, easing: EASE });
+                    clearTimeout(update.t);
+                    update.t = setTimeout(() => $$("[data-fresh]").forEach((n) => n.removeAttribute("data-fresh")), 60);
+                    focusBack(fid);
+                }
+
+                const live = (msg) => {
+                    const el = document.getElementById("live");
+                    el.textContent = "";
+                    setTimeout(() => (el.textContent = msg), 40);
+                };
+                function announceFor(kind, id) {
+                    const s = S();
+                    const parts = [];
+                    if (kind === "slot") {
+                        const sl = E().slots.find((x) => x.id === id);
+                        parts.push(`${sl.label}: ${R(s.picks[id]).name}.`);
+                    } else if (kind === "scale") {
+                        const users = usersOf(id).map((p) => p.r.short);
+                        parts.push(
+                            `${SCALES[id].name}: ${levelName(id, s.levels[id])}.${E().kind === "meal" ? ` Sets the ${list(users)}.` : ""} Ingredients and steps updated.`,
+                        );
+                    } else parts.push(`For ${s.serves}. Quantities updated.`);
+                    const n = nudgeNow();
+                    if (n) {
+                        if (n.recs.length)
+                            parts.push(
+                                `Going with ${R(n.src).short}? Try ${list(
+                                    n.recs.map((o) => R(o).name.toLowerCase()),
+                                    "or",
+                                )} for the ${n.slot.label.toLowerCase()}.`,
+                            );
+                        if (n.warn) parts.push(n.warn);
+                    } else if (okNow()) parts.push(okNow());
+                    live(parts.join(" "));
+                }
+                function pick(spec) {
+                    const [kind, a, b] = spec.split(":");
+                    const s = S();
+                    if (kind === "slot") {
+                        if (s.picks[a] === b) return;
+                        s.picks[a] = b;
+                        st.last = a;
+                    } else if (kind === "scale") {
+                        if (s.levels[a] === b) return;
+                        s.levels[a] = b;
+                        st.last = `scale-${a}`;
+                    } else {
+                        if (s.serves === Number(a)) return;
+                        s.serves = Number(a);
+                        st.last = "serves";
+                    }
+                    update(kind === "scale" ? "level" : kind);
+                    announceFor(kind, a);
+                }
+                function switchDish(id, params) {
+                    if (!ENTRIES[id]) return false;
+                    st.dish = id;
+                    st.last = null;
+                    if (params)
+                        for (const [k, v] of params)
+                            if (SCALES[k] && SCALES[k].levels.some(([l]) => l === v)) S().levels[k] = v;
+                    writeUrl();
+                    root().innerHTML = window.variants[vIndex()]();
+                    window.scrollTo({ top: 0 });
+                    live(`Showing ${nameOf(E())}.`);
+                    return true;
+                }
+
+                /* ================= Menus (WAI-ARIA menu button): popover on desktop, bottom sheet on a phone ================= */
+                let open = null; // { id, menu, invoker, sheet }
+                const scrimEl = () => document.getElementById("scrim");
+                let scrimWanted = false;
+                function showScrim() {
+                    const sc = scrimEl();
+                    scrimWanted = true;
+                    sc.hidden = false;
+                    if (phone.matches) document.querySelector(".proto-picker").setAttribute("data-position", "top");
+                    sc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" });
+                    document.documentElement.setAttribute("data-lock", "");
+                }
+                function hideScrim() {
+                    const sc = scrimEl();
+                    if (sc.hidden) return;
+                    scrimWanted = false;
+                    const a = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease" });
+                    a.onfinish = () => {
+                        if (scrimWanted) return;
+                        sc.hidden = true;
+                        pickerPos();
+                    };
+                    document.documentElement.removeAttribute("data-lock");
+                }
+                function openMenu(id, invoker, which = "checked") {
+                    if (open) closeMenu(false);
+                    const menu = document.getElementById(`menu-${id}`);
+                    if (!menu || !invoker) return;
+                    const sheet = phone.matches;
+                    menu.hidden = false;
+                    menu.toggleAttribute("data-sheet", sheet);
+                    if (sheet) {
+                        menu.style.cssText = "";
+                        showScrim();
+                        menu.animate(
+                            reduce.matches
+                                ? [{ opacity: 0 }, { opacity: 1 }]
+                                : [{ transform: "translateY(100%)" }, { transform: "none" }],
+                            { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+                        );
+                    } else {
+                        // Anchor to the word: below it, or above if there's no room, kept on screen.
+                        menu.style.left = "0px";
+                        menu.style.top = "0px";
+                        const r = invoker.getBoundingClientRect();
+                        const mw = menu.offsetWidth;
+                        const mh = menu.offsetHeight;
+                        const left = Math.min(Math.max(r.left, 12), innerWidth - mw - 12);
+                        let top = r.bottom + 8;
+                        let up = false;
+                        if (top + mh > innerHeight - 12) {
+                            if (r.top - mh - 8 > 12) {
+                                top = r.top - mh - 8;
+                                up = true;
+                            } else top = Math.max(12, innerHeight - 12 - mh);
+                        }
+                        menu.style.left = `${left}px`;
+                        menu.style.top = `${top}px`;
+                        const ox = Math.min(Math.max(r.left + r.width / 2 - left, 0), mw);
+                        menu.style.transformOrigin = `${ox}px ${up ? "100%" : "0"}`;
+                        menu.animate(
+                            reduce.matches
+                                ? [{ opacity: 0 }, { opacity: 1 }]
+                                : [
+                                      { opacity: 0, transform: "scale(0.96)" },
+                                      { opacity: 1, transform: "none" },
+                                  ],
+                            { duration: 170, easing: EASE },
+                        );
+                    }
+                    invoker.setAttribute("aria-expanded", "true");
+                    if (invoker.classList.contains("zone")) invoker.setAttribute("data-active", "");
+                    open = { id, menu, invoker, sheet };
+                    const items = $$(".mi", menu);
+                    const target =
+                        which === "last"
+                            ? items[items.length - 1]
+                            : items.find((i) => i.getAttribute("aria-checked") === "true") || items[0];
+                    target.focus({ preventScroll: true });
+                    if (target.offsetTop + target.offsetHeight > menu.clientHeight)
+                        menu.scrollTop = target.offsetTop - 60;
+                }
+                function closeMenu(returnFocus = true) {
+                    if (!open) return;
+                    const { menu, invoker, sheet } = open;
+                    open = null;
+                    invoker.setAttribute("aria-expanded", "false");
+                    invoker.removeAttribute("data-active");
+                    const a = menu.animate(
+                        sheet && !reduce.matches
+                            ? [{ transform: "none" }, { transform: "translateY(100%)" }]
+                            : [{ opacity: 1 }, { opacity: 0 }],
+                        { duration: sheet ? 200 : 110, easing: EASE },
+                    );
+                    a.onfinish = () => (menu.hidden = true);
+                    if (sheet) hideScrim();
+                    if (returnFocus && invoker.isConnected) invoker.focus({ preventScroll: true });
+                }
+
+                /* ================= Pocket (dialog) ================= */
+                const pocketEl = () => document.getElementById("pocket");
+                const pocketOpen = () => pocketEl() && !pocketEl().hidden;
+                function openPocket() {
+                    const p = pocketEl();
+                    const btn = $("[data-pocket]");
+                    if (!p) return;
+                    p.hidden = false;
+                    btn.setAttribute("aria-expanded", "true");
+                    showScrim();
+                    p.animate(
+                        reduce.matches
+                            ? [{ opacity: 0 }, { opacity: 1 }]
+                            : [
+                                  { transform: phone.matches ? "translateY(100%)" : "translateX(100%)" },
+                                  { transform: "none" },
+                              ],
+                        { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+                    );
+                    $(".pocket-x", p).focus({ preventScroll: true });
+                }
+                function closePocket(returnFocus = true, instant = false) {
+                    const p = pocketEl();
+                    if (!p || p.hidden) return;
+                    const btn = $("[data-pocket]");
+                    btn?.setAttribute("aria-expanded", "false");
+                    if (instant) p.hidden = true;
+                    else {
+                        const a = p.animate(
+                            reduce.matches
+                                ? [{ opacity: 1 }, { opacity: 0 }]
+                                : [
+                                      { transform: "none" },
+                                      { transform: phone.matches ? "translateY(100%)" : "translateX(100%)" },
+                                  ],
+                            { duration: 200, easing: EASE },
+                        );
+                        a.onfinish = () => (p.hidden = true);
+                    }
+                    hideScrim();
+                    if (returnFocus) btn?.focus({ preventScroll: true });
+                }
+
+                function toggleFold(btn) {
+                    const panel = document.getElementById("fold-panel");
+                    const show = btn.getAttribute("aria-expanded") !== "true";
+                    btn.setAttribute("aria-expanded", String(show));
+                    panel.hidden = !show;
+                    if (show)
+                        panel.animate(
+                            reduce.matches
+                                ? [{ opacity: 0 }, { opacity: 1 }]
+                                : [
+                                      { opacity: 0, transform: "translateY(-6px)" },
+                                      { opacity: 1, transform: "none" },
+                                  ],
+                            { duration: 220, easing: EASE },
+                        );
+                }
+
+                function toast(msg) {
+                    const t = document.getElementById("toast");
+                    t.textContent = msg;
+                    t.hidden = false;
+                    clearTimeout(toast.t);
+                    toast.t = setTimeout(() => (t.hidden = true), 2400);
+                }
+
+                /* ================= Events (delegated, bound once) ================= */
+                document.addEventListener("click", (e) => {
+                    if (e.target.closest("#scrim")) {
+                        if (open) closeMenu();
+                        else closePocket();
+                        return;
+                    }
+                    if (!e.target.closest("#stage")) return;
+                    const pk = e.target.closest("[data-pick]");
+                    if (pk) {
+                        const fromMenu = pk.closest(".menu");
+                        const invId = open?.invoker?.id;
+                        if (fromMenu) closeMenu(false);
+                        pick(pk.dataset.pick);
+                        if (fromMenu) focusBack(invId);
+                        return;
+                    }
+                    const op = e.target.closest("[data-open]");
+                    if (op) {
+                        if (open?.invoker === op) return closeMenu();
+                        openMenu(op.dataset.open, op);
+                        return;
+                    }
+                    if (e.target.closest("[data-fold]")) return toggleFold(e.target.closest("[data-fold]"));
+                    if (e.target.closest("[data-pocket]")) return openPocket();
+                    if (e.target.closest("[data-pocket-close]")) return closePocket();
+                    const d = e.target.closest("[data-dish]");
+                    if (d) return switchDish(d.dataset.dish);
+                    const a = e.target.closest("a[href]");
+                    if (a && a.getAttribute("href").startsWith("/")) {
+                        e.preventDefault();
+                        const u = new URL(a.getAttribute("href"), "https://x.test");
+                        const slug = u.pathname.split("/")[2];
+                        if (slug && ENTRIES[slug]) {
+                            closePocket(false, true);
+                            return switchDish(slug, u.searchParams);
+                        }
+                        toast(`On the real site this opens ${u.pathname}${u.search}`);
+                    }
+                });
+                document.addEventListener("change", (e) => {
+                    const cb = e.target.closest("[data-item]");
+                    if (cb) cb.checked ? checked.add(cb.dataset.item) : checked.delete(cb.dataset.item);
+                });
+                document.addEventListener("submit", (e) => {
+                    if (!e.target.closest("[data-search]")) return;
+                    e.preventDefault();
+                    toast("Search is its own prototype. On the real site this runs the search.");
+                });
+                document.addEventListener(
+                    "keydown",
+                    (e) => {
+                        if (e.metaKey || e.ctrlKey || e.altKey) return;
+                        const menu = e.target.closest?.('[role="menu"]');
+                        if (menu) {
+                            const items = $$(".mi", menu);
+                            let i = items.indexOf(document.activeElement);
+                            if (e.key === "Tab") return closeMenu(true);
+                            e.stopPropagation();
+                            if (e.key === "Escape") {
+                                e.preventDefault();
+                                closeMenu();
+                            } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+                                e.preventDefault();
+                                if (e.key === "Home") i = 0;
+                                else if (e.key === "End") i = items.length - 1;
+                                else i = (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+                                items[i].focus();
+                            } else if (/^[a-z0-9]$/i.test(e.key)) {
+                                // Type-ahead: jump to the next item starting with that character.
+                                const k = e.key.toLowerCase();
+                                for (let j = 1; j <= items.length; j++) {
+                                    const it = items[(i + j) % items.length];
+                                    if (it.querySelector(".mi-name").textContent.trim().toLowerCase().startsWith(k)) {
+                                        it.focus();
+                                        break;
+                                    }
+                                }
+                            }
+                            return;
+                        }
+                        const opener = e.target.closest?.("[data-open]");
+                        if (opener && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openMenu(opener.dataset.open, opener, e.key === "ArrowUp" ? "last" : "checked");
+                            return;
+                        }
+                        if (pocketOpen()) {
+                            e.stopPropagation();
+                            if (e.key === "Escape") return closePocket();
+                            if (e.key === "Tab") {
+                                // Keep focus inside the open sheet.
+                                const f = $$(
+                                    'button, a[href], input, [tabindex]:not([tabindex="-1"])',
+                                    pocketEl(),
+                                ).filter((x) => !x.disabled && x.offsetParent);
+                                const first = f[0];
+                                const last = f[f.length - 1];
+                                if (e.shiftKey && document.activeElement === first) {
+                                    e.preventDefault();
+                                    last.focus();
+                                } else if (!e.shiftKey && document.activeElement === last) {
+                                    e.preventDefault();
+                                    first.focus();
+                                }
+                            }
+                            return;
+                        }
+                        // The plate's arrow keys stay on the plate, not on the variant picker.
+                        if (e.target.closest?.(".stage") && e.key.startsWith("Arrow")) e.stopPropagation();
+                    },
+                    true,
+                );
+                document.addEventListener("pointerdown", (e) => {
+                    if (open && !open.sheet && !e.target.closest(".menu") && !e.target.closest("[data-open]"))
+                        closeMenu(false);
+                });
+                // A popover anchored to a word doesn't follow the page; it closes, like a native select.
+                window.addEventListener("scroll", () => open && !open.sheet && closeMenu(false), { passive: true });
+                window.addEventListener("resize", () => open && closeMenu(false));
+
+                readUrl();
+                window.variants = [renderBare, renderBar, renderPhoto, renderPocket];
+            })();
+        </script>
+        <script>
+            // `variants` is an array of render functions, one per variant, in picker order.
+            const stage = document.getElementById("stage");
+            const picker = document.querySelector(".proto-picker");
+            const highlight = picker.querySelector(".proto-picker-highlight");
+            const items = [...picker.querySelectorAll(".proto-picker-item:not(.proto-picker-replay)")];
+            const replay = picker.querySelector(".proto-picker-replay");
+            let current = 0;
+
+            function moveHighlight() {
+                const el = items[current];
+                highlight.style.width = el.offsetWidth + "px";
+                highlight.style.transform = `translateX(${el.offsetLeft}px)`;
+            }
+
+            function mount(i) {
+                stage.innerHTML = "";
+                // Clear first, render next frame, so entrance animations re-run.
+                requestAnimationFrame(() => {
+                    stage.innerHTML = variants[i]();
+                });
+            }
+
+            function setActive(i) {
+                if (i < 0 || i >= variants.length) return;
+                current = i;
+                items.forEach((el, j) => {
+                    el.toggleAttribute("data-active", j === i);
+                    if (j === i) el.setAttribute("aria-current", "true");
+                    else el.removeAttribute("aria-current");
+                });
+                moveHighlight();
+                const url = new URL(location);
+                url.searchParams.set("v", i + 1);
+                history.replaceState(null, "", url);
+                mount(i);
+            }
+
+            items.forEach((el, i) => el.addEventListener("click", () => setActive(i)));
+            replay?.addEventListener("click", () => mount(current));
+            window.addEventListener("resize", moveHighlight);
+
+            document.addEventListener("keydown", (e) => {
+                if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                const num = parseInt(e.key, 10);
+                if (num >= 1 && num <= variants.length) setActive(num - 1);
+                else if (e.key === "ArrowRight") setActive((current + 1) % variants.length);
+                else if (e.key === "ArrowLeft") setActive((current - 1 + variants.length) % variants.length);
+                else if (e.key === "r" || e.key === "R") mount(current);
+            });
+
+            setActive((parseInt(new URLSearchParams(location.search).get("v"), 10) || 1) - 1);
+            // Enable the slide only after first paint, so load doesn't animate.
+            requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute("data-ready", "")));
+        </script>
+    </body>
+</html>
