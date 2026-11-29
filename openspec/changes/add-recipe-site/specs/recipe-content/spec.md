@@ -40,7 +40,12 @@ A full copy of the content SHALL ship with the code as fixtures. When the site i
 
 ### Requirement: A recipe is self-contained
 
-Each recipe SHALL have a name, a slug, its story, ingredient lines, step lines and details, and MAY have one photo. A photo SHALL have alt text. A recipe SHALL NOT depend on another recipe's content.
+Each recipe SHALL have a name, a slug, its story, one photo, ingredient lines, step lines and details. The photo SHALL have alt text. A recipe SHALL NOT depend on another recipe's content.
+
+#### Scenario: Recipe with no photo
+
+- **WHEN** a recipe is saved with no photo
+- **THEN** the save is rejected and the photo field is flagged
 
 #### Scenario: Photo without alt text
 
@@ -51,6 +56,30 @@ Each recipe SHALL have a name, a slug, its story, ingredient lines, step lines a
 
 - **WHEN** a recipe is saved with no ingredient lines or no step lines
 - **THEN** the save is rejected and the empty list is flagged
+
+### Requirement: A photo can have a focal point
+
+A recipe's photo MAY have a focal point, the spot that should stay in view whenever the photo is cropped, given as two numbers: how far across and how far down the photo it is, each a percentage from 0 to 100. Both numbers SHALL be set or both left blank. A photo with no focal point SHALL be treated as having it at the centre.
+
+#### Scenario: Focal point for mapo tofu
+
+- **WHEN** mapo tofu's photo is saved with a focal point 42% across and 46% down
+- **THEN** the save is accepted
+
+#### Scenario: Focal point out of range
+
+- **WHEN** a photo is saved with a focal point 120% across
+- **THEN** the save is rejected and that number is flagged
+
+#### Scenario: Half a focal point
+
+- **WHEN** a photo is saved with a focal point across but none down
+- **THEN** the save is rejected and the missing number is flagged
+
+#### Scenario: No focal point
+
+- **WHEN** plain steamed rice's photo has no focal point
+- **THEN** the save is accepted and its crops are centred
 
 ### Requirement: Recipe slugs are unique
 
@@ -68,12 +97,17 @@ Each recipe's slug SHALL be unique, lowercase words joined by dashes, and SHALL 
 
 ### Requirement: Categories are the owner's own
 
-Categories SHALL be defined by the owner, each with a name, a unique slug and a blurb in the owner's voice, and SHALL be shown in the order the owner sets. Renaming a category SHALL NOT change its slug or which recipes are in it.
+Categories SHALL be defined by the owner, each with a name, a short label for its chip (at most 24 characters, like "bougie"), a unique slug and a blurb in the owner's voice, and SHALL be shown in the order the owner sets. Renaming a category SHALL NOT change its slug or which recipes are in it.
 
 #### Scenario: Reordering categories
 
 - **WHEN** the owner moves "Foods that low key are kind of mid, but like are comforting and slap." to the top and saves
 - **THEN** the site lists that category first
+
+#### Scenario: Chip label too long
+
+- **WHEN** the owner saves a category whose short label is its whole name, "Foods that low key are kind of mid, but like are comforting and slap."
+- **THEN** the save is rejected and the short label is flagged
 
 #### Scenario: Renaming a category
 
@@ -163,7 +197,7 @@ A level SHALL be identified by its id, not its name. Changing a level's name SHA
 #### Scenario: Renaming Fat-ass
 
 - **WHEN** the owner renames the Richness level "Fat-ass" to "Unreasonable" and keeps its id
-- **THEN** every recipe's Richness toggle shows "Unreasonable" and the same lines as before
+- **THEN** every dish page that uses Richness says "unreasonable" in its title and its Richness menu where it said "fat-ass", with the same lines as before
 
 ### Requirement: Content in use can't be removed
 

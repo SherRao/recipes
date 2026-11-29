@@ -10,6 +10,7 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 - **The site generates its manifest per request**, so `select` options can be computed from current content (like the list of categories).
 - **The admin's editor ignores kinds it doesn't know.** `FieldView` in `SherRao/admin` switches on `field.kind` and renders nothing for an unknown kind; the form state still holds the field's stored value, so a save sends it back unchanged.
 - **The admin registers projects in code.** `src/lib/projects.ts` lists `{ id, name, apiBase, secretEnv }`, and a project whose secret env var isn't set isn't registered.
+- **The UI was settled in four prototype rounds.** Two prototypes survive in `prototypes/` as the UI reference: `dish-plate/` (the dish page; the owner picked its **Hotspots** variant for meals, and its base page with the single-recipe demos is what this change builds) and `home-answer-min/` (the Gallery home with search on top; the owner picked **Quiet·Lean**, which `add-prompt-search` builds). The earlier rounds were deleted from the tree. Round 3's `dish-headline` README, the source of the "Headline → bar" page and its noise cuts, is in git history: `git show 18140f0:prototypes/dish-headline/README.md`.
 - **Next 16 rules that matter here** (`node_modules/next/dist/docs`): route handlers can't call `updateTag`, so the portfolio's API uses `revalidateTag(tag, { expire: 0 })`; with Cache Components, `generateStaticParams` must return at least one param or the build fails; reading `searchParams` on the server makes a page dynamic.
 
 ## Goals / Non-Goals
@@ -17,7 +18,8 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 **Goals:**
 
 - Reuse the portfolio's store, API and admin wholesale. The only contract change is one additive field kind.
-- Recipe pages stay prerendered and cached until a save; scale toggles and the servings scaler run in the browser.
+- Dish pages stay prerendered and cached until a save; the title's menus, the bar and the servings run in the browser.
+- One page type for everything the owner cooks (Decision 10), so `add-meals` adds a plate to the dish page instead of building a second page.
 - The model is ready for the next two changes without reshaping: meals can point at a recipe and at one of its ingredients, and search can filter on structured details.
 - Bad content can't reach a page: every save and restore is checked against the schema and against the other sections.
 
@@ -32,12 +34,12 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 
 ### 1. Recipes map onto contract v1 as four sections, with all recipes in one list
 
-| Section      | Holds                                                   | Editor in the admin                        |
-| ------------ | ------------------------------------------------------- | ------------------------------------------ |
-| `site`       | name, tagline, home intro, description for metadata     | a few text fields                          |
-| `categories` | list of `{ slug, name, blurb }`, in display order       | one list                                   |
-| `scales`     | list of `{ id, name, levels: [{ id, name, default }] }` | a list with a nested list of levels        |
-| `recipes`    | list of recipes (shape in Decision 2)                   | one list, each item summarized by its name |
+| Section      | Holds                                                    | Editor in the admin                        |
+| ------------ | -------------------------------------------------------- | ------------------------------------------ |
+| `site`       | name, tagline, home intro, description for metadata      | a few text fields                          |
+| `categories` | list of `{ slug, name, short, blurb }`, in display order | one list                                   |
+| `scales`     | list of `{ id, name, levels: [{ id, name, default }] }`  | a list with a nested list of levels        |
+| `recipes`    | list of recipes (shape in Decision 2)                    | one list, each item summarized by its name |
 
 `add-meals` will add a fifth section, `meals`.
 
@@ -53,12 +55,12 @@ type Recipe = {
     slug: string; // "pan-seared-steak": the URL, never regenerated from the name
     name: string;
     story: string; // plain text, paragraphs split on blank lines
-    photo?: { src: string; alt: string };
+    photo: { src: string; alt: string; focusX?: number; focusY?: number }; // required; focus 0–100, both or neither (Decision 11)
     category: string; // main category slug, "" for none
     alsoIn: string[]; // extra category slugs (multiselect)
-    scales: string[]; // scale ids, in the order the toggles show (multiselect)
+    scales: string[]; // scale ids, in the order the title names them (multiselect)
     details: {
-        serves: number; // positive integer, the servings scaler's base
+        serves: number; // positive integer, the base the servings word scales from
         totalMinutes?: number;
         handsOnMinutes?: number;
         cost?: 1 | 2 | 3; // $, $$, $$$
@@ -81,7 +83,8 @@ type Recipe = {
 ```
 
 - **Main category as a `select` plus `alsoIn` as a `multiselect`.** The brief's "the first category is the main one" needs an ordered pick, and a multiselect stores values in option order (Decision 6). Splitting the main category out keeps the multiselect simple and makes "no category" an explicit choice (`""`, labelled "None: hidden from browsing").
-- **Scale order in `scales` is the recipe's toggle order**, and since a multiselect stores values in the options' order, that is the order of the scales section. That's acceptable: Richness before Heat everywhere is fine, and it makes override precedence (Decision 3) predictable.
+- **Scale order in `scales` is the order the title names the levels** ("fat-ass and unhinged"), and since a multiselect stores values in the options' order, that is the order of the scales section. That's acceptable: Richness before Heat everywhere is fine, and it makes override precedence (Decision 3) predictable.
+- **The photo is required** (Decision 11).
 - **Plain-text story.** Paragraphs only, no markdown, so the owner can't break the layout and the description for link previews is just the first sentences.
 - **Search readiness.** Details are numbers and a three-value tier, categories are slugs, ingredients have item text, so `add-prompt-search` can filter with plain code. Blank details stay absent rather than zero, so estimates can fill them later without ever overwriting an owner value.
 
@@ -143,12 +146,12 @@ Added to the `LayoutField` union in the portfolio's `src/lib/admin-contract.ts`,
 
 ### 7. Reads, caching and invalidation
 
-- `src/content/index.ts` has one getter per section, each `'use cache'`, `cacheTag('content:<key>')`, `cacheLife('max')`, parsed with the schema, throwing on failure so the last good entry keeps serving (as in the portfolio). Pages compose them: home and category pages read `site`, `categories` and `recipes`; recipe pages read `recipes`, `categories` and `scales`.
+- `src/content/index.ts` has one getter per section, each `'use cache'`, `cacheTag('content:<key>')`, `cacheLife('max')`, parsed with the schema, throwing on failure so the last good entry keeps serving (as in the portfolio). Pages compose them: home and category pages read `site`, `categories` and `recipes`; recipes' dish pages read `recipes`, `categories` and `scales`.
 - The API's save and restore handlers call `revalidateTag(contentTag(key), { expire: 0 })` after success, so the next request is a blocking refresh and edits are live on the next page load. Per-recipe tags would add nothing, because the whole recipes document is read either way.
 - The manifest and section reads come from the store, never the cache, so the admin always sees the latest categories and levels in its choices.
 - `/categories/[slug]` and `/recipes/[slug]` use `generateStaticParams` with the current slugs, so known pages are prerendered. Slugs added after a build render on first request and are then cached. If the store has no recipes or categories, the function returns a reserved `_` slug that renders not-found, because Cache Components fails the build on an empty list.
-- **Scale toggles and the servings scaler are a client component.** The server passes it the whole recipe (every line with its tags) and the scales it uses. Its first render uses the default levels and the recipe's servings, so the prerendered HTML is the default version and works without JavaScript. After hydration it reads `location.search` (`?richness=fat-ass&heat=unhinged&serves=4`), ignores unknown values, and keeps the address in sync with `history.replaceState`. It doesn't use server `searchParams` or `useSearchParams`, which would make the page dynamic or need a Suspense fallback.
-- Toggles are radio groups (`fieldset`/`legend`), the scaler is a labelled number stepper with minus and plus buttons, and a polite live region announces the version shown ("Showing Fat-ass, 4 servings").
+- **The dish view is a client component** (Decision 10). The server passes it the whole recipe (every line with its tags) and the scales it uses. Its first render uses the default levels and the recipe's servings, so the prerendered HTML is the default version, with the title as a plain sentence, and works without JavaScript. After hydration it reads `location.search` (`?richness=fat-ass&heat=unhinged&serves=4`), ignores unknown values, and keeps the address in sync with `history.replaceState`. It doesn't use server `searchParams` or `useSearchParams`, which would make the page dynamic or need a Suspense fallback.
+- Levels and servings are changed only from the words of the title and the bar (menu buttons, Decision 10), and a polite live region announces the version shown ("Showing Fat-ass, 4 servings").
 - **Quantities:** `scaleQuantity(q, from, to)` multiplies by `to / from`. `formatQuantity` shows a whole number, or a mixed fraction in halves, thirds, quarters or eighths when within 0.02 of one, otherwise at most two decimals. Units print as written.
 
 ### 8. Store, uploads and read-only mode mirror the portfolio
@@ -157,16 +160,49 @@ Added to the `LayoutField` union in the portfolio's `src/lib/admin-contract.ts`,
 - **Uploads:** one kind, `photo`, with the portfolio's photo rules (JPEG, PNG, WebP, AVIF or GIF, up to 10 MB, `photos/<uuid>.<ext>`). Blob client uploads with a token from `POST /uploads/token`; in local fixtures mode `POST /uploads` stores the file in memory and serves it at `/uploads/*`. `next.config.ts` adds the Blob host to `images.remotePatterns` and to the CSP's `img-src`.
 - **Read-only:** a Vercel deployment reading fixtures reports `saving: { enabled: false, reason }` and answers writes with 503. Locally on fixtures, saves and uploads live in memory until restart, which the e2e tests use.
 - **Flags:** none yet. `add-prompt-search` will add one for estimated details.
-- **Fixtures** in `src/content/seed/`: the site copy; the owner's five categories with their exact names and draft blurbs in the owner's voice; Richness (Healthy · Normal* · Fat-ass) and Heat (Mild* · Spicy · Unhinged); and at least pan-seared steak (Richness, with the sirloin / striploin / bone-in ribeye lines and the butter baste), mapo tofu (Richness and Heat), plain steamed rice (no category, no scales), one no-cook salad and one instant-ramen recipe. One small photo is checked in under `public/` so the e2e tests can check image rendering without Blob.
+- **Fixtures** in `src/content/seed/`: the site copy; the owner's five categories with their exact names and draft blurbs in the owner's voice; Richness (Healthy · Normal* · Fat-ass) and Heat (Mild* · Spicy · Unhinged); and at least pan-seared steak (Richness, with the sirloin / striploin / bone-in ribeye lines and the butter baste), mapo tofu (Richness and Heat), plain steamed rice (no category, no scales), one no-cook salad and one instant-ramen recipe. Every fixture recipe has a photo (now required), checked in under `public/fixtures/` so the e2e tests render images without Blob: the stand-ins in `prototypes/dish-plate/assets/photos/` (steak, mapo tofu, rice) with their credits from its `CREDITS.md`, plus free-licensed ones for the salad and the ramen, credited the same way. Mapo tofu's has a focal point; rice's doesn't. The categories carry short labels ("bougie", "crowd", "no-cook", "mid but slaps", "instant").
 
 ### 9. URLs
 
 `/` (home), `/categories/<slug>`, `/recipes/<slug>`. `add-meals` will use `/meals/<slug>`. Plural, readable paths over short ones like `/r/<slug>`, since links get shared in group chats.
 
-### 10. Testing
+- Recipes and meals are both dish pages (Decision 10) but keep their own paths, because their slugs live in separate sections.
+- **One query scheme across the site.** A dish page's query holds scale ids (`richness=fat-ass`), `serves`, and in `add-meals` `with`. `add-prompt-search` puts search state in the home page's query (`/?q=…&time=30&richness=fat-ass`), writing levels the same way and using only words from `RESERVED_ADDRESS_WORDS` (Decision 3) for everything else. Category chips are paths, not query values (Decision 12).
 
-- **Vitest:** schema acceptance and rejection (every rejecting scenario in `recipe-content`); `checkContent` (missing category, unknown token, token for an unused scale, removing a used level, category or scale, renaming a level); `lineShown`, override resolution and notes; `scaleQuantity` and `formatQuantity`; the store against PGlite (save records a revision, restore records a new save, the advisory lock path); signing and every API endpoint against the fixtures store, asserting status codes and the exact `revalidateTag` call; the contract's known-answer vector and wire shapes, including a `multiselect` layout; every fixture section parses and passes `checkContent`; for every fixture recipe, every combination of levels shows at least one ingredient and one step.
-- **Playwright + axe:** home lists categories in order and hides plain steamed rice; a category page; steak toggles (Healthy and Fat-ass lines, note, cost), mapo tofu's two scales, the servings scaler, a shared URL, the no-JavaScript default; not-found pages; axe on home, a category page and steak at two levels; a signed save of steak's story through the API shows on the next load.
+### 10. One dish page, with the title as its controls
+
+Recipes and meals share one page type, the dish page. The UI reference is the base page of `prototypes/dish-plate/` (shared by all its variants; its single-recipe demos are Mapo tofu and Restaurant mash), which is round 3's "Headline → bar" page with its noise cuts.
+
+- **One component tree, two routes.** `src/components/dish/` holds the title sentence, the word menus, the bar, the photo crop and the line lists. `/recipes/<slug>` renders it with one dish; `add-meals` renders it at `/meals/<slug>` with a plate of dishes. Only the page is shared; recipes and meals stay in their own sections. A plain recipe is a dish page with one dish.
+    - **Alternative: one route, `/dishes/<slug>`, for both.** Rejected: recipe and meal slugs would need one namespace across two sections (a new cross-section rule), for no reader-visible gain.
+- **The title sentence.** `titleParts(name, scales, levels, serves)` (pure, in `src/content/title.ts`) returns the sentence as text parts and control parts: the name, then each scale's chosen level name in lowercase, joined "a and b" or "a, b and c", then "for N." With no scales it's "Plain steamed rice, for 2." Default levels are always named (round 3 kept "normal": a word that isn't there can't be tapped). It's the page's `h1`. Each control part is a `button` inside it named by its word, so the heading reads as one sentence to a screen reader.
+- **Word menus.** One WAI-ARIA menu button pattern for every word (and in `add-meals`, every dish name and photo spot): a popover anchored to the word on wide screens, a bottom sheet with 52 px rows on phones. Arrow keys, Home, End and type-ahead move, Enter picks, Escape closes and returns focus to the word. A level menu lists the levels in order with this recipe's note under each; the servings menu lists 1 to four times the recipe's servings. A word is ink with a dotted underline and only gets a fill on hover, press or while its menu is open.
+- **The bar.** An `IntersectionObserver` on the title shows a slim bar while the title is out of view: at the top on wide screens, at the bottom on phones (thumb reach, for cooking one-handed). It renders the same `titleParts`, opens the same menus, and has a small thumbnail of the photo. While hidden it's `inert`. It slides in over 220 ms; with reduced motion it fades.
+- **Layout.** A muted line above the title holds the main category link, time and cost (serves is in the sentence). On wide screens the photo sits to the right of the title and the story and stays in view while reading; on phones it sits under the title. Then the story as one column of about 62 characters, the full details line, the level notes as plain text, the ingredients and the numbered steps.
+- **Round 3's noise cuts, kept as rules for the build:** no pills or chevrons in the title; no boxes around notes, nudges or warnings, which are plain sentences; no stat blocks (time and cost are in the muted line, serves in the sentence); no tiles or panels around sections, only space and hairlines; level notes under the ingredients and in the level menu, not under the title; muted step numerals; header chrome quieter than the content.
+- **Why:** the owner's verdict on round 2 was "super noisy and busy", and the page is used on a phone, mid-cook, with one hand. Round 3 tried hiding things behind folds and sheets (Bare, Pocket) and calm by subtraction plus the bar (Headline → bar) won, because the things a fold hides are what's needed at the stove.
+
+### 11. Photos are required, with an optional focal point
+
+- Every recipe has one real photo, `photo: { src, alt, focusX?, focusY? }`. The owner was explicit ("I 100% want a real picture with each dish"), the Gallery and the dish page both lead with it, and drawn plate art was dropped in round 3 as unsustainable for one person (art per recipe per level).
+- **The focal point** is two optional numbers, 0 to 100, percent across and percent down, both or neither, the centre when blank. Every crop (cards, the bar's thumbnail, the dish page's photo on narrow screens, and `add-meals`' round insets) applies it as `object-position: X% Y%` on a `next/image` with `fill`.
+- **Editing with contract v1 as it is:** a `group` "Photo" holding the `upload` (photo kind), the `alt` text, and two optional `number` fields, "Focus across (%)" and "Focus down (%)", hinted "blank: centre". The zod schema checks the range and both-or-neither on save, flagged at `recipes.<i>.photo.focusX` or `focusY`.
+- **Alternative: a contract addition for a point picker on uploads** (click the photo once). The better editor, but a change in three repos for two numbers. Revisit if the numbers are tedious (Open Questions).
+- **Alternative: keep photos optional.** Rejected: a photo grid with holes reads as broken, and the owner wants one per dish anyway.
+
+### 12. Home is the Gallery
+
+- **UI reference:** `prototypes/home-answer-min/` in its idle state, before anything is asked. `/` shows the site intro, a chip row ("everything" plus one chip per category with at least one recipe, labelled by its `short`), and the grid: per category in the owner's order, a tile with the category's name (a heading) and blurb, then its recipes' cards, the tiles alternating sides as in the prototype.
+- **Chips are links, not in-page filters.** A category chip goes to `/categories/<slug>`, which renders the same gallery narrowed to that category with that chip marked `aria-current="page"`; "everything" goes to `/`. Both are prerendered, work without JavaScript, have their own addresses to share, and with `next/link` prefetching the switch feels in place.
+    - **Alternative: filtering in place with `?cat=` on `/`,** as the prototype's buttons do. Rejected: the home page would have to read its query (dynamic, or client-only state with a flash), and `add-prompt-search` uses the home page's query for search, where `cat` is a search filter.
+- **Short labels.** Category names are whole sentences ("Foods that low key are kind of mid, but like are comforting and slap."), which can't be chips. `short` is a required text field on categories, at most 24 characters.
+- **No search box in this change.** A plain keyword box would be thrown away by `add-prompt-search`, which puts its hero search box above this same grid. The gallery is complete without one.
+- **Cards** lead with the photo cropped by its focal point, then the name, main category, time and cost at default levels. `add-meals` adds meal cards and `add-prompt-search` the "~" for estimates.
+
+### 13. Testing
+
+- **Vitest:** schema acceptance and rejection (every rejecting scenario in `recipe-content`); `checkContent` (missing category, unknown token, token for an unused scale, removing a used level, category or scale, renaming a level); `lineShown`, override resolution and notes; `scaleQuantity` and `formatQuantity`; the store against PGlite (save records a revision, restore records a new save, the advisory lock path); signing and every API endpoint against the fixtures store, asserting status codes and the exact `revalidateTag` call; the contract's known-answer vector and wire shapes, including a `multiselect` layout; every fixture section parses and passes `checkContent`; for every fixture recipe, every combination of levels shows at least one ingredient and one step; `titleParts` ("Mapo tofu, fat-ass and unhinged, for 4.", one scale, no scales); photo rules (missing photo, focal point out of range, half a focal point) and the category `short` limit.
+- **Playwright + axe:** home lists category tiles in order and hides plain steamed rice; chips go to a category's address and back; a category page; steak's level word (Healthy and Fat-ass lines, note, cost, the title rewritten), mapo tofu's two words, the servings word, the bar at the top on desktop and the bottom at 390 px wide, a shared URL, the no-JavaScript default; keyboard-only menus; not-found pages; axe on home, a category page, and steak at two levels, with a menu open and with the bar showing; a signed save of steak's story through the API shows on the next load.
 
 ## Risks / Trade-offs
 
@@ -174,10 +210,14 @@ Added to the `LayoutField` union in the portfolio's `src/lib/admin-contract.ts`,
 - [An admin without `multiselect` support hides those fields] → It can't corrupt them (stored values round-trip). The project is registered only after the admin ships the kind, which is the last cross-repo step.
 - [The contract file drifts across three repos] → Byte-for-byte copies with a header naming the source commit, the shared known-answer test, and a wire-shape test with a `multiselect` field in each repo.
 - [Two saves race past the cross-section check] → One advisory lock serializes all content saves (Decision 5). There's one owner, so contention is effectively nil.
-- [Mis-tagged lines leave a combination with no steps] → The fixture test covers every combination; for the owner's own content, the admin's "View site" and the toggles show it immediately. A save-time warning would need a warnings channel the contract doesn't have.
-- [A shared link shows the default version for a moment before switching] → The query is applied on hydration, before any interaction. The alternative, server `searchParams`, would make every recipe page dynamic.
+- [Mis-tagged lines leave a combination with no steps] → The fixture test covers every combination; for the owner's own content, the admin's "View site" and the title's level words show it immediately. A save-time warning would need a warnings channel the contract doesn't have.
+- [A shared link shows the default version for a moment before switching] → The query is applied on hydration, before any interaction. The alternative, server `searchParams`, would make every dish page dynamic.
 - [An empty store breaks the build] → The reserved `_` param (Decision 7), and production switches to `db` only after the seed.
 - [Uncategorized recipes are public by URL] → Intended (they're reachable from meals and search later). Work in progress should be written outside the site until a draft flag exists (Open Questions).
+- [A recipe can't be published before it's photographed] → Intended: the owner asked for a real photo with every dish. Fixtures carry stand-ins, and the owner can save a phone shot and replace it later.
+- [Phone photos crop badly in cards and the bar] → The focal point keeps the food in view; without one the crop is centred. Ten real photos should be checked on cards before launch (Open Questions).
+- [The title sentence gets long] → Only level words and servings join the name for a recipe, so it's one or two lines. `add-meals` names only changed dishes (its Decision 5), which kept round 3's worst case at three lines on desktop.
+- [Two copies of the controls on screen while the bar shows] → Same `titleParts` and the same menus, so they can't disagree; the bar is `inert` while hidden.
 - [Scaled amounts read oddly, like "2 cup"] → Units are printed as written; the owner writes units that read either way ("tbsp", "g", "cups"). No pluralization logic.
 
 ## Migration Plan
@@ -193,6 +233,8 @@ This is a new site, so there is no data to migrate. Order of rollout:
 
 ## Open Questions
 
+Still open:
+
 - **Production domain.** Assumed `recipes.sherrao.tech`; only `apiBase`, metadata and the README depend on it.
 - **A draft flag for unfinished recipes.** Not in this change; uncategorized recipes are already off the browse pages, so a `draft` checkbox that also 404s the page can be added later without reshaping anything.
 - **Ingredient sub-headings** ("for the sauce") for recipes like mapo tofu. An optional `heading` on ingredient lines would be additive.
@@ -201,4 +243,13 @@ This is a new site, so there is no data to migrate. Order of rollout:
 - **Visual grouping of level options** in the admin (an optional `group` on `multiselect` options) if the "Scale: Level" labels get noisy with more scales.
 - **Override precedence.** Later scale wins per field. If the owner wants a different rule (for example, the higher cost wins), only `resolveDetails` and its tests change.
 - **Story formatting.** Plain paragraphs now; links or light markdown can come later.
-- **What a card shows.** Name, photo, main category, time and cost tier (what every home prototype shows, and what `add-prompt-search` marks as estimates). The home prototypes also show a scale hint ("Richness · Heat"); whether cards carry it, and which home direction ships (the prototype recommends Index), is the owner's call.
+- **Focal point editing.** Two bare numbers per photo, since contract v1 has no point picker. If they're tedious, a contract addition for clicking the point on the uploaded photo is the fix (Decision 11).
+- **Real photos on cards.** The stand-ins are inconsistent in light and angle. Check ten of the owner's own shots in the card and bar crops before launch; a consistent way of shooting (close, from above, food filling the frame) matters more than any field.
+- **"normal" in the title.** At default levels the title reads "Steak night, normal, for 2." Round 3 left default levels named so they can be tapped; hiding them is calmer but a weaker control surface. Easy to flip in `titleParts`.
+
+Resolved in the prototype rounds:
+
+- **Home direction:** the Gallery look (round 1), with search as the hero above it (round 2's Answer, built by `add-prompt-search`). Category chips filter the grid; here they're links to the category pages (Decision 12).
+- **What a card shows:** photo, name, main category, time and cost tier. No scale hint ("Richness · Heat") on cards.
+- **The recipe page:** one dish page for recipes and meals, with the sentence title as its controls and the condensed bar (Decision 10). Separate toggle groups and a stepper were the earlier design and are gone.
+- **Drawn plate art:** dropped. Every recipe has a real photo (Decision 11).

@@ -145,7 +145,7 @@ After a save or restore through the API succeeds, the next request for any publi
 #### Scenario: Level renamed through the API
 
 - **WHEN** a signed save renames the Richness level "Fat-ass" and succeeds
-- **THEN** the next load of every recipe page that uses Richness shows the new name
+- **THEN** the next load of every dish page that uses Richness shows the new name
 
 ### Requirement: Revisions are listed and restored through the API
 

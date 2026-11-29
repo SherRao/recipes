@@ -2,27 +2,41 @@
 
 ## Purpose
 
-Lets readers ask for food in their own words, like "bougie recipes that i can make in 30 mins", and get the owner's recipes and meals that fit, with the request shown as filters they can adjust, share and trust, at a cost the owner controls.
+Lets readers ask for food in their own words, like "bougie recipes that i can make in 30 mins", from a search box that is the home page's hero above the Gallery, and get an answer the way the owner would text back: one line in the owner's voice, the top pick, and the gallery narrowed to what else fits, with the request shown as filters they can adjust, share and trust, at a cost the owner controls.
 
 ## ADDED Requirements
 
-### Requirement: One search box takes requests in plain words
+### Requirement: The home page's search box takes requests in plain words
 
-Every page SHALL have a labelled search box that accepts a request of up to 200 characters in plain words and opens the search page with the results. The search page SHALL show the request in the box.
+The home page SHALL have a labelled search box as its hero, above the Gallery, that accepts a request of up to 200 characters in plain words. Every other page SHALL offer a way to search that opens the home page with the request and its answer. The home page SHALL show the request in the box while its answer is shown.
 
-#### Scenario: Searching from a recipe page
+#### Scenario: Searching from a dish page
 
-- **WHEN** a reader on `/recipes/mapo-tofu` types "bougie recipes that i can make in 30 mins" into the search box and submits
-- **THEN** the search page opens with that request in the box and the matching results below it
+- **WHEN** a reader on `/recipes/mapo-tofu` searches "bougie recipes that i can make in 30 mins"
+- **THEN** the home page opens with that request in the box and its answer below it
 
 #### Scenario: Request that is too long
 
 - **WHEN** a reader submits a request longer than 200 characters
 - **THEN** only the first 200 characters are used
 
+### Requirement: Asking folds the headline away
+
+After a request, the home page's heading and intro SHALL fold away, staying available to screen readers, and the box SHALL move to the top of the page with the answer under it. Clearing the box SHALL bring back the heading, the intro and the whole gallery, at the address `/`.
+
+#### Scenario: Asking
+
+- **WHEN** a reader on the home page asks for "potluck dish i can make in less than 6 hrs and will last a 2hr drive"
+- **THEN** the big heading is gone, the box sits at the top with the request in it, and the filters, the answer line, the pick and what else fits follow below it
+
+#### Scenario: Starting over
+
+- **WHEN** the reader clears the box
+- **THEN** the heading, intro and full gallery come back and the address is `/`
+
 ### Requirement: Requests are turned into filters
 
-The site SHALL turn a request into filters drawn from a fixed set: kind (recipe or meal), categories, maximum total time, maximum hands-on time, a cost tier range, ingredients to include, ingredients to exclude, serves at least N, travels well for at least N hours, scale levels, and keywords. The AI SHALL only produce filters; it SHALL NOT choose, order or invent results.
+The site SHALL turn a request into filters drawn from a fixed set: kind (recipe or meal), categories, maximum total time, maximum hands-on time, a cost tier range, ingredients to include, ingredients to exclude, serves at least N, travels well for at least N hours, scale levels, and keywords. The AI SHALL only produce filters and the restatement for the answer line; it SHALL NOT choose, order or invent results.
 
 #### Scenario: Bougie in 30 minutes
 
@@ -57,6 +71,67 @@ Categories and scale levels in the filters SHALL be ones that exist in the conte
 
 - **WHEN** the owner saves a new category and a reader then searches using words from its name
 - **THEN** the new category can appear in the filters without any code change
+
+### Requirement: The answer starts with one line in the owner's voice
+
+The answer SHALL start with one line in the owner's casual lowercase voice: a short restatement of what was asked, then the top pick, like "potluck that survives a 2hr drive? go with the baked ziti." The restatement SHALL come from the same AI request as the filters, as plain text of at most 80 characters. The site SHALL add the pick's name itself. When nothing fits, the line SHALL say so instead of naming a pick.
+
+#### Scenario: Line from the AI
+
+- **WHEN** a reader asks "potluck dish i can make in less than 6 hrs and will last a 2hr drive" and baked ziti is the top result
+- **THEN** the line reads like "potluck that survives a 2hr drive? go with the baked ziti.", with the restatement from the AI and "baked ziti" from the results
+
+#### Scenario: Nothing fits
+
+- **WHEN** nothing passes the filters for "super expensive steak dinner quick"
+- **THEN** the line restates the ask and says nothing fits all of that, and names no pick
+
+### Requirement: A template writes the line when the AI can't
+
+When the request was answered without the AI (plain words, keyword fallback), when the reader has edited or removed a chip, or when the AI's restatement is missing, longer than 80 characters, more than one line, or contains a link or an address, the restatement SHALL be built from the filters by a fixed template in the same voice. When the AI was expected but not used, the line SHALL say the results are plain matches.
+
+#### Scenario: Plain word
+
+- **WHEN** a reader searches "mash"
+- **THEN** the line reads like "“mash”? that's the restaurant mash." with no AI request
+
+#### Scenario: Edited chip
+
+- **WHEN** a reader changes the "under 30 min" chip to 45 minutes
+- **THEN** the line's restatement is rebuilt from the filters, like "something bougie, under 45 min? go with the …", with no AI request
+
+#### Scenario: Restatement with a link
+
+- **WHEN** the AI's restatement contains a web address
+- **THEN** it's discarded and the template's restatement is shown
+
+### Requirement: The top pick is one small row
+
+The first result SHALL be shown under the answer line as one row: a small square thumbnail of its photo, its name, and one line of details (time and cost, plus serves or how long it travels when the request filtered on them, and for a meal that it's a meal and how many dishes it has), linking to its dish page at the version that matched.
+
+#### Scenario: Baked ziti as the pick
+
+- **WHEN** baked ziti is the top result for the potluck request
+- **THEN** under the line there's a small photo of baked ziti, its name, and one line with its time, cost and how long it travels, linking to its dish page
+
+#### Scenario: Meal as the pick
+
+- **WHEN** Steak night is the top result
+- **THEN** its details line says it's a meal of 4 dishes
+
+### Requirement: What else fits is the gallery, narrowed
+
+Below the pick, the home page's gallery SHALL show only the other results, in rank order, as the gallery's usual cards. When no other result fits, it SHALL say so briefly and offer the whole gallery.
+
+#### Scenario: Six results
+
+- **WHEN** six entries fit "something for 4"
+- **THEN** the pick is the first, and the other five follow as gallery cards in rank order
+
+#### Scenario: Only the pick fits
+
+- **WHEN** only one entry fits a request
+- **THEN** the gallery says nothing else fits that and offers to show everything
 
 ### Requirement: Results are filtered and ranked by the site's own code
 
@@ -131,28 +206,28 @@ A meal SHALL be matched on its default plate, using the ingredients its dishes s
 
 ### Requirement: Filters are shown as chips
 
-Each filter in use SHALL be shown as a chip with a plain-words label, like "under 30 min", "$ only", "with instant ramen", "Richness: Fat-ass" or "meals only". Each chip SHALL be removable, and time, serves, hours and cost chips SHALL be editable, without asking the AI again.
+Each filter in use SHALL be shown as a light chip under the search box with a plain-words label, like "under 30 min", "$ only", "with instant ramen", "Richness: Fat-ass" or "meals only". Each chip SHALL be removable, and time, serves, hours and cost chips SHALL be editable, without asking the AI again.
 
 #### Scenario: Removing a chip
 
 - **WHEN** a reader removes the "under 30 min" chip
-- **THEN** the results update to the remaining filters with no new AI request
+- **THEN** the pick and what else fits update to the remaining filters with no new AI request
 
 #### Scenario: Editing a time chip
 
 - **WHEN** a reader changes the "under 30 min" chip to 45 minutes
-- **THEN** the chip reads "under 45 min" and the results update with no new AI request
+- **THEN** the chip reads "under 45 min" and the answer updates with no new AI request
 
 ### Requirement: Searches can be shared
 
-The search page's address SHALL hold the request and every filter. Scale levels SHALL be written in the address the same way as on recipe and meal pages, and no other key SHALL reuse a recipe or meal page's address word with a different meaning. Opening an address that holds filters SHALL show the same filters and results without asking the AI. An address with only a request SHALL be interpreted as a new search. Invalid filter values in an address SHALL be ignored.
+The home page's address SHALL hold the request and every filter. Scale levels SHALL be written in the address the same way as on dish pages, and no other key SHALL reuse a dish page's address word with a different meaning. Opening an address that holds filters SHALL show the same filters, pick and results without asking the AI. An address with only a request SHALL be interpreted as a new search. Invalid filter values in an address SHALL be ignored.
 
 #### Scenario: Sharing a search
 
 - **WHEN** a reader shares the address of a search with chips "bougie" and "under 30 min"
-- **THEN** someone opening it sees the same chips and results, and no AI request is made
+- **THEN** someone opening it sees the same chips, pick, results and answer line, and no AI request is made
 
-#### Scenario: Level written like a recipe page
+#### Scenario: Level written like a dish page
 
 - **WHEN** a search has the "Richness: Fat-ass" chip
 - **THEN** its address carries `richness=fat-ass`, the same as the address of steak's Fat-ass version
@@ -162,9 +237,23 @@ The search page's address SHALL hold the request and every filter. Scale levels 
 - **WHEN** someone opens a search address with a cost range of "7"
 - **THEN** that filter is ignored and the rest apply
 
+### Requirement: A shared search keeps its answer line while cached
+
+Opening a search address SHALL show the AI's answer line when the request is still cached with the same filters, and the template's line otherwise. The answer line itself SHALL NOT be carried in the address.
+
+#### Scenario: Reopened within a month
+
+- **WHEN** someone opens a shared search address a week later, with its request still cached and its chips unedited
+- **THEN** they see the same answer line as the person who asked
+
+#### Scenario: Line in a crafted address
+
+- **WHEN** someone adds their own text to a search address in the hope it's shown as the answer
+- **THEN** it isn't shown; the line comes from the cache or the template
+
 ### Requirement: No results suggests dropping one filter
 
-When no entry passes every filter, the page SHALL say so and offer to drop the single filter whose removal brings back the most results, naming it and how many results it brings back. If no single removal helps, the page SHALL suggest a shorter request.
+When no entry passes every filter, the answer SHALL say so and, in place of the pick, offer to drop the single filter whose removal brings back the most results, naming it and how many results it brings back. If no single removal helps, the page SHALL suggest a shorter request.
 
 #### Scenario: Too strict
 
@@ -182,7 +271,7 @@ A request of one or two words that all match a recipe or meal name, a category n
 
 ### Requirement: Keyword search is the fallback
 
-When the AI is turned off, not configured, slower than its time limit, failing, refuses, gives an unusable answer, or is over a limit, the site SHALL answer with keyword search over names, category names and ingredients, recognize level names, category names, cost words and times written as numbers. When the AI was expected but not used, the page SHALL say the results are plain matches.
+When the AI is turned off, not configured, slower than its time limit, failing, refuses, gives an unusable answer, or is over a limit, the site SHALL answer with keyword search over names, category names and ingredients, recognize level names, category names, cost words and times written as numbers. When the AI was expected but not used, the answer SHALL say the results are plain matches.
 
 #### Scenario: AI times out
 
@@ -201,12 +290,12 @@ When the AI is turned off, not configured, slower than its time limit, failing, 
 
 ### Requirement: Identical requests are answered from a cache
 
-Requests SHALL be compared after normalizing case, accents, spacing and trailing punctuation. A request identical to an earlier one, asked against the same categories and scales, SHALL reuse the earlier filters without an AI request and without counting against any limit, for up to 30 days.
+Requests SHALL be compared after normalizing case, accents, spacing and trailing punctuation. A request identical to an earlier one, asked against the same categories and scales, SHALL reuse the earlier filters and answer line without an AI request and without counting against any limit, for up to 30 days.
 
 #### Scenario: Same request with different capitals
 
 - **WHEN** one reader searches "Bougie recipes in 30 mins!" and another later searches "bougie recipes in 30 mins"
-- **THEN** the second search makes no AI request and shows the same filters
+- **THEN** the second search makes no AI request and shows the same filters and answer line
 
 #### Scenario: Categories changed
 
@@ -233,39 +322,44 @@ Search SHALL stop making AI requests for the rest of the day (UTC) once the day'
 
 ### Requirement: Search requests stay private
 
-The site SHALL send only the request text, plus its own categories and scales, to the AI, with no address, cookie or other identifier. The site SHALL NOT store request text; the cache SHALL keep only a one-way fingerprint and the filters, and rate limits only salted hashes of visitors' addresses, kept no longer than two days.
+The site SHALL send only the request text, plus its own categories and scales, to the AI, with no address, cookie or other identifier. The site SHALL NOT store request text; the cache SHALL keep only a one-way fingerprint, the filters and the restatement for the answer line, and rate limits only salted hashes of visitors' addresses, kept no longer than two days.
 
 #### Scenario: What the cache holds
 
 - **WHEN** a request has been cached
-- **THEN** the stored record holds a fingerprint of the request and its filters, and not the request text
+- **THEN** the stored record holds a fingerprint of the request, its filters and its restatement, and not the request text
 
 #### Scenario: What the AI receives
 
 - **WHEN** a search is sent to the AI
 - **THEN** the request carries the search text and the site's categories and scales only
 
-### Requirement: Search pages aren't indexed
+### Requirement: Search addresses aren't indexed
 
-The search page SHALL ask search engines not to index it or follow requests through it, so crawlers don't spend the AI budget.
+A home page address that holds a request or filters SHALL ask search engines not to index it, and the site's robots rules SHALL keep crawlers off home page addresses with a query, so crawlers don't spend the AI budget. The home page without a query SHALL stay indexable.
 
 #### Scenario: Crawler visits a search address
 
-- **WHEN** a crawler reads `/search` or `robots.txt`
-- **THEN** it is told not to index or crawl search addresses
+- **WHEN** a crawler reads `/?q=steak` or `robots.txt`
+- **THEN** it is told not to index or crawl home page addresses with a query
+
+#### Scenario: Plain home page
+
+- **WHEN** a crawler reads `/`
+- **THEN** it may index it
 
 ### Requirement: Search works without JavaScript
 
-Without JavaScript, submitting the search box SHALL show results and chips, and each chip SHALL be a link to the same search without that filter.
+Without JavaScript, submitting the search box SHALL show the answer line, the pick, what else fits and the chips, and each chip SHALL be a link to the same search without that filter.
 
 #### Scenario: Scripts blocked
 
 - **WHEN** a reader with JavaScript off searches "bougie recipes that i can make in 30 mins"
-- **THEN** they see the results and the chips, and following a chip's link removes it
+- **THEN** they see the line, the pick, the other results and the chips, and following a chip's link removes it
 
 ### Requirement: Search is accessible
 
-The search box SHALL be a labelled search landmark usable by keyboard alone. While a request is being interpreted the page SHALL show and announce that it's working. Result counts and changes SHALL be announced. Each chip's remove control SHALL name its filter. The page SHALL have no automatically detectable accessibility violations.
+The search box SHALL be a labelled search landmark usable by keyboard alone. While a request is being interpreted the page SHALL show and announce that it's working. The answer line and result counts and changes SHALL be announced. Each chip's remove control SHALL name its filter. The page SHALL have no automatically detectable accessibility violations.
 
 #### Scenario: Removing a chip by keyboard
 
@@ -274,5 +368,5 @@ The search box SHALL be a labelled search landmark usable by keyboard alone. Whi
 
 #### Scenario: Automated accessibility check
 
-- **WHEN** an automated accessibility checker runs on the search page with results, with no results, and with the fallback note
+- **WHEN** an automated accessibility checker runs on the home page idle, with an answer, with no results, and with the fallback note
 - **THEN** it reports no violations

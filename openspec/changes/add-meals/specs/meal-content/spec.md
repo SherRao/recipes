@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines what a meal is made of: slots of interchangeable recipes with a default each, the adjustments a recipe gets when it's cooked as part of the meal, pairings between dishes, the game plan and the meal's details, and the rules that keep meals consistent with the recipes and categories they point at.
+Defines what a meal is made of: its own photo of the plate, slots of interchangeable recipes with a default each and a spot on that photo, the adjustments a recipe gets when it's cooked as part of the meal, pairings between dishes, the game plan and the meal's details, and the rules that keep meals consistent with the recipes and categories they point at.
 
 ## ADDED Requirements
 
@@ -22,7 +22,7 @@ Meals SHALL be kept in the content store as their own section, validated, versio
 
 ### Requirement: A meal combines recipes without copying them
 
-Each meal SHALL have a name, a unique slug, a story and at least one slot, and MAY have one photo with alt text. A meal SHALL refer to its dishes' recipes rather than holding their ingredients or steps, so a change to a recipe shows in every meal that uses it.
+Each meal SHALL have a name, a unique slug, a story, its own photo and at least one slot. A meal SHALL refer to its dishes' recipes rather than holding their ingredients or steps, so a change to a recipe shows in every meal that uses it.
 
 #### Scenario: Editing a recipe used by a meal
 
@@ -39,10 +39,67 @@ Each meal SHALL have a name, a unique slug, a story and at least one slot, and M
 - **WHEN** the meals section is saved with two meals whose slug is `steak-night`
 - **THEN** the save is rejected and the second slug is flagged
 
+### Requirement: A meal has its own photo of the plate
+
+Each meal SHALL have one photo of the plate as the owner made it, with alt text, and MAY give it a focal point under the same rules as a recipe's photo. The meal's photo SHALL be its own, never put together from its dishes' photos.
+
+#### Scenario: Meal with no photo
+
+- **WHEN** a meal is saved with no photo
+- **THEN** the save is rejected and the photo field is flagged
+
 #### Scenario: Photo without alt text
 
 - **WHEN** a meal is saved with a photo but no alt text
 - **THEN** the save is rejected and the alt text field is flagged
+
+#### Scenario: Focal point out of range
+
+- **WHEN** Steak night's photo is saved with a focal point 101% down
+- **THEN** the save is rejected and that number is flagged
+
+### Requirement: A slot can have a spot on the meal's photo
+
+Each slot MAY have a spot: where its dish sits on the meal's photo, given as two numbers, how far across and how far down the photo, each a percentage from 0 to 100. Both numbers SHALL be set or both left blank. A slot with no spot SHALL have no spot on the photo.
+
+#### Scenario: Steak night's spots
+
+- **WHEN** Steak night's slots are saved with spots main 30% across and 66% down, starch 41% and 18%, veg 73% and 42%, and sauce 20% and 22%
+- **THEN** the save is accepted
+
+#### Scenario: Spot out of range
+
+- **WHEN** a slot is saved with a spot 140% across
+- **THEN** the save is rejected and that number is flagged
+
+#### Scenario: Half a spot
+
+- **WHEN** a slot is saved with a spot across but none down
+- **THEN** the save is rejected and the missing number is flagged
+
+#### Scenario: Slot with no spot
+
+- **WHEN** a meal's sauce slot is saved with no spot
+- **THEN** the save is accepted
+
+### Requirement: Recipes have a short name for sentences
+
+A recipe MAY have a short name of at most 24 characters, like "rice" for plain steamed rice, used wherever a dish is named inside a meal's sentences: its title, its plate line, its nudges, its menu labels and its spot labels. A recipe with no short name SHALL be named there by its name in lowercase.
+
+#### Scenario: Rice in a sentence
+
+- **WHEN** plain steamed rice has the short name "rice" and is picked in Steak night
+- **THEN** the title reads "Steak night with rice, normal, for 2."
+
+#### Scenario: No short name
+
+- **WHEN** seared mixed veg has no short name
+- **THEN** meal sentences call it "seared mixed veg"
+
+#### Scenario: Short name too long
+
+- **WHEN** a recipe is saved with a short name of 30 characters
+- **THEN** the save is rejected and the short name is flagged
 
 ### Requirement: A meal has a main category, extra categories, or none
 
@@ -107,7 +164,7 @@ Each option MAY have a short note about cooking its recipe as part of this meal,
 
 #### Scenario: Recipe opened on its own
 
-- **WHEN** a reader opens the seared mixed veg recipe page
+- **WHEN** a reader opens seared mixed veg's own dish page
 - **THEN** the Steak night note isn't shown there
 
 ### Requirement: An option can skip ingredients of its recipe

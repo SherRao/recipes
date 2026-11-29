@@ -86,9 +86,9 @@ Where a meal's detail is worked out from its dishes and a dish's detail is blank
 
 ### Requirement: Estimates are always marked as estimates
 
-Wherever a detail is shown (recipe and meal pages, recipe and meal cards, and search results), an estimated value SHALL be marked visibly, like "~45 min" or "~$$", and for screen readers as estimated, and the page SHALL explain the mark. An estimate SHALL never be shown as the owner's value.
+Wherever a detail is shown (dish pages, recipe and meal cards, and the answer's pick and results), an estimated value SHALL be marked visibly, like "~45 min" or "~$$", and for screen readers as estimated, and the page SHALL explain the mark. An estimate SHALL never be shown as the owner's value.
 
-#### Scenario: Estimated time on a recipe page
+#### Scenario: Estimated time on a dish page
 
 - **WHEN** a reader opens plain steamed rice and its total time is an estimate of 25 minutes
 - **THEN** the page shows "~25 min", a screen reader hears "about 25 minutes, estimated", and the page explains what "~" means
