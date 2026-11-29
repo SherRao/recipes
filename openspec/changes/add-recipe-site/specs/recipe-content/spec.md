@@ -59,22 +59,22 @@ Each recipe SHALL have a name, a slug, its story, one photo, ingredient lines, s
 
 ### Requirement: A photo can have a focal point
 
-A recipe's photo MAY have a focal point, the spot that should stay in view whenever the photo is cropped, given as two numbers: how far across and how far down the photo it is, each a percentage from 0 to 100. Both numbers SHALL be set or both left blank. A photo with no focal point SHALL be treated as having it at the centre.
+A recipe's photo MAY have a focal point, the spot that should stay in view whenever the photo is cropped, set by clicking the photo in the admin and stored as a point: how far across and how far down the photo it is, each a percentage from 0 to 100. A stored point SHALL have both values. A photo with no focal point SHALL be treated as having it at the centre.
 
 #### Scenario: Focal point for mapo tofu
 
-- **WHEN** mapo tofu's photo is saved with a focal point 42% across and 46% down
-- **THEN** the save is accepted
+- **WHEN** the owner clicks mapo tofu's photo 42% across and 46% down in the admin and saves
+- **THEN** the save is accepted and the focal point is stored as 42 across and 46 down
 
 #### Scenario: Focal point out of range
 
 - **WHEN** a photo is saved with a focal point 120% across
-- **THEN** the save is rejected and that number is flagged
+- **THEN** the save is rejected and the across value is flagged
 
-#### Scenario: Half a focal point
+#### Scenario: Focal point missing a coordinate
 
-- **WHEN** a photo is saved with a focal point across but none down
-- **THEN** the save is rejected and the missing number is flagged
+- **WHEN** a signed save sends a photo whose focal point has an across value but no down value
+- **THEN** the save is rejected and the missing down value is flagged
 
 #### Scenario: No focal point
 

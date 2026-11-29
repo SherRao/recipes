@@ -69,7 +69,7 @@ The reader SHALL be able to change the pick of any slot that has alternatives, i
 
 ### Requirement: Slot menus put paired options first
 
-A slot's menu SHALL list the options that pair with a pick in another slot first, each labelled with the pick it goes with, then the rest in the owner's order. An option that clashes with a current pick SHALL be labelled softly as not really working with it. Every option SHALL stay pickable. Pairings and clashes SHALL work in both directions.
+A slot's menu SHALL list the options that pair with a pick in another slot first, each labelled with the pick it goes with, then the rest in the owner's order. An option that clashes with a current pick SHALL be labelled softly as not really working with it. Every option SHALL stay pickable. Pairings and clashes SHALL work in both directions, whichever option they're written on, so the pick in any slot re-orders and labels the menus of every other slot, earlier or later.
 
 #### Scenario: Sauces for rice
 
@@ -81,14 +81,24 @@ A slot's menu SHALL list the options that pair with a pick in another slot first
 - **WHEN** the sauce is gochujang glaze and the reader opens the starch menu
 - **THEN** steamed rice is listed first and labelled as going with gochujang glaze, and restaurant mash is labelled "doesn't really work with gochujang glaze"
 
+#### Scenario: Clash seen from the other side
+
+- **WHEN** the clash between restaurant mash and gochujang glaze is written on the mash, the starch is restaurant mash, and the reader opens the sauce menu
+- **THEN** gochujang glaze is labelled "doesn't really work with mash" and can still be picked
+
 ### Requirement: The nudge is one quiet sentence
 
-When a slot's current pick doesn't pair with a pick in another slot that has pairings into this slot, the page SHALL show one sentence of plain text naming that pick and the options that go with it, each option a one-tap pick, such as "Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead." The nudge SHALL NOT be boxed and SHALL NOT change any pick by itself.
+When another slot's pick has pairings into a slot and that slot's pick isn't one of them, the page SHALL show one plain sentence naming the other pick and the options it pairs with there, each a one-tap pick, such as "Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead." It SHALL show at most one, for the first such slot in slot order, and SHALL NOT be boxed or change any pick by itself.
 
 #### Scenario: Rice with the dijon sauce
 
 - **WHEN** the starch is steamed rice and the sauce is still dijon-worcestershire pan sauce
 - **THEN** the page says "Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead.", and the dijon sauce stays picked until the reader taps one of them or changes it
+
+#### Scenario: Gochujang glaze with the mash
+
+- **WHEN** the sauce is gochujang glaze, which pairs with steamed rice, and the starch is still restaurant mash
+- **THEN** the page says "Going with gochujang glaze? Try rice for the starch instead.", and the mash stays picked
 
 ### Requirement: Clashing picks get a soft line
 
@@ -155,6 +165,34 @@ When a slot's pick differs from its default, its spot SHALL show the picked reci
 - **WHEN** the reader sets Richness to Fat-ass
 - **THEN** the photo and any insets stay as they were
 
+### Requirement: Insets never cover each other
+
+When two insets on the photo would overlap, the page SHALL move the later slot's inset aside to the nearest place where it overlaps no other inset and stays inside the photo, with a thin line back to its spot, which stays marked. A moved inset SHALL open its slot's menu like its spot. With reduced motion, insets SHALL appear in place without moving.
+
+#### Scenario: Rice and gochujang glaze
+
+- **WHEN** a reader swaps Steak night's starch to steamed rice and its sauce to gochujang glaze, whose spots are close together
+- **THEN** the rice inset sits on the starch spot, the glaze inset sits beside it without overlapping, with a thin line back to the sauce spot
+
+#### Scenario: Reduced motion
+
+- **WHEN** a reader who prefers reduced motion swaps the sauce to gochujang glaze while rice is on the plate
+- **THEN** the glaze inset appears beside the rice inset with its line, without gliding there
+
+### Requirement: Inset placement is the same everywhere
+
+Where insets sit SHALL depend only on which dishes are swapped, their spots and the photo's proportions, so the same plate looks the same however it was reached and, relative to the photo, at every screen width.
+
+#### Scenario: Same picture in either order
+
+- **WHEN** one reader swaps the sauce and then the starch, and another opens the address of the same plate
+- **THEN** both see the insets in the same places
+
+#### Scenario: On a phone
+
+- **WHEN** a reader on a 390-pixel-wide screen swaps to steamed rice and gochujang glaze
+- **THEN** the insets don't overlap, sit in the same places relative to the photo as on a wide screen, and tapping the moved glaze inset opens the sauce menu
+
 ### Requirement: Dishes are stacked with their recipes adjusted for the meal
 
 The page SHALL show each dish on the plate in slot order with its slot's name, its recipe's name linking to that recipe's dish page at the chosen levels, its ingredient lines and its numbered step lines for the chosen levels, with the meal's adjustments applied. Steps SHALL be shown exactly as in the recipe.
@@ -177,10 +215,10 @@ An ingredient the meal skips SHALL stay in the dish's list, struck through and m
 
 Ingredients the meal adds to a dish SHALL be listed with that dish's ingredients, after its own lines, marked as added for the meal in a way screen readers announce, at every level, and SHALL be included in the shopping list.
 
-#### Scenario: Drippings, dijon and worcestershire added
+#### Scenario: Dijon and worcestershire added
 
 - **WHEN** a reader looks at the veg on Steak night
-- **THEN** "steak drippings, from the pan", "1 tsp dijon" and "1 tsp worcestershire" are listed after the veg's own ingredients, each marked as added for Steak night
+- **THEN** "1 tsp dijon" and "1 tsp worcestershire" are listed after the veg's own ingredients, each marked as added for Steak night and in the shopping list, and the steak drippings are only in the veg's note
 
 ### Requirement: The meal's note is shown with its dish
 
@@ -234,14 +272,19 @@ The page SHALL list what to buy for the whole plate: every ingredient line shown
 - **WHEN** the reader swaps mash for steamed rice
 - **THEN** the shopping list drops the potatoes and adds the rice
 
-### Requirement: The game plan is shown as written
+### Requirement: The game plan follows the plate
 
-When the meal has a game plan, the page SHALL show its steps numbered, in the owner's order, whatever is picked. A meal without one SHALL show no game plan section.
+When the meal has a game plan, the page SHALL show, as written and in the owner's order, its untagged steps and the tagged steps whose options are on the current plate, numbered in the order shown. The steps SHALL change as picks change. When no step is shown, there SHALL be no game plan section.
 
 #### Scenario: Steak night's game plan
 
 - **WHEN** a reader opens Steak night
-- **THEN** they see its four game plan steps, numbered, in order
+- **THEN** they see four game plan steps numbered 1 to 4, starting with "start the mash", and no rice step
+
+#### Scenario: Swapping to rice
+
+- **WHEN** the reader swaps the starch to steamed rice
+- **THEN** "start the rice, 25 min before the steak" takes the mash step's place as step 1, and the other steps are unchanged
 
 ### Requirement: Details follow the plate
 

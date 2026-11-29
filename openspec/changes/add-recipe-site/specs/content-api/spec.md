@@ -32,7 +32,7 @@ Every content API request SHALL carry a signature over its method, path, query, 
 
 ### Requirement: The site speaks contract version 1
 
-The API SHALL follow contract version 1 as defined by the portfolio's contract module, including the `multiselect` field kind, and SHALL report version 1 in its manifest. The site's copy of the contract module SHALL be identical to the portfolio's and the admin panel's.
+The API SHALL follow contract version 1 as defined by the portfolio's contract module, including the `multiselect` and `point` field kinds and save warnings, and SHALL report version 1 in its manifest. The site's copy of the contract module SHALL be identical to the portfolio's and the admin panel's.
 
 #### Scenario: Panel checks the version
 
@@ -90,6 +90,39 @@ The manifest SHALL describe a field that holds several values from a fixed list 
 
 - **WHEN** a signed save sends a line whose tags repeat a value or name a level that doesn't exist
 - **THEN** the save is rejected with that line's tags flagged
+
+### Requirement: Points on images use the point kind
+
+The manifest SHALL describe a point on an image as a `point` field naming the field that holds the image. Its stored value SHALL be an across and a down percentage, each from 0 to 100, left out when no point is set, and the site SHALL reject any other shape with the field flagged. A photo's focal point SHALL be a `point` on that photo.
+
+#### Scenario: Focal point in the recipes layout
+
+- **WHEN** the admin panel reads the recipes section's layout
+- **THEN** each recipe's photo group has a `point` field for the focal point whose image is that photo
+
+#### Scenario: Clearing a focal point
+
+- **WHEN** the owner clears mapo tofu's focal point in the panel and saves
+- **THEN** the photo is stored with no focal point and its crops are centred
+
+#### Scenario: Malformed point
+
+- **WHEN** a signed save sends a focal point stored as a single number
+- **THEN** the save is rejected with that focal point flagged and the stored content is unchanged
+
+### Requirement: Accepted saves can carry warnings
+
+A save or restore that the site accepts MAY return warnings, each a field path and a message about something the owner should look at. A warning SHALL NOT refuse, delay or change the save, and SHALL NOT be returned for a save that is refused.
+
+#### Scenario: Save with nothing to warn about
+
+- **WHEN** a signed save of steak's story succeeds
+- **THEN** the response has the new version and no warnings
+
+#### Scenario: Warning on an accepted save
+
+- **WHEN** a signed save passes every check and the site has a warning about one of its fields
+- **THEN** the save is accepted and live, and the response lists the warning with that field's path
 
 ### Requirement: Sections are read for editing from the store
 

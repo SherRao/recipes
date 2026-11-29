@@ -74,11 +74,11 @@ Categories and scale levels in the filters SHALL be ones that exist in the conte
 
 ### Requirement: The answer starts with one line in the owner's voice
 
-The answer SHALL start with one line in the owner's casual lowercase voice: a short restatement of what was asked, then the top pick, like "potluck that survives a 2hr drive? go with the baked ziti." The restatement SHALL come from the same AI request as the filters, as plain text of at most 80 characters. The site SHALL add the pick's name itself. When nothing fits, the line SHALL say so instead of naming a pick.
+The answer SHALL start with one line in the owner's casual lowercase voice: a short restatement of what was asked, then the top pick, like "potluck that survives a 2hr drive? go with the baked ziti." For a request the reader typed that the AI read, the restatement SHALL come from the same AI request as the filters, as plain text of at most 80 characters. The site SHALL add the pick's name itself. When nothing fits, the line SHALL say so instead of naming a pick.
 
 #### Scenario: Line from the AI
 
-- **WHEN** a reader asks "potluck dish i can make in less than 6 hrs and will last a 2hr drive" and baked ziti is the top result
+- **WHEN** a reader types "potluck dish i can make in less than 6 hrs and will last a 2hr drive" in the search box, the AI reads it, and baked ziti is the top result
 - **THEN** the line reads like "potluck that survives a 2hr drive? go with the baked ziti.", with the restatement from the AI and "baked ziti" from the results
 
 #### Scenario: Nothing fits
@@ -88,7 +88,7 @@ The answer SHALL start with one line in the owner's casual lowercase voice: a sh
 
 ### Requirement: A template writes the line when the AI can't
 
-When the request was answered without the AI (plain words, keyword fallback), when the reader has edited or removed a chip, or when the AI's restatement is missing, longer than 80 characters, more than one line, or contains a link or an address, the restatement SHALL be built from the filters by a fixed template in the same voice. When the AI was expected but not used, the line SHALL say the results are plain matches.
+When the request was answered without a new AI request (plain words, keyword fallback, the cache) or wasn't typed by the reader, when the reader has edited or removed a chip, or when the AI's restatement is missing, longer than 80 characters, more than one line, or contains a link or an address, the restatement SHALL be built from the filters by a fixed template in the same voice. When the AI was expected but not used, the line SHALL say the results are plain matches.
 
 #### Scenario: Plain word
 
@@ -225,7 +225,7 @@ The home page's address SHALL hold the request and every filter. Scale levels SH
 #### Scenario: Sharing a search
 
 - **WHEN** a reader shares the address of a search with chips "bougie" and "under 30 min"
-- **THEN** someone opening it sees the same chips, pick, results and answer line, and no AI request is made
+- **THEN** someone opening it sees the same chips, pick and results with the template's answer line, and no AI request is made
 
 #### Scenario: Level written like a dish page
 
@@ -237,19 +237,29 @@ The home page's address SHALL hold the request and every filter. Scale levels SH
 - **WHEN** someone opens a search address with a cost range of "7"
 - **THEN** that filter is ignored and the rest apply
 
-### Requirement: A shared search keeps its answer line while cached
+### Requirement: Only the person who typed a request sees the AI's line
 
-Opening a search address SHALL show the AI's answer line when the request is still cached with the same filters, and the template's line otherwise. The answer line itself SHALL NOT be carried in the address.
+The AI's restatement SHALL be shown only in the answer to a request the reader typed into the site's own search box, and only when that answer came from a new AI request. A search opened from an address, shared, pasted, followed from elsewhere or reloaded, and any answer from the cache, SHALL show the template's line. The restatement SHALL NOT be stored or carried in the address.
 
-#### Scenario: Reopened within a month
+#### Scenario: Sending an answer to a friend
 
-- **WHEN** someone opens a shared search address a week later, with its request still cached and its chips unedited
-- **THEN** they see the same answer line as the person who asked
+- **WHEN** a reader gets "potluck that survives a 2hr drive? go with the baked ziti." and sends the page's address to a friend
+- **THEN** the friend sees the same chips, pick and results, and a line whose restatement comes from the template, like "travels 2 hr, under 6 hr? go with the baked ziti."
+
+#### Scenario: Request link opened from elsewhere
+
+- **WHEN** someone follows a link to `/?q=` with a request from a chat app
+- **THEN** the request is interpreted, and the line's restatement comes from the template
+
+#### Scenario: Same request typed again
+
+- **WHEN** a reader types a request that is already in the cache
+- **THEN** the cached filters are used with no AI request, and the line's restatement comes from the template
 
 #### Scenario: Line in a crafted address
 
 - **WHEN** someone adds their own text to a search address in the hope it's shown as the answer
-- **THEN** it isn't shown; the line comes from the cache or the template
+- **THEN** it isn't shown; the line comes from the template
 
 ### Requirement: No results suggests dropping one filter
 
@@ -290,12 +300,12 @@ When the AI is turned off, not configured, slower than its time limit, failing, 
 
 ### Requirement: Identical requests are answered from a cache
 
-Requests SHALL be compared after normalizing case, accents, spacing and trailing punctuation. A request identical to an earlier one, asked against the same categories and scales, SHALL reuse the earlier filters and answer line without an AI request and without counting against any limit, for up to 30 days.
+Requests SHALL be compared after normalizing case, accents, spacing and trailing punctuation. A request identical to an earlier one, asked against the same categories and scales, SHALL reuse the earlier filters without an AI request and without counting against any limit, for up to 30 days, with the template's answer line.
 
 #### Scenario: Same request with different capitals
 
 - **WHEN** one reader searches "Bougie recipes in 30 mins!" and another later searches "bougie recipes in 30 mins"
-- **THEN** the second search makes no AI request and shows the same filters and answer line
+- **THEN** the second search makes no AI request and shows the same filters, with the template's answer line
 
 #### Scenario: Categories changed
 
@@ -322,12 +332,12 @@ Search SHALL stop making AI requests for the rest of the day (UTC) once the day'
 
 ### Requirement: Search requests stay private
 
-The site SHALL send only the request text, plus its own categories and scales, to the AI, with no address, cookie or other identifier. The site SHALL NOT store request text; the cache SHALL keep only a one-way fingerprint, the filters and the restatement for the answer line, and rate limits only salted hashes of visitors' addresses, kept no longer than two days.
+The site SHALL send only the request text, plus its own categories and scales, to the AI, with no address, cookie or other identifier. The site SHALL NOT store request text or the AI's restatements; the cache SHALL keep only a one-way fingerprint and the filters, and rate limits only salted hashes of visitors' addresses, kept no longer than two days.
 
 #### Scenario: What the cache holds
 
 - **WHEN** a request has been cached
-- **THEN** the stored record holds a fingerprint of the request, its filters and its restatement, and not the request text
+- **THEN** the stored record holds a fingerprint of the request and its filters, and neither the request text nor the AI's restatement
 
 #### Scenario: What the AI receives
 

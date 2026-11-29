@@ -6,7 +6,7 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 
 - **The repo is a scaffold.** `src/app/` has a placeholder `layout.tsx`, `page.tsx` and `globals.css`; `tests/e2e/smoke.spec.ts` is the only test. `next.config.ts` already has `cacheComponents: true` and a CSP whose `img-src` is `'self' data:`. There is no content, database or API yet.
 - **The portfolio already solved the content problem.** `SherRao/Website` (`origin/main`) keeps content in Neon as one JSON document per section (`content_sections`, append-only `content_revisions`), validates with zod on save and on read, reads through `'use cache'` getters tagged `content:<key>`, stores uploads in Vercel Blob, and reads `src/content/seed/` when `CONTENT_SOURCE=fixtures`. Its signed content API (`/api/admin/v1/*`, `openspec/changes/extract-content-admin`) is what the owner's admin panel (`SherRao/admin`) talks to.
-- **Contract v1 is section-based.** `src/lib/admin-contract.ts` (portfolio branch `feat/admin-api-5-uploads`, copied byte-for-byte into the admin with a header naming the commit) defines the manifest, the wire types, signing, and the `LayoutField` kinds: `text`, `slug`, `number`, `checkbox`, `select` (one value from static options), `group`, `list`, `strings`, `placeholder`, `upload` and `variant`. There is no field for picking several values.
+- **Contract v1 is section-based.** `src/lib/admin-contract.ts` (portfolio branch `feat/admin-api-5-uploads`, copied byte-for-byte into the admin with a header naming the commit) defines the manifest, the wire types, signing, and the `LayoutField` kinds: `text`, `slug`, `number`, `checkbox`, `select` (one value from static options), `group`, `list`, `strings`, `placeholder`, `upload` and `variant`. There is no field for picking several values or a point on an image, and a successful save returns only `{ ok: true, version }`, so the site has no way to warn about something it accepts.
 - **The site generates its manifest per request**, so `select` options can be computed from current content (like the list of categories).
 - **The admin's editor ignores kinds it doesn't know.** `FieldView` in `SherRao/admin` switches on `field.kind` and renders nothing for an unknown kind; the form state still holds the field's stored value, so a save sends it back unchanged.
 - **The admin registers projects in code.** `src/lib/projects.ts` lists `{ id, name, apiBase, secretEnv }`, and a project whose secret env var isn't set isn't registered.
@@ -17,7 +17,7 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 
 **Goals:**
 
-- Reuse the portfolio's store, API and admin wholesale. The only contract change is one additive field kind.
+- Reuse the portfolio's store, API and admin wholesale. The only contract changes are additive (two field kinds and save warnings) and ship in one rollout across the three repos.
 - Dish pages stay prerendered and cached until a save; the title's menus, the bar and the servings run in the browser.
 - One page type for everything the owner cooks (Decision 10), so `add-meals` adds a plate to the dish page instead of building a second page.
 - The model is ready for the next two changes without reshaping: meals can point at a recipe and at one of its ingredients, and search can filter on structured details.
@@ -43,7 +43,7 @@ See proposal.md for the motivation. These are the facts that shape the approach:
 
 `add-meals` will add a fifth section, `meals`.
 
-- **Why:** it works with today's admin and API as they are, apart from the `multiselect` kind. Cross-section checks (Decision 5) happen in one place, on the site. The admin's list editor already handles add, remove, reorder and summaries, and the owner's catalogue is tens of recipes, not thousands.
+- **Why:** it works with today's admin and API as they are, apart from the contract additions (Decision 6). Cross-section checks (Decision 5) happen in one place, on the site. The admin's list editor already handles add, remove, reorder and summaries, and the owner's catalogue is tens of recipes, not thousands.
 - **Cost:** every recipe edit records a revision of the whole recipes list, and the recipes editor is one long list. At roughly 3–6 KB of JSON per recipe, 100 recipes make a revision of about half a megabyte, which Postgres and the API handle fine. Two tabs editing different recipes conflict, and the existing version check refuses the stale save.
 - **Alternative: one section per recipe (`recipe:<slug>`), listed dynamically in the manifest.** Gives per-recipe history and small documents. Rejected for now: the contract has no way to create or delete a section, so adding a recipe would need new endpoints and admin UI (a contract change bigger than the one this design avoids), and the admin's project page would list every recipe next to the real sections.
 - **Alternative: a contract v2 "collections" concept** (a section that is a set of separately versioned documents with create and delete). The right long-term shape, but it changes three repos and the portfolio gains nothing from it. Revisit when the recipes document passes about 1 MB, the editor gets slow, or meals make the list unwieldy; it would be its own change, with the stored data split per recipe by a migration.
@@ -55,7 +55,7 @@ type Recipe = {
     slug: string; // "pan-seared-steak": the URL, never regenerated from the name
     name: string;
     story: string; // plain text, paragraphs split on blank lines
-    photo: { src: string; alt: string; focusX?: number; focusY?: number }; // required; focus 0–100, both or neither (Decision 11)
+    photo: { src: string; alt: string; focus?: { x: number; y: number } }; // required; focus is a `point`, 0–100 (Decisions 6 and 11)
     category: string; // main category slug, "" for none
     alsoIn: string[]; // extra category slugs (multiselect)
     scales: string[]; // scale ids, in the order the title names them (multiselect)
@@ -115,9 +115,13 @@ type Recipe = {
 - **Reads are lenient.** If stored content is somehow inconsistent, the page treats an unknown category as none and drops unknown tags, rather than failing. The schema (not the cross-section check) is what read failures are about.
 - **Alternative: checks in the admin.** Rejected, as in the portfolio: the site is the only authority on its content.
 
-### 6. The contract addition: a `multiselect` field kind
+### 6. The contract additions: `multiselect`, `point` and save warnings
 
-Added to the `LayoutField` union in the portfolio's `src/lib/admin-contract.ts`, right after `select`:
+Three additive pieces, written once in the portfolio's `src/lib/admin-contract.ts` and shipped in one rollout (Migration Plan): the portfolio's file first, then a byte-for-byte copy into the admin with the admin's editor support, then the same copy here. `add-meals` relies on all three and adds nothing to the contract.
+
+#### 6a. `multiselect`
+
+Added to the `LayoutField` union, right after `select`:
 
 ```ts
     /**
@@ -143,6 +147,41 @@ Added to the `LayoutField` union in the portfolio's `src/lib/admin-contract.ts`,
     - No contract change: a `list` of items each holding a `select` (`levels: [{ level }]`). Works today, but tagging a line becomes add, pick, add, pick inside a list inside a list, and the stored shape gets wrapped objects. Kept as the fallback if the contract change stalls.
     - `strings` (free text). No choices in the editor; typos are found only on save.
     - Option groups (`group?: string` on options) to show levels under their scale. Labels with the scale's name do the job for now; a group can be added later, additively.
+
+#### 6b. `point`
+
+Added to the `LayoutField` union, right after `upload`:
+
+```ts
+    /**
+     * A point on an image, set by clicking the image. Stored as { x, y }: percent across and percent down the image,
+     * each 0–100, rounded to one decimal. Left out when no point is set; a missing value reads as no point.
+     * `image` names the field holding the image's URL, as a dot path: it's looked up in the object holding this
+     * field, then in each enclosing object outward, and the first object that has the path's first key is used.
+     * A stored value that isn't a valid point is kept and saved back unchanged until the point is set or cleared.
+     */
+    | { kind: "point"; key: string; label: string; image: string; hint?: string }
+```
+
+- **Stored value:** `{ x: number, y: number }`, both always present, each 0 to 100. **Empty value:** the key is left out, like a blank `optional` number. A point is always clearable; whether one is required is the site's schema's call.
+- **Referencing the image.** `image: "src"` inside the "Photo" group finds the photo's own `src` next to it. `add-meals` uses `image: "photo.src"` on a slot's spot: the slot has no `photo` key, so the lookup moves out to the meal, whose photo it is. Lists are skipped on the way out; only objects are searched. An `image` that finds nothing, or an empty URL, means there's no image yet.
+- **Admin editor behavior:** the image shown whole at its own aspect ratio (never cropped, so a click maps to the same percentages the site uses), up to the editor's width, with a ring at the current point. A click or tap sets the point at that spot. Under it, two labelled number inputs, "Across (%)" and "Down (%)", show the values and edit them directly, which is the keyboard and screen reader path and the way to fine-tune; a "Clear" button removes the point. With no image yet, the image area says "Add the image first" and the number inputs still work. The label is the fieldset's `legend`; the hint and any field error or warning are described on it.
+- **An admin that predates the kind** renders nothing for it and sends the stored value back unchanged, exactly as with `multiselect`. The rollout makes that window empty.
+- **Validation is the site's.** The site's schema checks the shape (an object with exactly `x` and `y`, both numbers) and the range, and flags `<path>.x` or `<path>.y`; the admin only clamps clicks to the image.
+- **The site uses it for** every photo's focal point (`photo.focus`, Decision 11), and `add-meals` for each meal slot's spot on the meal's photo.
+- **Alternatives:**
+    - Two bare `number` fields per point (what this design had before the owner's call). Works with v1 as it is, but the owner reads positions off the photo by eye, twice per photo and twice per spot, and again whenever a photo is re-shot.
+    - A point option on `upload` itself (`focus?: true`). Covers focal points but not spots, which sit on another object's image.
+
+#### 6c. Save warnings
+
+`SectionSaveResult`'s success case gains an optional list: `{ ok: true; version: string; warnings?: FieldError[] }`, the same `{ path, message }` shape as field errors.
+
+- **Meaning:** the save (or restore) was accepted and is live; each warning points at a field the site thinks the owner should look at. A warning never refuses, delays or changes a save.
+- **Admin editor behavior:** after a save, "Saved, with 1 warning" in place of "Saved", and each warning shown at its field like a field error but styled as a note, until the next edit of that field or the next save. A warning whose path the editor can't find is shown in the summary line.
+- **An admin that predates it** ignores the key, so the owner just doesn't see the note.
+- **The site's save path** returns warnings from one pure function, `warnContent(content)`, run on the content as saved. This change has none to give (it returns `[]`); `add-meals` adds the first, for meal spots that are too close together.
+- **Alternatives:** warnings in the section read's `issues` (those mean "fails the schema", and the editor treats them as errors); or a refusal with an override checkbox (the owner wants a warning, not a gate).
 
 ### 7. Reads, caching and invalidation
 
@@ -184,10 +223,11 @@ Recipes and meals share one page type, the dish page. The UI reference is the ba
 
 ### 11. Photos are required, with an optional focal point
 
-- Every recipe has one real photo, `photo: { src, alt, focusX?, focusY? }`. The owner was explicit ("I 100% want a real picture with each dish"), the Gallery and the dish page both lead with it, and drawn plate art was dropped in round 3 as unsustainable for one person (art per recipe per level).
-- **The focal point** is two optional numbers, 0 to 100, percent across and percent down, both or neither, the centre when blank. Every crop (cards, the bar's thumbnail, the dish page's photo on narrow screens, and `add-meals`' round insets) applies it as `object-position: X% Y%` on a `next/image` with `fill`.
-- **Editing with contract v1 as it is:** a `group` "Photo" holding the `upload` (photo kind), the `alt` text, and two optional `number` fields, "Focus across (%)" and "Focus down (%)", hinted "blank: centre". The zod schema checks the range and both-or-neither on save, flagged at `recipes.<i>.photo.focusX` or `focusY`.
-- **Alternative: a contract addition for a point picker on uploads** (click the photo once). The better editor, but a change in three repos for two numbers. Revisit if the numbers are tedious (Open Questions).
+- Every recipe has one real photo, `photo: { src, alt, focus? }`. The owner was explicit ("I 100% want a real picture with each dish"), the Gallery and the dish page both lead with it, and drawn plate art was dropped in round 3 as unsustainable for one person (art per recipe per level).
+- **The focal point** is an optional point, `{ x, y }`, percent across and percent down, each 0 to 100, the centre when left out. Every crop (cards, the bar's thumbnail, the dish page's photo on narrow screens, and `add-meals`' round insets) applies it as `object-position: X% Y%` on a `next/image` with `fill`.
+- **Editing with a click.** A `group` "Photo" holding the `upload` (photo kind), the `alt` text, and a `point` field `focus` with `image: "src"` (Decision 6b), labelled "Focal point" and hinted "click the part of the photo that has to stay in view; blank: centre". The zod schema checks the shape and range on save, flagged at `recipes.<i>.photo.focus.x` or `.y`.
+- **Why a click and not numbers:** the owner's call. Reading two percentages off a photo by eye is the tedious part of every photo, and `add-meals`' spots need the same thing on the meal's photo, so one field kind serves both, in the same rollout as `multiselect`.
+- **Alternative: two bare `number` fields** ("Focus across (%)", "Focus down (%)"). No contract change for them, but the guesswork above, and a "half a point" state the editor could create.
 - **Alternative: keep photos optional.** Rejected: a photo grid with holes reads as broken, and the owner wants one per dish anyway.
 
 ### 12. Home is the Gallery
@@ -201,21 +241,21 @@ Recipes and meals share one page type, the dish page. The UI reference is the ba
 
 ### 13. Testing
 
-- **Vitest:** schema acceptance and rejection (every rejecting scenario in `recipe-content`); `checkContent` (missing category, unknown token, token for an unused scale, removing a used level, category or scale, renaming a level); `lineShown`, override resolution and notes; `scaleQuantity` and `formatQuantity`; the store against PGlite (save records a revision, restore records a new save, the advisory lock path); signing and every API endpoint against the fixtures store, asserting status codes and the exact `revalidateTag` call; the contract's known-answer vector and wire shapes, including a `multiselect` layout; every fixture section parses and passes `checkContent`; for every fixture recipe, every combination of levels shows at least one ingredient and one step; `titleParts` ("Mapo tofu, fat-ass and unhinged, for 4.", one scale, no scales); photo rules (missing photo, focal point out of range, half a focal point) and the category `short` limit.
+- **Vitest:** schema acceptance and rejection (every rejecting scenario in `recipe-content`); `warnContent` returning `[]`; `checkContent` (missing category, unknown token, token for an unused scale, removing a used level, category or scale, renaming a level); `lineShown`, override resolution and notes; `scaleQuantity` and `formatQuantity`; the store against PGlite (save records a revision, restore records a new save, the advisory lock path); signing and every API endpoint against the fixtures store, asserting status codes and the exact `revalidateTag` call; the contract's known-answer vector and wire shapes, including a `multiselect` and a `point` layout and a save result with warnings; every fixture section parses and passes `checkContent`; for every fixture recipe, every combination of levels shows at least one ingredient and one step; `titleParts` ("Mapo tofu, fat-ass and unhinged, for 4.", one scale, no scales); photo rules (missing photo, focal point out of range, a focal point missing a coordinate) and the category `short` limit.
 - **Playwright + axe:** home lists category tiles in order and hides plain steamed rice; chips go to a category's address and back; a category page; steak's level word (Healthy and Fat-ass lines, note, cost, the title rewritten), mapo tofu's two words, the servings word, the bar at the top on desktop and the bottom at 390 px wide, a shared URL, the no-JavaScript default; keyboard-only menus; not-found pages; axe on home, a category page, and steak at two levels, with a menu open and with the bar showing; a signed save of steak's story through the API shows on the next load.
 
 ## Risks / Trade-offs
 
 - [One recipes document grows large, and every edit revises all of it] → Fine at the expected size (Decision 1). Revisit with a contract v2 "collections" change past about 1 MB or when the editor slows; revisions are never pruned automatically, but Postgres handles megabytes of JSON easily.
-- [An admin without `multiselect` support hides those fields] → It can't corrupt them (stored values round-trip). The project is registered only after the admin ships the kind, which is the last cross-repo step.
-- [The contract file drifts across three repos] → Byte-for-byte copies with a header naming the source commit, the shared known-answer test, and a wire-shape test with a `multiselect` field in each repo.
+- [An admin without the new kinds hides those fields, and one without save warnings hides the notes] → It can't corrupt them (stored values round-trip, and an unknown response key is ignored). The project is registered only after the admin ships all three additions, which is the last cross-repo step.
+- [The contract file drifts across three repos] → Byte-for-byte copies with a header naming the source commit, the shared known-answer test, and wire-shape tests with a `multiselect` field, a `point` field and a save result with warnings in each repo.
 - [Two saves race past the cross-section check] → One advisory lock serializes all content saves (Decision 5). There's one owner, so contention is effectively nil.
-- [Mis-tagged lines leave a combination with no steps] → The fixture test covers every combination; for the owner's own content, the admin's "View site" and the title's level words show it immediately. A save-time warning would need a warnings channel the contract doesn't have.
+- [Mis-tagged lines leave a combination with no steps] → The fixture test covers every combination; for the owner's own content, the admin's "View site" and the title's level words show it immediately. Save warnings (Decision 6c) could flag such a combination later; this change doesn't, since the fixture test and "View site" catch it.
 - [A shared link shows the default version for a moment before switching] → The query is applied on hydration, before any interaction. The alternative, server `searchParams`, would make every dish page dynamic.
 - [An empty store breaks the build] → The reserved `_` param (Decision 7), and production switches to `db` only after the seed.
 - [Uncategorized recipes are public by URL] → Intended (they're reachable from meals and search later). Work in progress should be written outside the site until a draft flag exists (Open Questions).
 - [A recipe can't be published before it's photographed] → Intended: the owner asked for a real photo with every dish. Fixtures carry stand-ins, and the owner can save a phone shot and replace it later.
-- [Phone photos crop badly in cards and the bar] → The focal point keeps the food in view; without one the crop is centred. Ten real photos should be checked on cards before launch (Open Questions).
+- [Phone photos crop badly in cards and the bar] → The focal point, one click in the admin, keeps the food in view; without one the crop is centred. Ten real photos should be checked on cards before launch (Open Questions).
 - [The title sentence gets long] → Only level words and servings join the name for a recipe, so it's one or two lines. `add-meals` names only changed dishes (its Decision 5), which kept round 3's worst case at three lines on desktop.
 - [Two copies of the controls on screen while the bar shows] → Same `titleParts` and the same menus, so they can't disagree; the bar is `inert` while hidden.
 - [Scaled amounts read oddly, like "2 cup"] → Units are printed as written; the owner writes units that read either way ("tbsp", "g", "cups"). No pluralization logic.
@@ -224,12 +264,12 @@ Recipes and meals share one page type, the dish page. The UI reference is the ba
 
 This is a new site, so there is no data to migrate. Order of rollout:
 
-1. **Portfolio:** add `multiselect` to `src/lib/admin-contract.ts` with a wire-shape test, and merge to `main`. Nothing in the portfolio uses it, so it needs no release.
-2. **Admin:** copy the contract byte-for-byte (header names the new portfolio commit), render `multiselect` in the editor, cover it with unit and e2e tests against the fixture project server, and release to `live`.
+1. **Portfolio:** add `multiselect`, `point` and save warnings to `src/lib/admin-contract.ts` in one commit, with wire-shape tests, and merge to `main`. Nothing in the portfolio uses them, so it needs no release.
+2. **Admin:** copy the contract byte-for-byte (header names the new portfolio commit), render `multiselect` and `point` in the editor and show save warnings, cover them with unit and e2e tests against the fixture project server, and release to `live`.
 3. **This site, on fixtures:** ship the store, schemas, API and pages with `CONTENT_SOURCE=fixtures`, with the same contract copy. Production is read-only at this point.
 4. **Provision and seed:** Neon and Blob through the Vercel marketplace (separate Neon branches per environment), run migrations and the seed against production, set `ADMIN_API_SECRETS`, then switch production to `CONTENT_SOURCE=db`.
 5. **Register in the admin:** add `{ id: "recipes", name: "recipes", apiBase: "https://<domain>/api/admin/v1", secretEnv: "PROJECT_RECIPES_SECRET" }` to `src/lib/projects.ts`, set `PROJECT_RECIPES_SECRET` in the admin's Production environment (one of this site's `ADMIN_API_SECRETS`), release, and verify end to end: edit a recipe's story, tag a line, upload a photo, restore a revision.
-6. **Rollback:** set `CONTENT_SOURCE=fixtures` and redeploy; the site serves the seed and refuses writes. Unregistering the project in the admin is a one-line revert. The contract addition needs no rollback, since nothing depends on it except this site.
+6. **Rollback:** set `CONTENT_SOURCE=fixtures` and redeploy; the site serves the seed and refuses writes. Unregistering the project in the admin is a one-line revert. The contract additions need no rollback, since nothing depends on them except this site.
 
 ## Open Questions
 
@@ -243,7 +283,6 @@ Still open:
 - **Visual grouping of level options** in the admin (an optional `group` on `multiselect` options) if the "Scale: Level" labels get noisy with more scales.
 - **Override precedence.** Later scale wins per field. If the owner wants a different rule (for example, the higher cost wins), only `resolveDetails` and its tests change.
 - **Story formatting.** Plain paragraphs now; links or light markdown can come later.
-- **Focal point editing.** Two bare numbers per photo, since contract v1 has no point picker. If they're tedious, a contract addition for clicking the point on the uploaded photo is the fix (Decision 11).
 - **Real photos on cards.** The stand-ins are inconsistent in light and angle. Check ten of the owner's own shots in the card and bar crops before launch; a consistent way of shooting (close, from above, food filling the frame) matters more than any field.
 - **"normal" in the title.** At default levels the title reads "Steak night, normal, for 2." Round 3 left default levels named so they can be tapped; hiding them is calmer but a weaker control surface. Easy to flip in `titleParts`.
 
@@ -253,3 +292,7 @@ Resolved in the prototype rounds:
 - **What a card shows:** photo, name, main category, time and cost tier. No scale hint ("Richness · Heat") on cards.
 - **The recipe page:** one dish page for recipes and meals, with the sentence title as its controls and the condensed bar (Decision 10). Separate toggle groups and a stepper were the earlier design and are gone.
 - **Drawn plate art:** dropped. Every recipe has a real photo (Decision 11).
+
+Resolved by the owner:
+
+- **Focal point editing:** a click on the photo in the admin, through a new `point` field kind shipped with `multiselect` (Decisions 6b and 11), not two numbers. `add-meals` uses the same kind for spots.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines what a meal is made of: its own photo of the plate, slots of interchangeable recipes with a default each and a spot on that photo, the adjustments a recipe gets when it's cooked as part of the meal, pairings between dishes, the game plan and the meal's details, and the rules that keep meals consistent with the recipes and categories they point at.
+Defines what a meal is made of: its own photo of the plate, slots of interchangeable recipes with a default each and a spot on that photo, the adjustments a recipe gets when it's cooked as part of the meal, two-way pairings between dishes, the game plan with steps that follow the picks and the meal's details, and the rules that keep meals consistent with the recipes and categories they point at.
 
 ## ADDED Requirements
 
@@ -60,27 +60,41 @@ Each meal SHALL have one photo of the plate as the owner made it, with alt text,
 
 ### Requirement: A slot can have a spot on the meal's photo
 
-Each slot MAY have a spot: where its dish sits on the meal's photo, given as two numbers, how far across and how far down the photo, each a percentage from 0 to 100. Both numbers SHALL be set or both left blank. A slot with no spot SHALL have no spot on the photo.
+Each slot MAY have a spot: where its dish sits on the meal's photo, set by clicking the meal's photo in the admin and stored as a point, how far across and how far down the photo, each a percentage from 0 to 100. A stored spot SHALL have both values. A slot with no spot SHALL have no spot on the photo.
 
 #### Scenario: Steak night's spots
 
-- **WHEN** Steak night's slots are saved with spots main 30% across and 66% down, starch 41% and 18%, veg 73% and 42%, and sauce 20% and 22%
-- **THEN** the save is accepted
+- **WHEN** the owner clicks Steak night's photo for each slot, at main 30% across and 66% down, starch 41% and 18%, veg 73% and 42%, and sauce 20% and 22%, and saves
+- **THEN** the save is accepted and each slot stores its spot
 
 #### Scenario: Spot out of range
 
 - **WHEN** a slot is saved with a spot 140% across
-- **THEN** the save is rejected and that number is flagged
+- **THEN** the save is rejected and the across value is flagged
 
-#### Scenario: Half a spot
+#### Scenario: Spot missing a coordinate
 
-- **WHEN** a slot is saved with a spot across but none down
-- **THEN** the save is rejected and the missing number is flagged
+- **WHEN** a signed save sends a slot whose spot has an across value but no down value
+- **THEN** the save is rejected and the missing down value is flagged
 
 #### Scenario: Slot with no spot
 
 - **WHEN** a meal's sauce slot is saved with no spot
 - **THEN** the save is accepted
+
+### Requirement: Spots closer than an inset get a warning
+
+When two spots on one meal are closer together on the meal's photo than the width of a swapped dish's inset, so that both insets would overlap if both dishes were swapped, the save SHALL be accepted with a warning at the later slot's spot naming the earlier slot. Distance SHALL be measured on the photo in its own proportions. Spots far enough apart SHALL get no warning.
+
+#### Scenario: Starch and sauce close together
+
+- **WHEN** Steak night is saved with its starch spot at 41% across and 18% down and its sauce spot at 20% and 22%, on its 3:2 photo
+- **THEN** the save is accepted and live, with a warning at the sauce's spot saying it's close to the starch spot
+
+#### Scenario: Spots far apart
+
+- **WHEN** Steak night is saved with its main spot at 30% across and 66% down and its veg spot at 73% and 42%
+- **THEN** there is no warning about those two spots
 
 ### Requirement: Recipes have a short name for sentences
 
@@ -155,7 +169,7 @@ Each option SHALL refer to a recipe that exists, by its slug. A recipe SHALL app
 
 ### Requirement: An option can carry a note for this meal
 
-Each option MAY have a short note about cooking its recipe as part of this meal, such as timing or sharing a pan. The note SHALL be the only way a meal changes how a recipe is cooked: a meal SHALL NOT change, remove, reorder or add a recipe's steps.
+Each option MAY have a short note about cooking its recipe as part of this meal, such as sharing a pan or using what another dish leaves behind. The note SHALL be the only way a meal changes how a recipe is cooked: a meal SHALL NOT change, remove, reorder or add a recipe's steps. Timing that depends on what's picked belongs in the meal's game plan, as a step tagged with the option.
 
 #### Scenario: Veg cooked in the steak pan
 
@@ -193,11 +207,11 @@ Each option MAY list ingredients of its own recipe to leave out in this meal, ea
 
 ### Requirement: An option can add ingredients
 
-Each option MAY add ingredient lines for this meal. An added line SHALL follow the rules for a recipe's ingredient lines (item text, optional quantity, upper quantity, unit and note, positive quantities) and SHALL have an id unique among that option's added lines. Added lines SHALL NOT be tagged with scale levels.
+Each option MAY add ingredient lines for this meal: things bought for it. An added line SHALL follow the rules for a recipe's ingredient lines (item text, optional quantity, upper quantity, unit and note, positive quantities) and SHALL have an id unique among that option's added lines. Added lines SHALL NOT be tagged with scale levels. Something that comes from another dish, like the steak's drippings, is not an added line; it belongs in the option's note.
 
 #### Scenario: Veg adds the pan sauce makings
 
-- **WHEN** the seared mixed veg option adds "steak drippings, from the pan", "1 tsp dijon" and "1 tsp worcestershire"
+- **WHEN** the seared mixed veg option adds "1 tsp dijon" and "1 tsp worcestershire", and its note says to cook the veg in the steak pan with the drippings
 - **THEN** the save is accepted
 
 #### Scenario: Added line with zero quantity
@@ -207,12 +221,12 @@ Each option MAY add ingredient lines for this meal. An added line SHALL follow t
 
 ### Requirement: Options can pair with options in other slots
 
-Each option MAY name recipes it pairs best with. Each SHALL be an option in a different slot of the same meal. A pairing SHALL hold both ways and SHALL only ever be a suggestion.
+Each option MAY name recipes it pairs best with. Each SHALL be an option in a different slot of the same meal. A pairing SHALL be written once, on either option, and SHALL hold both ways, whatever the order of their slots. It SHALL only ever be a suggestion.
 
 #### Scenario: Rice pairs with soy-butter sauce and gochujang glaze
 
 - **WHEN** the steamed rice option pairs with soy-butter pan sauce and gochujang glaze, both options in the sauce slot
-- **THEN** the save is accepted
+- **THEN** the save is accepted, and soy-butter pan sauce and gochujang glaze each pair with steamed rice without listing it themselves
 
 #### Scenario: Pairing within the same slot
 
@@ -226,12 +240,12 @@ Each option MAY name recipes it pairs best with. Each SHALL be an option in a di
 
 ### Requirement: Options can be marked as not really working together
 
-Each option MAY name options in other slots of the same meal that don't really work with it, under the same rules as pairings. An option SHALL NOT both pair and clash with the same option. A clash SHALL only ever be a warning.
+Each option MAY name options in other slots of the same meal that don't really work with it, under the same rules as pairings: written once, on either option, and holding both ways. An option SHALL NOT both pair and clash with the same option, whichever side either is written on. A clash SHALL only ever be a warning.
 
 #### Scenario: Mash with gochujang glaze
 
 - **WHEN** the restaurant mash option is marked as not really working with gochujang glaze
-- **THEN** the save is accepted
+- **THEN** the save is accepted, and gochujang glaze doesn't really work with restaurant mash either
 
 #### Scenario: Pairs and clashes at once
 
@@ -240,12 +254,22 @@ Each option MAY name options in other slots of the same meal that don't really w
 
 ### Requirement: A meal can have a game plan
 
-A meal MAY have a game plan: an ordered list of short steps, in the owner's words, for cooking the dishes together. It SHALL be stored and shown as written, never generated from the dishes' steps.
+A meal MAY have a game plan: an ordered list of short steps, in the owner's words, for cooking the dishes together. Each step MAY be tagged with options of the meal's slots. A step with no tags SHALL always be shown; a tagged step SHALL be shown when, for every slot it's tagged for, that slot's pick is one of its tagged options. Tags SHALL name only options of that meal, each at most once. Steps SHALL be stored and shown as written, never generated from the dishes' steps.
 
 #### Scenario: Steak night's game plan
 
-- **WHEN** Steak night has the game plan "get the potatoes boiling", "sear the steak while they cook", "veg goes in the steak pan while it rests", "sauce last, plate it all"
-- **THEN** the save is accepted and the four steps keep their order
+- **WHEN** Steak night has the game plan "start the mash" tagged with restaurant mash, "start the rice, 25 min before the steak" tagged with plain steamed rice, then "sear the steak", "veg goes in the steak pan while it rests" and "sauce last, plate it all" untagged
+- **THEN** the save is accepted and the five steps keep their order
+
+#### Scenario: Steps for the plate
+
+- **WHEN** Steak night's starch is restaurant mash
+- **THEN** its game plan is "start the mash", "sear the steak", "veg goes in the steak pan while it rests" and "sauce last, plate it all", and the rice step isn't part of it
+
+#### Scenario: Step tagged with a recipe not in the meal
+
+- **WHEN** a Steak night game plan step is tagged with mapo tofu, which isn't an option in Steak night
+- **THEN** the save is rejected and that step's tags are flagged
 
 ### Requirement: Meal time, cost and serves are worked out from its dishes
 
