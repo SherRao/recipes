@@ -20,12 +20,29 @@ Requires Node.js 26 (see `.nvmrc`) and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
-pnpm dev   # http://localhost:3000
+cp .env.example .env.local   # optional: everything works on the fixtures with no variables set
+pnpm dev                     # http://localhost:3000
 ```
 
 ## 📝 Content
 
-Content will be edited from the owner's admin panel ([SherRao/admin](https://github.com/SherRao/admin)) through this site's signed content API at `/api/admin/v1`, the same contract the portfolio uses. The design lives in `openspec/`.
+Everything on the site (the site copy, the categories, the scales and every recipe) lives in a Neon Postgres database, one JSON document per section: `site`, `categories`, `scales` and `recipes`. It's edited from the owner's admin panel ([SherRao/admin](https://github.com/SherRao/admin)) through this site's signed content API, and edits are live on the next page load, with no deploy. The design is in `openspec/changes/add-recipe-site/`.
+
+- **Schema.** `src/content/schema.ts` defines every section with zod. Saves are checked against it, reads are checked against it, and the TypeScript types in `src/content/types.ts` come from it.
+- **Checks across sections.** `src/content/consistency.ts` refuses a save or restore that leaves a recipe pointing at a category, scale or level that doesn't exist, or tagged with a level of a scale it doesn't use. Removing something a recipe still uses is refused with the recipes named. The check and the write run in one transaction behind one advisory lock.
+- **Reads.** `src/content/index.ts` has one getter per section (`getSite()`, `getCategories()`, `getScales()`, `getRecipes()`). Each is cached with `'use cache'` and tagged `content:<section>`, so pages stay prerendered until a save expires the tag. If a read fails, the last good cached content keeps serving.
+- **History.** Every save records the section's previous version in `content_revisions`, and any revision can be restored (as a new save, checked like one).
+- **Files.** Recipe photos uploaded from the admin live in Vercel Blob (`photos/<uuid>.<ext>`).
+- **Fixtures.** `src/content/seed/` holds a full copy of the content, with stand-in photos in `public/fixtures/` (credits in `public/fixtures/CREDITS.md`). With `CONTENT_SOURCE=fixtures` (the default), the site reads it instead of the database, so tests and CI need no database, and switching production back to `fixtures` is the rollback. Running locally on fixtures, saves and uploads are kept in memory until the server restarts.
+
+### Database setup
+
+```bash
+DATABASE_URL=... pnpm db:migrate   # create or update the tables
+DATABASE_URL=... pnpm db:seed      # copy src/content/seed into the database, then check it reads back the same
+```
+
+The seed validates every section and the checks across them first, and writes nothing if one fails. Running it again overwrites the content with the fixtures, recording what it replaced as revisions. After changing `src/db/schema.ts`, run `pnpm db:generate` to write a new migration into `drizzle/`. Without `DATABASE_URL`, both commands stop with an error and change nothing.
 
 ## 🧰 Scripts
 
@@ -38,6 +55,9 @@ Content will be edited from the owner's admin panel ([SherRao/admin](https://git
 | `pnpm format:check` | Check formatting with Oxfmt (`pnpm format` fixes) |
 | `pnpm test`         | Run unit tests (Vitest)                           |
 | `pnpm test:e2e`     | Run end-to-end tests against the production build |
+| `pnpm db:generate`  | Write a migration from `src/db/schema.ts`         |
+| `pnpm db:migrate`   | Apply the migrations to `DATABASE_URL`            |
+| `pnpm db:seed`      | Copy the fixtures into `DATABASE_URL`             |
 
 Run `pnpm build` before `pnpm test:e2e`, and `pnpm exec playwright install chromium` once.
 

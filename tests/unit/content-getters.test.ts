@@ -1,0 +1,102 @@
+import { cacheLife, cacheTag } from "next/cache";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getCategories, getRecipes, getScales, getSite, getSiteName, loadSectionForEditing } from "@/content";
+import { createFixturesRepository, setRepository, type ContentRepository } from "@/content/repository";
+import { fixtures } from "@/content/seed";
+import { gallery, mainCategory, recipesIn } from "@/content/select";
+
+const empty: ContentRepository = {
+    get: async () => null,
+    getVersioned: async () => null,
+    save: async () => "1",
+    listRevisions: async () => [],
+    getRevision: async () => null,
+};
+
+describe("content getters", () => {
+    afterEach(() => {
+        setRepository(undefined);
+        vi.restoreAllMocks();
+    });
+
+    it("return each section from the store, tagged per section and cached until expired", async () => {
+        setRepository(createFixturesRepository());
+        expect(await getSite()).toEqual(fixtures.site);
+        expect(await getCategories()).toEqual(fixtures.categories.categories);
+        expect(await getScales()).toEqual(fixtures.scales.scales);
+        expect(await getRecipes()).toEqual(fixtures.recipes.recipes);
+        for (const key of ["site", "categories", "scales", "recipes"]) {
+            expect(cacheTag).toHaveBeenCalledWith(`content:${key}`);
+        }
+        expect(cacheLife).toHaveBeenCalledWith("max");
+    });
+
+    it("throw on a schema-invalid row instead of returning partial data", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const repo = createFixturesRepository();
+        const broken = structuredClone(fixtures.recipes) as { recipes: Record<string, unknown>[] };
+        delete broken.recipes[0].photo;
+        await repo.save("recipes", broken);
+        setRepository(repo);
+        await expect(getRecipes()).rejects.toThrow(/failed its schema/);
+        // A valid section in the same store still reads.
+        expect(await getSite()).toEqual(fixtures.site);
+    });
+
+    it("throw when the store can't be reached, so the last good cache entry keeps serving", async () => {
+        const down = new Error("connect ECONNREFUSED");
+        setRepository({ ...empty, getVersioned: async () => Promise.reject(down) });
+        await expect(getRecipes()).rejects.toBe(down);
+        // Pages that have to open anyway fall back to a name.
+        expect(await getSiteName()).toBe("recipes");
+    });
+
+    it("throw when a section was never saved", async () => {
+        setRepository(empty);
+        await expect(getCategories()).rejects.toThrow(/not been saved/);
+    });
+
+    it("loading for the editor keeps an invalid section, with its problems, so it can be fixed", async () => {
+        const repo = createFixturesRepository();
+        const broken = structuredClone(fixtures.categories);
+        broken.categories[0].short = "";
+        await repo.save("categories", broken);
+        setRepository(repo);
+        const { data, issues } = await loadSectionForEditing("categories");
+        expect(data).toEqual(broken);
+        expect(issues.map((i) => i.path)).toEqual(["categories.0.short"]);
+        expect(await loadSectionForEditing("site")).toEqual({
+            data: fixtures.site,
+            issues: [],
+            missing: false,
+            version: "0",
+        });
+    });
+});
+
+describe("lenient selection for pages", () => {
+    const { categories } = fixtures.categories;
+    const { recipes } = fixtures.recipes;
+
+    it("reads an unknown category as none, and lists the recipe nowhere", () => {
+        const stray = { ...recipes[0], slug: "stray", category: "gone", alsoIn: ["crowd"] };
+        expect(mainCategory(stray, categories)).toBeUndefined();
+        expect(recipesIn("crowd", [...recipes, stray], categories).map((r) => r.slug)).not.toContain("stray");
+    });
+
+    it("lists a category's main and extra recipes once each, in the recipes section's order", () => {
+        expect(recipesIn("crowd", recipes, categories).map((r) => r.slug)).toEqual([
+            "pan-seared-steak",
+            "mapo-tofu",
+            "crispy-smashed-potatoes",
+            "chimichurri",
+        ]);
+    });
+
+    it("leaves out uncategorized recipes and categories with nothing in them", () => {
+        const withEmpty = [...categories, { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." }];
+        const groups = gallery(withEmpty, recipes);
+        expect(groups.map((g) => g.category.slug)).toEqual(["bougie", "instant", "no-cook", "mid", "crowd"]);
+        expect(groups.flatMap((g) => g.recipes.map((r) => r.slug))).not.toContain("plain-steamed-rice");
+    });
+});

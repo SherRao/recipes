@@ -7,10 +7,13 @@
         "build": "next build",
         "start": "next start",
         "lint": "oxlint --deny-warnings",
-        "format": "oxfmt src tests \"*.{ts,mts,mjs}\"",
-        "format:check": "oxfmt --check src tests \"*.{ts,mts,mjs}\"",
+        "format": "oxfmt src tests scripts \"*.{ts,mts,mjs}\"",
+        "format:check": "oxfmt --check src tests scripts \"*.{ts,mts,mjs}\"",
         "test": "vitest run",
         "test:e2e": "playwright test",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "tsx scripts/migrate.mts",
+        "db:seed": "tsx scripts/seed-content.mts",
         "prepare": "husky"
     },
     "lint-staged": {
