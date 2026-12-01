@@ -88,9 +88,12 @@ The UI reference is the base page of `prototypes/dish-plate/` with its single-re
 
 ## 10. Integration check
 
-- [ ] 10.1 Run the whole suite on a clean checkout with no database: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass and the build output shows `/`, the category pages and the recipes' dish pages as prerendered.
+- [x] 10.1 Run the whole suite on a clean checkout with no database: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass and the build output shows `/`, the category pages and the recipes' dish pages as prerendered.
+    - Run on a fresh clone of `feat/add-recipe-site` with `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `CONTENT_SOURCE` and `ADMIN_API_SECRETS` unset and `CI=1`: lint, format, 290 unit tests, the build and 78 e2e tests pass. The build lists `/` as static and the category and dish pages as prerendered (an e2e test also reads `.next/prerender-manifest.json`).
 
 ## 11. Production and admin registration (after 1.6)
+
+> **Not started.** Needs the owner: Neon and Blob on the Vercel project, production secrets, and group 1 shipped in the portfolio and the admin first.
 
 - [ ] 11.1 Provision Neon Postgres and Vercel Blob through the Vercel marketplace on this site's project, with separate Neon branches per environment. Verify that `vercel env ls` shows `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` for production, preview and development.
 - [ ] 11.2 Set `ADMIN_API_SECRETS` in the site's Production environment, run `pnpm db:migrate` and `pnpm db:seed` against production, then set `CONTENT_SOURCE=db` and release to `live`. Verify that a signed `GET /api/admin/v1/manifest` against the production domain answers 200 with `saving.enabled: true`, and an unsigned one answers 401.
