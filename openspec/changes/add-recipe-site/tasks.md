@@ -6,6 +6,8 @@ Each numbered group is one PR, using the repo's conventions. Group 1 happens in 
 
 All three ship as one rollout: one portfolio commit, one byte-for-byte copy, one admin release.
 
+> **Pending in the other repos.** 1.1–1.6 haven't been done: `SherRao/Website` and `SherRao/admin` have open PRs, so this change didn't touch them. Meanwhile this repo's `src/lib/admin-contract.ts` already carries the three additions (header says it's ahead of the portfolio); when 1.1 lands, replace it with the portfolio's file byte-for-byte (2.2).
+
 - [ ] 1.1 In `SherRao/Website`, add the `multiselect` and `point` kinds to `LayoutField` and the optional `warnings` to `SectionSaveResult`'s success case in `src/lib/admin-contract.ts`, exactly as in design.md Decision 6, in one commit, keeping `CONTRACT_VERSION = 1`. Add wire-shape tests with a `multiselect` field and a `point` field in a layout and a save result with warnings. Verify that `pnpm test` passes and the known-answer signature test is unchanged.
 - [ ] 1.2 In `SherRao/admin`, copy the new `admin-contract.ts` byte-for-byte and update its header to the portfolio commit from 1.1. Verify that `tests/unit/admin-contract.test.ts` passes and `diff` against the portfolio's file shows only the header.
 - [ ] 1.3 In `SherRao/admin`, render `multiselect` in `src/editor/FieldView.tsx`: a fieldset with the label as legend, one checkbox per option, hint and field error described on the fieldset, values kept in option order with no duplicates, a missing value read as `[]`, and stored values that aren't options shown ticked as "(not an option)". Verify with unit tests on the form-state helper (order, toggling, unknown values kept) and the `a11y` e2e spec.
@@ -15,8 +17,9 @@ All three ship as one rollout: one portfolio commit, one byte-for-byte copy, one
 
 ## 2. Dependencies and contract copy
 
-- [ ] 2.1 Add `zod`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `@vercel/blob` and (dev) `@electric-sql/pglite`. Verify that `pnpm install` and `pnpm build` succeed.
-- [ ] 2.2 Copy the portfolio's `admin-contract.ts` from 1.1 into `src/lib/admin-contract.ts` byte-for-byte, with the same header style naming the portfolio commit, and add the known-answer signature and wire-shape tests (including a `multiselect` and a `point` layout and a save result with warnings). Verify that `pnpm test` passes.
+- [x] 2.1 Add `zod`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `@vercel/blob` and (dev) `@electric-sql/pglite`. Verify that `pnpm install` and `pnpm build` succeed.
+- [x] 2.2 Copy the portfolio's `admin-contract.ts` from 1.1 into `src/lib/admin-contract.ts` byte-for-byte, with the same header style naming the portfolio commit, and add the known-answer signature and wire-shape tests (including a `multiselect` and a `point` layout and a save result with warnings). Verify that `pnpm test` passes.
+    - Done ahead of 1.1: copied from the portfolio's `feat/admin-api-5-uploads` (4b655b0) with the three additions written in from design.md Decision 6, and a header saying so. Re-copy byte-for-byte once 1.1 lands. `tsx` was added too (dev), for the `db:*` scripts, as in the portfolio.
 
 ## 3. Content schema and fixtures
 
