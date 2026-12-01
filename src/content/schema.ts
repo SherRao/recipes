@@ -36,6 +36,7 @@ export const isBlobUrl = (v: string) => URL.canParse(v) && isImageHost(new URL(v
 
 /** An image for next/image: a site-relative path or an upload in Blob storage. Any other host would fail to render. */
 const imageSrc = text.refine((v) => {
+    if (!v) return true; // "Required" already says it.
     if (v.startsWith("/")) return isSitePath(v);
     try {
         const url = new URL(v);
