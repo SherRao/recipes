@@ -79,3 +79,37 @@ test("a photo uploaded through the signed content API is served by the site", as
     expect(served.headers()["content-type"]).toBe("image/gif");
     expect(Buffer.from(await served.body())).toEqual(gif);
 });
+
+test("a level renamed through the content API shows on the next load of every dish page using it", async ({
+    page,
+    request,
+    baseURL,
+}) => {
+    const api = (method: "GET" | "PUT", path: string, body?: unknown) =>
+        callApi(request, baseURL!, method, path, { body });
+    type Scales = { scales: { id: string; levels: { id: string; name: string }[] }[] };
+    const { data, version } = (await (await api("GET", "/sections/scales")).json()) as SectionRead & { data: Scales };
+    const renamed = structuredClone(data);
+    renamed.scales[0].levels.find((l) => l.id === "fat-ass")!.name = "Unreasonable";
+    const saved = await api("PUT", "/sections/scales", { data: renamed, version });
+    expect(saved.status()).toBe(200);
+    const { version: next } = (await saved.json()) as { version: string };
+
+    try {
+        for (const [path, sentence] of [
+            ["/recipes/pan-seared-steak?richness=fat-ass", "Pan-seared steak, unreasonable, for 2."],
+            ["/recipes/mapo-tofu?richness=fat-ass", "Mapo tofu, unreasonable and mild, for 2."],
+        ]) {
+            await page.goto(path);
+            await expect(page.getByRole("heading", { level: 1 })).toHaveText(sentence);
+        }
+        await page.getByRole("heading", { level: 1 }).getByRole("button", { name: "unreasonable" }).click();
+        await expect(page.getByRole("menu", { name: "Richness" }).getByRole("menuitemradio")).toContainText([
+            "Healthy",
+            "Normal",
+            "Unreasonable",
+        ]);
+    } finally {
+        expect((await api("PUT", "/sections/scales", { data, version: next })).status()).toBe(200);
+    }
+});

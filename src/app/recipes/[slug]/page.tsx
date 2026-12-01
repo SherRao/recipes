@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipes } from "@/content";
-import { findRecipe, paragraphs } from "@/content/select";
+import { DishView } from "@/components/dish/DishView";
+import { getCategories, getRecipes, getScales } from "@/content";
+import { scalesOf } from "@/content/scales";
+import { excerpt, findRecipe, mainCategory } from "@/content/select";
 
 /**
  * Every recipe's slug, so known dish pages are prerendered. Cache Components fails the build on an empty list, so with
@@ -11,16 +14,42 @@ export const generateStaticParams = async () => {
     return recipes.length ? recipes.map((r) => ({ slug: r.slug })) : [{ slug: "_" }];
 };
 
-const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
+export const generateMetadata = async ({ params }: PageProps<"/recipes/[slug]">): Promise<Metadata> => {
     const { slug } = await params;
     const recipe = findRecipe(slug, await getRecipes());
+    if (!recipe) return {};
+    const description = excerpt(recipe.story);
+    return {
+        title: recipe.name,
+        description,
+        openGraph: {
+            type: "article",
+            title: recipe.name,
+            description,
+            url: `/recipes/${slug}`,
+            images: [{ url: recipe.photo.src, alt: recipe.photo.alt }],
+        },
+        alternates: { canonical: `/recipes/${slug}` },
+    };
+};
+
+/**
+ * A recipe's dish page (design.md Decision 10). The server passes the whole recipe and the scales it uses; the dish
+ * view renders the default version, then the version in the address once its scripts run.
+ */
+const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
+    const { slug } = await params;
+    const [recipes, categories, scales] = await Promise.all([getRecipes(), getCategories(), getScales()]);
+    const recipe = findRecipe(slug, recipes);
     if (!recipe) notFound();
+    const category = mainCategory(recipe, categories);
     return (
-        <main>
-            <h1>{recipe.name}</h1>
-            {paragraphs(recipe.story).map((p) => (
-                <p key={p}>{p}</p>
-            ))}
+        <main id="main" tabIndex={-1} className="dish-page">
+            <DishView
+                recipe={recipe}
+                scales={scalesOf(recipe, scales)}
+                category={category ? { slug: category.slug, short: category.short } : null}
+            />
         </main>
     );
 };
