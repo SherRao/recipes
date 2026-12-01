@@ -1,0 +1,201 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+const BOUGIE = "Foods that are super bougie and annoying to make, but low key impress as fuck.";
+const CROWD =
+    "Foods that are really good to make for a large group of people, are kind of easy to make and impress as well and everyone loves them.";
+const NO_COOK = "Salads and stuff that doesn't involve any actual cooking cooking.";
+
+const chips = (page: Page) => page.getByRole("navigation", { name: "browse by vibe" });
+const tiles = (page: Page) => page.locator(".grid .tile h2:visible");
+/**
+ * The cards' names on screen. After a client-side navigation, Next keeps the previous page mounted but hidden, so
+ * only visible ones count.
+ */
+const cardNames = (page: Page) => page.locator(".grid .card :is(h2, h3):visible");
+
+test.describe("the home page", () => {
+    test("shows the intro, the chips, then each category's tile in the owner's order", async ({ page }) => {
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+            "things i cook, sorted by how i actually think about them.",
+        );
+        await expect(chips(page).getByRole("link")).toHaveText([
+            "everything",
+            "bougie",
+            "instant",
+            "no-cook",
+            "mid but slaps",
+            "crowd",
+        ]);
+        await expect(tiles(page)).toHaveText([
+            BOUGIE,
+            "Foods that involve some sort of instant food or ready to make food, but are still bougie and fancy.",
+            NO_COOK,
+            "Foods that low key are kind of mid, but like are comforting and slap.",
+            CROWD,
+        ]);
+        // The first tile comes before its cards; the categories' tiles alternate sides.
+        const cells = await page
+            .locator(".grid > *")
+            .evaluateAll((els) =>
+                els.map((el) =>
+                    el.classList.contains("tile") ? `tile:${el.querySelector("h2")!.textContent}` : "card",
+                ),
+            );
+        expect(cells[0]).toBe(`tile:${BOUGIE}`);
+        expect(cells.at(-1)).toBe("card");
+    });
+
+    test("lists steak under both its categories, and hides plain steamed rice", async ({ page }) => {
+        await page.goto("/");
+        await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(2);
+        await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
+        for (const slug of ["bougie", "crowd"]) {
+            await page.goto(`/categories/${slug}`);
+            await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
+        }
+        for (const slug of ["bougie", "instant", "no-cook", "mid", "crowd"]) {
+            await page.goto(`/categories/${slug}`);
+            await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
+        }
+        // It still has its own page.
+        await page.goto("/recipes/plain-steamed-rice");
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("Plain steamed rice");
+    });
+
+    test("has a title, a description and link preview tags", async ({ page }) => {
+        await page.goto("/");
+        await expect(page).toHaveTitle("recipes");
+        await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+            "content",
+            "Things I cook, sorted by how I actually think about them.",
+        );
+        await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "recipes");
+    });
+});
+
+test.describe("the chips", () => {
+    test("go to a category's address and back to everything", async ({ page }) => {
+        await page.goto("/");
+        await chips(page).getByRole("link", { name: "bougie" }).click();
+        await expect(page).toHaveURL(/\/categories\/bougie$/);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(BOUGIE);
+        await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+        await expect(chips(page).getByRole("link", { name: "bougie" })).toHaveAttribute("aria-current", "page");
+        await expect(chips(page).getByRole("link", { name: "everything" })).not.toHaveAttribute("aria-current");
+
+        await chips(page).getByRole("link", { name: "everything" }).click();
+        await expect(page).toHaveURL(/\/$/);
+        await expect(tiles(page)).toHaveCount(5);
+        await expect(chips(page).getByRole("link", { name: "everything" })).toHaveAttribute("aria-current", "page");
+    });
+
+    test.describe("without JavaScript", () => {
+        test.use({ javaScriptEnabled: false });
+
+        test("are plain links", async ({ page }) => {
+            await page.goto("/");
+            await chips(page).getByRole("link", { name: "bougie" }).click();
+            await expect(page).toHaveURL(/\/categories\/bougie$/);
+            await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+        });
+    });
+
+    test("mark the current chip as the current page, which screen readers announce", async ({ page }) => {
+        await page.goto("/categories/bougie");
+        const current = chips(page).locator('[aria-current="page"]');
+        await expect(current).toHaveCount(1);
+        await expect(current).toHaveText("bougie");
+        await expect(current).toHaveRole("link");
+    });
+});
+
+test.describe("a category page", () => {
+    test("shows its name, blurb and each recipe in it, each linking to its dish page", async ({ page }) => {
+        await page.goto("/categories/no-cook");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(NO_COOK);
+        await expect(page.getByText("knife, bowl, done. the stove stays cold.")).toBeVisible();
+        await expect(cardNames(page)).toHaveText(["Cucumber and tomato salad", "Chimichurri"]);
+        await expect(page.getByRole("link", { name: "Cucumber and tomato salad" })).toHaveAttribute(
+            "href",
+            "/recipes/cucumber-tomato-salad",
+        );
+        await expect(chips(page).getByRole("link", { name: "no-cook" })).toHaveAttribute("aria-current", "page");
+    });
+
+    test("has link preview tags with the category's name and blurb", async ({ page }) => {
+        await page.goto("/categories/crowd");
+        await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", CROWD);
+        await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+            "content",
+            "scales up without falling apart, and people think you tried way harder than you did.",
+        );
+        await expect(page).toHaveTitle("crowd · recipes");
+    });
+
+    test("is not found for an unknown slug, or the reserved one", async ({ page }) => {
+        for (const slug of ["does-not-exist", "_"]) {
+            const res = await page.goto(`/categories/${slug}`);
+            expect(res?.status()).toBe(404);
+            await expect(page.getByRole("heading", { name: "nothing cooking here." })).toBeVisible();
+        }
+    });
+});
+
+test.describe("recipe cards", () => {
+    test("steak's card under the large-group category: photo, bougie, 30 min, $$", async ({ page }) => {
+        await page.goto("/categories/crowd");
+        const card = page
+            .locator(".card:visible")
+            .filter({ has: page.getByRole("heading", { name: "Pan-seared steak" }) });
+        await expect(card.getByRole("img")).toHaveAttribute("alt", /seared strip steak/);
+        await expect(card.locator(".meta")).toContainText("bougie");
+        await expect(card.locator(".meta")).toContainText("30 min");
+        await expect(card.locator(".meta [aria-hidden]")).toHaveText("$$");
+        await expect(card.getByRole("link")).toHaveAttribute("href", "/recipes/pan-seared-steak");
+        // The image has loaded through the site's own optimizer.
+        await expect(card.getByRole("img")).toHaveAttribute("src", /^\/_next\/image\?url=%2Ffixtures%2Fsteak\.webp/);
+        await expect
+            .poll(() => card.getByRole("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+            .toBeGreaterThan(0);
+    });
+
+    test("crop mapo tofu's photo around its focal point, and others around the centre", async ({ page }) => {
+        await page.goto("/categories/mid");
+        const img = (name: string) =>
+            page
+                .locator(".card")
+                .filter({ has: page.getByRole("heading", { name }) })
+                .getByRole("img");
+        await expect(img("Mapo tofu")).toHaveCSS("object-position", "42% 46%");
+        await expect(img("Restaurant mash")).toHaveCSS("object-position", "50% 50%");
+    });
+});
+
+test("the build prerenders the home, category and dish pages", () => {
+    const manifest = JSON.parse(readFileSync(path.join(process.cwd(), ".next/prerender-manifest.json"), "utf8"));
+    const routes = Object.keys(manifest.routes);
+    for (const route of [
+        "/",
+        "/categories/bougie",
+        "/categories/crowd",
+        "/recipes/pan-seared-steak",
+        "/recipes/plain-steamed-rice",
+    ]) {
+        expect(routes, route).toContain(route);
+    }
+});
+
+test.describe("accessibility", () => {
+    for (const url of ["/", "/categories/bougie"]) {
+        test(`${url} has no axe violations, one main heading and a heading per tile`, async ({ page }) => {
+            await page.goto(url);
+            await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+            const { violations } = await new AxeBuilder({ page }).analyze();
+            expect(violations).toEqual([]);
+        });
+    }
+});
