@@ -35,6 +35,33 @@ Everything on the site (the site copy, the categories, the scales and every reci
 - **Files.** Recipe photos uploaded from the admin live in Vercel Blob (`photos/<uuid>.<ext>`).
 - **Fixtures.** `src/content/seed/` holds a full copy of the content, with stand-in photos in `public/fixtures/` (credits in `public/fixtures/CREDITS.md`). With `CONTENT_SOURCE=fixtures` (the default), the site reads it instead of the database, so tests and CI need no database, and switching production back to `fixtures` is the rollback. Running locally on fixtures, saves and uploads are kept in memory until the server restarts.
 
+### Content API
+
+The owner's admin panel reads and edits content through a signed API under `/api/admin/v1/`: the manifest (`GET /manifest`, with each section's editing layout), section reads and saves (`GET`/`PUT /sections/<key>`), history (`GET /sections/<key>/revisions?limit&offset`), restores (`POST /sections/<key>/revisions/<id>/restore`) and photo uploads (`POST /uploads/token` for Vercel Blob, `POST /uploads` locally). Every request carries `x-admin-timestamp` (Unix seconds) and `x-admin-signature`, an HMAC-SHA256 over the method, path and query, timestamp and the body's SHA-256, made with one of the secrets in `ADMIN_API_SECRETS`. Requests more than five minutes off the site's clock are refused, and with no secret set every request is refused. A save answers its new version and any `warnings` (none yet); a refused one answers 409 (stale), 422 (with field errors) or 503 (read-only). Saves are live on the next page load.
+
+The contract lives in `src/lib/admin-contract.ts`, copied from the portfolio ([SherRao/Website](https://github.com/SherRao/Website)). It's currently ahead of the portfolio: it already has the `multiselect` and `point` field kinds and save warnings, which land in the portfolio and the admin in one rollout (see `openspec/changes/add-recipe-site/tasks.md`, group 1). After that, it's a byte-for-byte copy again.
+
+A Vercel deployment reading fixtures can't save (each instance would have its own copy), so it reports saving as off and answers writes with 503.
+
+To rotate a secret without downtime:
+
+1. Add the new secret to the site's list (`ADMIN_API_SECRETS=old,new`) and deploy.
+2. Switch the admin app to the new secret and deploy it.
+3. Remove the old secret from the site's list (`ADMIN_API_SECRETS=new`) and deploy.
+
+#### Editing locally with the admin
+
+Run this site on fixtures and the admin app next to it:
+
+```bash
+# here: no database or Blob store needed
+ADMIN_API_SECRETS=local-dev-secret pnpm dev            # http://localhost:3000
+# in SherRao/admin, with this site registered at http://localhost:3000/api/admin/v1
+PROJECT_RECIPES_SECRET=local-dev-secret pnpm dev       # http://localhost:3001
+```
+
+Saves and uploads are kept in memory until this server restarts; uploads are served from `/uploads/photos/...`.
+
 ### Database setup
 
 ```bash

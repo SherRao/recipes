@@ -1,20 +1,44 @@
 import { defineConfig, devices } from "@playwright/test";
+import { TEST_API_ENV } from "./tests/e2e/api/content-api";
 
-// Runs against the production build so fonts and images behave like the real site.
+// Content comes from src/content/seed, so the tests need no database or Blob store. The content API tests sign their
+// requests with a test secret (see tests/e2e/api/content-api.ts).
+const env = {
+    CONTENT_SOURCE: "fixtures",
+    DATABASE_URL: "",
+    BLOB_READ_WRITE_TOKEN: "",
+    ...TEST_API_ENV,
+};
+
+// Runs against the production build so caching, fonts and images behave like the real site.
 export default defineConfig({
     testDir: "tests/e2e",
     fullyParallel: true,
     retries: process.env.CI ? 2 : 0,
     reporter: "list",
-    webServer: {
-        command: "pnpm start --port 3200",
-        url: "http://localhost:3200",
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-    },
+    // The API tests change content, so they get their own server and run one at a time.
+    webServer: [
+        {
+            command: "pnpm start --port 3200",
+            url: "http://localhost:3200",
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+            env,
+        },
+        {
+            // A copy of the build: the server writes regenerated pages into its build folder, and these tests edit
+            // content, so sharing .next would leak their edits into the public server (and into later runs).
+            command: "rm -rf .next-api && cp -R .next .next-api && NEXT_DIST_DIR=.next-api pnpm start --port 3210",
+            url: "http://localhost:3210",
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+            env,
+        },
+    ],
     projects: [
         {
             name: "chromium",
+            testIgnore: "api/**",
             use: {
                 ...devices["Desktop Chrome"],
                 viewport: { width: 1440, height: 900 },
@@ -23,7 +47,19 @@ export default defineConfig({
         },
         {
             name: "mobile",
+            testIgnore: "api/**",
             use: { ...devices["Pixel 7"], baseURL: "http://localhost:3200" },
+        },
+        {
+            name: "api",
+            testMatch: "api/**/*.spec.ts",
+            workers: 1,
+            fullyParallel: false,
+            use: {
+                ...devices["Desktop Chrome"],
+                viewport: { width: 1440, height: 900 },
+                baseURL: "http://localhost:3210",
+            },
         },
     ],
 });
