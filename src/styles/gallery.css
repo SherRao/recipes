@@ -208,6 +208,14 @@
     border-radius: var(--r);
     background: var(--tile);
     transform: translateZ(0);
+    transition: transform 140ms var(--ease-out);
+}
+
+/* Pressing a card sinks its photo a little, as a chip does. The name's link covers the card, so it's what's pressed. */
+@media (prefers-reduced-motion: no-preference) {
+    .card:active .clip {
+        transform: translateZ(0) scale(0.98);
+    }
 }
 
 .clip img {
@@ -225,6 +233,8 @@
 
 .card-name a {
     text-decoration: none;
+    /* The press is its own feedback, so no grey flash over the whole card. */
+    -webkit-tap-highlight-color: transparent;
 }
 
 /* The name's link covers the whole card. */
