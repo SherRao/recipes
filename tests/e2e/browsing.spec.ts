@@ -117,6 +117,23 @@ test.describe("the chips", () => {
         });
     });
 
+    test("bring the current chip into view on a phone, without scrolling the page", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const slug of ["mid", "crowd"]) {
+            await page.goto(`/categories/${slug}`);
+            const row = chips(page).locator("ul");
+            const current = chips(page).locator('[aria-current="page"]');
+            await expect
+                .poll(async () => {
+                    const [r, c] = await Promise.all([row.boundingBox(), current.boundingBox()]);
+                    // Within a pixel: the last chip ends right at the row's edge.
+                    return c!.x >= r!.x - 1 && c!.x + c!.width <= r!.x + r!.width + 1;
+                })
+                .toBe(true);
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        }
+    });
+
     test("mark the current chip as the current page, which screen readers announce", async ({ page }) => {
         await page.goto("/categories/bougie");
         const current = chips(page).locator('[aria-current="page"]');

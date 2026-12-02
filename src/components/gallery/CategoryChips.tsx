@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Category } from "@/content/types";
+import { CurrentChipInView } from "./CurrentChipInView";
 
 /**
  * The chip row: "everything", then one chip per category that has recipes, labelled by its short label. Chips are
- * links between `/` and the category pages, so they work without JavaScript and every view has its own address.
+ * links between `/` and the category pages, so they work without JavaScript and every view has its own address. With
+ * JavaScript, the current chip is scrolled into view if the row starts with it off screen.
  */
 export const CategoryChips = ({ categories, current }: { categories: Category[]; current?: string }) => (
     <nav className="chips" aria-label="browse by vibe">
@@ -26,5 +28,6 @@ export const CategoryChips = ({ categories, current }: { categories: Category[];
                 </li>
             ))}
         </ul>
+        <CurrentChipInView />
     </nav>
 );
