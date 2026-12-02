@@ -145,6 +145,38 @@ test.describe("the chips", () => {
         expect(c!.x - 5).toBeGreaterThanOrEqual(r!.x);
     });
 
+    test("fade at an edge only while there's more row past it", async ({ page }) => {
+        const fades = () =>
+            chips(page)
+                .locator("ul")
+                .evaluate((row) => {
+                    const style = getComputedStyle(row);
+                    return [style.getPropertyValue("--chips-fade-start"), style.getPropertyValue("--chips-fade-end")];
+                });
+        // The row fits a wide screen: no fade.
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto("/");
+        await expect.poll(fades).toEqual(["0px", "0px"]);
+
+        // On a phone it starts with only the far edge faded, and ends with only the near one.
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        await expect.poll(fades).toEqual(["0px", "32px"]);
+        await chips(page)
+            .locator("ul")
+            .evaluate((row) => (row.scrollLeft = 120));
+        await expect.poll(fades).toEqual(["32px", "32px"]);
+        await page.goto("/categories/crowd");
+        await expect.poll(fades).toEqual(["32px", "0px"]);
+
+        // A chip focused from the keyboard scrolls clear of the fade.
+        await page.goto("/");
+        const chip = chips(page).getByRole("link", { name: "mid but slaps" });
+        await chip.focus();
+        const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
+        expect(c!.x + c!.width + 32).toBeLessThanOrEqual(r!.x + r!.width + 1);
+    });
+
     test("mark the current chip as the current page, which screen readers announce", async ({ page }) => {
         await page.goto("/categories/bougie");
         const current = chips(page).locator('[aria-current="page"]');
