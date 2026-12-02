@@ -1,0 +1,254 @@
+/* The Gallery: the home page and the category pages (prototypes/home-answer-min, its idle state). */
+.intro {
+    padding: 48px 0 56px;
+}
+
+.intro h1 {
+    margin: 0;
+    max-width: 24ch;
+    font-size: clamp(40px, 4.4vw, 64px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.047em;
+    text-wrap: balance;
+}
+
+.intro p {
+    margin: 22px 0 0;
+    max-width: 60ch;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1.4;
+    text-wrap: pretty;
+}
+
+/* One category's page: its name is the heading. */
+.intro.is-category h1 {
+    max-width: 30ch;
+    font-size: clamp(32px, 3.4vw, 52px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+}
+
+.empty {
+    margin: 32px 0 0;
+    color: var(--mute);
+    font-size: 19px;
+}
+
+/* ---------- the chip row ---------- */
+.chips {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -40px;
+    padding: 12px 40px;
+    background: var(--bar);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.chips ul {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.chips ul::-webkit-scrollbar {
+    display: none;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease,
+        transform 120ms var(--ease-out);
+}
+
+.chip:active {
+    transform: scale(0.97);
+}
+
+.chip[aria-current="page"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+
+/* ---------- the grid ---------- */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 20px;
+    margin-top: 24px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    border-radius: var(--r);
+    background: var(--tile);
+}
+
+.tile-short {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.tile h2 {
+    margin: 0;
+    font-size: clamp(21px, 1.7vw, 25px);
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+}
+
+.tile-blurb {
+    margin: auto 0 0;
+    padding-top: 12px;
+    color: var(--mute);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.card {
+    position: relative;
+}
+
+.clip {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--r);
+    background: var(--tile);
+    transform: translateZ(0);
+}
+
+.clip img {
+    transition: transform 260ms var(--ease-out);
+}
+
+.card-name {
+    margin: 14px 0 0;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.card-name a {
+    text-decoration: none;
+}
+
+/* The name's link covers the whole card. */
+.card-name a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r);
+}
+
+.card-name a:focus-visible {
+    outline: none;
+}
+
+.card-name a:focus-visible::after {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin: 6px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card:hover .clip img {
+        transform: scale(1.03);
+    }
+
+    .chip:hover {
+        border-color: var(--ink);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clip img,
+    .chip {
+        transition: none;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 1023px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 14px;
+    }
+
+    .grid:not(.is-filtered) .tile {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 699px) {
+    .intro {
+        padding: 28px 0 36px;
+    }
+
+    .intro h1 {
+        font-size: 38px;
+        line-height: 1;
+    }
+
+    .intro p {
+        margin-top: 14px;
+        font-size: 17px;
+    }
+
+    .chips {
+        margin: 0 -16px;
+        padding: 10px 16px;
+    }
+
+    .tile {
+        padding: 20px;
+    }
+
+    .card-name {
+        font-size: 17px;
+    }
+
+    .meta {
+        gap: 0 10px;
+        font-size: 13px;
+    }
+}
