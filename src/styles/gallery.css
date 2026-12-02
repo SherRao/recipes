@@ -48,11 +48,12 @@
     backdrop-filter: blur(10px);
 }
 
+/* The row scrolls, which clips anything past its edges: 5px of room keeps a chip's focus ring whole. */
 .chips ul {
     display: flex;
     gap: 8px;
-    margin: 0;
-    padding: 0;
+    margin: -5px;
+    padding: 5px;
     list-style: none;
     overflow-x: auto;
     scrollbar-width: none;

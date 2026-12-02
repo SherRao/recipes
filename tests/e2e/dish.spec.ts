@@ -278,6 +278,21 @@ test.describe("the bar", () => {
 });
 
 test.describe("keyboard", () => {
+    test("keeps focus clear of the bar, at the top on wide screens and the bottom on phones", async ({ page }) => {
+        await page.goto(MAPO);
+        await ready(page);
+        await page.locator(".steps").scrollIntoViewIfNeeded();
+        await page.mouse.wheel(0, 300);
+        await expect(bar(page)).toBeVisible();
+        const height = (await bar(page).boundingBox())!.height;
+        const wide = page.viewportSize()!.width >= 768;
+        const padding = await page.evaluate(
+            (side) => parseFloat(getComputedStyle(document.documentElement)[side]),
+            wide ? ("scrollPaddingTop" as const) : ("scrollPaddingBottom" as const),
+        );
+        expect(padding).toBeGreaterThanOrEqual(height);
+    });
+
     test("opens the normal word, picks Fat-ass, and returns focus to the word", async ({ page }) => {
         await page.goto(STEAK);
         await ready(page);

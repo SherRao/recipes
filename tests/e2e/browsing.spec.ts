@@ -134,6 +134,17 @@ test.describe("the chips", () => {
         }
     });
 
+    test("show a focused chip's whole focus ring, though the row scrolls", async ({ page }) => {
+        await page.goto("/");
+        const chip = chips(page).getByRole("link", { name: "everything" });
+        await chip.focus();
+        const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
+        // The ring is 2px, 3px out from the chip.
+        expect(c!.y - 5).toBeGreaterThanOrEqual(r!.y);
+        expect(c!.y + c!.height + 5).toBeLessThanOrEqual(r!.y + r!.height);
+        expect(c!.x - 5).toBeGreaterThanOrEqual(r!.x);
+    });
+
     test("mark the current chip as the current page, which screen readers announce", async ({ page }) => {
         await page.goto("/categories/bougie");
         const current = chips(page).locator('[aria-current="page"]');
