@@ -286,6 +286,68 @@ test.describe("the bar", () => {
     });
 });
 
+test.describe("the sheet on a phone", () => {
+    test.skip(({ isMobile }) => !isMobile, "menus are bottom sheets on phones");
+
+    /** Presses at a point of the sheet, moves `dy` down, waits `hold` ms and lets go. */
+    const drag = async (page: Page, at: Locator, dy: number, hold = 0) => {
+        // Where the sheet comes to rest, not where it is while it slides in.
+        await settled(page);
+        const box = (await at.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + dy, { steps: 4 });
+        if (hold) await page.waitForTimeout(hold);
+        const moved = await page.locator(".menu:not([hidden])").evaluate((m) => m.style.transform);
+        await page.mouse.up();
+        return moved;
+    };
+    const label = (page: Page) => page.locator(".menu:not([hidden]) .menu-label");
+    const settled = (page: Page) =>
+        page.locator(".menu:not([hidden])").evaluate((m) => Promise.all(m.getAnimations().map((a) => a.finished)));
+
+    test("drags down to dismiss, and gives focus back to the word", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await expect(menu(page, "Richness")).toBeVisible();
+        expect(await drag(page, label(page), 200)).toBe("translateY(200px)");
+        await expect(menu(page, "Richness")).toBeHidden();
+        await expect(word(title(page), "normal")).toBeFocused();
+        await expect(title(page)).toHaveText("Pan-seared steak, normal, for 2.");
+    });
+
+    test("a flick dismisses it, a short slow drag springs back", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await drag(page, label(page), 40, 600);
+        await page.waitForTimeout(400);
+        await expect(menu(page, "Richness")).toBeVisible();
+        expect(await menu(page, "Richness").evaluate((m) => getComputedStyle(m).transform)).toBe("none");
+
+        await drag(page, label(page), 40);
+        await expect(menu(page, "Richness")).toBeHidden();
+        await expect(word(title(page), "normal")).toBeFocused();
+    });
+
+    test("resists a drag up, and a drag that ends over a row doesn't pick it", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        const moved = await drag(page, item(page, "Richness", "Fat-ass"), -100, 300);
+        expect(Number(/-?[\d.]+/.exec(moved)![0])).toBeGreaterThan(-25);
+        await page.waitForTimeout(400);
+        await expect(menu(page, "Richness")).toBeVisible();
+        await expect(title(page)).toHaveText("Pan-seared steak, normal, for 2.");
+        // A tap still picks.
+        await item(page, "Richness", "Fat-ass").click();
+        await expect(title(page)).toHaveText("Pan-seared steak, fat-ass, for 2.");
+    });
+});
+
 test.describe("keyboard", () => {
     test("keeps focus clear of the bar, at the top on wide screens and the bottom on phones", async ({ page }) => {
         await page.goto(MAPO);

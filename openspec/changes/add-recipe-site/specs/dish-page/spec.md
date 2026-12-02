@@ -92,7 +92,7 @@ Each level word and the servings number in the title SHALL be a control that ope
 
 ### Requirement: Menus offer levels with their notes, and servings
 
-A level word's menu SHALL list every level of that scale in order, mark the chosen one, and show this recipe's note for each level that has one. The servings menu SHALL offer every whole number from 1 up to four times the recipe's servings.
+A level word's menu SHALL list every level of that scale in order, mark the chosen one, and show this recipe's note for each level that has one. The servings menu SHALL offer every whole number from 1 up to four times the recipe's servings. On a phone a menu SHALL open as a bottom sheet that can also be dismissed by dragging it down, which changes nothing and returns focus to the word.
 
 #### Scenario: Notes in the level menu
 
@@ -103,6 +103,11 @@ A level word's menu SHALL list every level of that scale in order, mark the chos
 
 - **WHEN** a reader opens the servings word on steak, which serves 2
 - **THEN** the menu offers 1 to 8
+
+#### Scenario: Dragging the sheet away
+
+- **WHEN** a reader on a phone opens the "normal" word on steak and drags the sheet down, or flicks it
+- **THEN** the sheet closes, the title still reads "normal", and focus is back on the word; a short, slow drag lets the sheet spring back instead
 
 ### Requirement: The title is the only set of controls
 

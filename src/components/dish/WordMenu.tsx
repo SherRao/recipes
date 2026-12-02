@@ -11,12 +11,16 @@ export type MenuSpec = { key: string; id: string; label: string; items: MenuItem
 export type OpenMenu = { key: string; invoker: HTMLButtonElement; focus: "checked" | "last"; sheet: boolean };
 
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** A drag that ends faster than this, in px/ms, dismisses the sheet however short it was. */
+const FLICK = 0.11;
 
 /**
  * One word's menu (the WAI-ARIA menu button pattern): a popover anchored to the word on wide screens, a bottom sheet
  * with 52px rows on phones. Arrow keys, Home, End and type-ahead move between items, Enter or Space picks, Escape
- * closes and gives focus back to the word, Tab closes. Always in the page (hidden when closed), so the words'
- * aria-controls always point at it.
+ * closes and gives focus back to the word, Tab closes. On a phone the sheet can also be dragged down to dismiss it.
+ * Always in the page (hidden when closed), so the words' aria-controls always point at it.
  */
 export const WordMenu = ({
     spec,
@@ -38,6 +42,8 @@ export const WordMenu = ({
         if (!isOpen || !menu || !open) return;
         const { sheet } = open;
         const reduced = matches(REDUCED_MOTION);
+        for (const animation of menu.getAnimations()) animation.cancel();
+        menu.style.cssText = "";
         menu.toggleAttribute("data-sheet", sheet);
         // The popover's size only changes with the window, so it's measured on opening and on resize. Scrolling just
         // reads the word's position and writes the menu's, with no layout forced in between.
@@ -50,10 +56,7 @@ export const WordMenu = ({
             height = menu.offsetHeight;
         };
         const place = () => {
-            if (sheet) {
-                menu.style.cssText = "";
-                return;
-            }
+            if (sheet) return;
             const r = open.invoker.getBoundingClientRect();
             const left = Math.min(Math.max(r.left, 12), window.innerWidth - width - 12);
             let top = r.bottom + 8;
@@ -80,7 +83,7 @@ export const WordMenu = ({
                         { opacity: 0, transform: "scale(0.96)" },
                         { opacity: 1, transform: "none" },
                     ],
-            { duration: sheet ? 280 : 170, easing: sheet ? "cubic-bezier(0.32, 0.72, 0, 1)" : EASE },
+            { duration: sheet ? 280 : 170, easing: sheet ? EASE_DRAWER : EASE },
         );
         const items = [...menu.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]")];
         const target = open.focus === "last" ? items.at(-1) : (items.find((i) => i.ariaChecked === "true") ?? items[0]);
@@ -98,6 +101,90 @@ export const WordMenu = ({
             document.documentElement.removeAttribute("data-lock");
         };
     }, [isOpen, open]);
+
+    // Dragging the sheet down dismisses it: it follows the finger, resists being pulled up, and goes if it's dragged
+    // far enough or flicked; otherwise it springs back. A list that scrolls keeps its rows for scrolling, so then only
+    // the top of the sheet (its handle and label) drags it.
+    useEffect(() => {
+        const menu = ref.current;
+        if (!isOpen || !open?.sheet || !menu) return;
+        const scrolls = () => menu.scrollHeight > menu.clientHeight;
+        // A sheet that doesn't scroll is all handle: no panning, so the browser leaves the drag to it (dish.css).
+        const fit = () => menu.toggleAttribute("data-fits", !scrolls());
+        fit();
+        let drag: { id: number; x: number; y: number; t: number; moving: boolean } | null = null;
+        let dragged = false;
+        const offset = (dy: number) => (dy >= 0 ? dy : -2 * Math.sqrt(-dy));
+        const onDown = (e: PointerEvent) => {
+            dragged = false;
+            // One finger only: a second touch, or another button, is ignored.
+            if (drag || !e.isPrimary || e.button !== 0) return;
+            if (scrolls() && (e.target as Element).closest(".mi")) return;
+            drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, moving: false };
+        };
+        const onMove = (e: PointerEvent) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const dx = e.clientX - drag.x;
+            const dy = e.clientY - drag.y;
+            if (!drag.moving) {
+                if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    drag = null;
+                    return;
+                }
+                drag.moving = true;
+                menu.setPointerCapture(e.pointerId);
+                for (const animation of menu.getAnimations()) animation.cancel();
+            }
+            menu.style.transform = `translateY(${offset(dy)}px)`;
+        };
+        const onUp = (e: PointerEvent) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const { moving, y, t } = drag;
+            drag = null;
+            if (!moving) return;
+            dragged = true;
+            const dy = e.type === "pointercancel" ? 0 : e.clientY - y;
+            const velocity = dy / Math.max(e.timeStamp - t, 1);
+            const from = menu.style.transform;
+            const reduced = matches(REDUCED_MOTION);
+            if (dy > Math.min(120, menu.offsetHeight / 3) || (dy > 0 && velocity > FLICK)) {
+                const out = menu.animate(
+                    reduced
+                        ? [{ opacity: 1 }, { opacity: 0 }]
+                        : [{ transform: from }, { transform: "translateY(100%)" }],
+                    { duration: 200, easing: EASE, fill: "forwards" },
+                );
+                out.onfinish = () => onClose(true);
+            } else {
+                menu.style.transform = "";
+                if (!reduced)
+                    menu.animate([{ transform: from }, { transform: "none" }], { duration: 280, easing: EASE_DRAWER });
+            }
+        };
+        // A drag that ends over a row doesn't pick it.
+        const onClick = (e: MouseEvent) => {
+            if (!dragged) return;
+            dragged = false;
+            e.preventDefault();
+            e.stopPropagation();
+        };
+        menu.addEventListener("pointerdown", onDown);
+        menu.addEventListener("pointermove", onMove);
+        menu.addEventListener("pointerup", onUp);
+        menu.addEventListener("pointercancel", onUp);
+        menu.addEventListener("click", onClick, true);
+        window.addEventListener("resize", fit);
+        return () => {
+            menu.removeEventListener("pointerdown", onDown);
+            menu.removeEventListener("pointermove", onMove);
+            menu.removeEventListener("pointerup", onUp);
+            menu.removeEventListener("pointercancel", onUp);
+            menu.removeEventListener("click", onClick, true);
+            window.removeEventListener("resize", fit);
+            menu.removeAttribute("data-fits");
+        };
+    }, [isOpen, open, onClose]);
 
     // A press anywhere outside the menu and its word closes it.
     useEffect(() => {
