@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1](https://github.com/SherRao/recipes/compare/v0.1.0...v0.1.1) (2026-12-02)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @electric-sql/pglite from 0.5.17 to 0.6.1 ([#23](https://github.com/SherRao/recipes/issues/23)) ([a4a51e7](https://github.com/SherRao/recipes/commit/a4a51e7e8b2e6ea3ec1486b76832f9a443f5779d))
+* **deps:** bump @types/react from 19.3.0 to 19.3.3 ([#22](https://github.com/SherRao/recipes/issues/22)) ([e25e695](https://github.com/SherRao/recipes/commit/e25e6958b4f5c61765182835b9f2a7b62a35e419))
+* **deps:** bump lint-staged from 17.6.2 to 17.6.3 ([#21](https://github.com/SherRao/recipes/issues/21)) ([a4bfe49](https://github.com/SherRao/recipes/commit/a4bfe49f97fd72705bdc010cdbb46bdb2354559b))
+* **deps:** bump vitest from 5.1.1 to 5.1.2 ([#24](https://github.com/SherRao/recipes/issues/24)) ([792ab90](https://github.com/SherRao/recipes/commit/792ab90db8483807ae7b72e25b1567d08829d123))
+
 ## 0.1.0 (2026-12-02)
 
 
