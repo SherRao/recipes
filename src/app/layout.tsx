@@ -43,7 +43,7 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                     </header>
                     {children}
                     <footer className="foot">
-                        <p>{name}. things i cook, sorted by how i actually think about them.</p>
+                        <p>{name}</p>
                     </footer>
                 </div>
             </body>
