@@ -364,9 +364,13 @@
     min-width: 0;
     max-width: none;
     max-height: 80dvh;
-    padding: 22px 10px calc(14px + env(safe-area-inset-bottom));
+    padding: 0 10px calc(14px + env(safe-area-inset-bottom));
     border: 0;
     border-radius: 22px 22px 0 0;
+    /* A strip of sheet below the screen's edge, so pulling it up (which it resists) shows no gap under it. */
+    box-shadow:
+        0 48px 0 var(--elev),
+        var(--shadow);
     font-size: 16px;
 }
 
@@ -382,8 +386,15 @@
     background: var(--tile-2);
 }
 
+/* A sheet that fits drags from anywhere; one whose list scrolls drags from its top, the handle and the label. */
+.menu[data-sheet][data-fits],
 .menu[data-sheet] .menu-label {
-    padding: 4px 14px 10px;
+    touch-action: none;
+}
+
+.menu[data-sheet] .menu-label {
+    margin: 0 -10px;
+    padding: 26px 24px 10px;
     color: var(--ink);
     font-size: 17px;
     font-weight: 650;
