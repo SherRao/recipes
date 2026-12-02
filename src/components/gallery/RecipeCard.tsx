@@ -18,7 +18,7 @@ export const RecipeCard = ({
     categories,
     scales,
     heading: Heading = "h3",
-    priority = false,
+    eager = false,
 }: {
     recipe: Recipe;
     categories: Category[];
@@ -26,14 +26,14 @@ export const RecipeCard = ({
     /** h3 under its category's h2 on the home page; h2 on a category's own page, under its h1. */
     heading?: "h2" | "h3";
     /** In the first row: loaded straight away. */
-    priority?: boolean;
+    eager?: boolean;
 }) => {
     const details = resolveDetails(recipe, defaultLevels(scalesOf(recipe, scales)));
     const category = mainCategory(recipe, categories);
     return (
         <article className="item card">
             <div className="clip">
-                <PhotoCrop photo={recipe.photo} sizes={CARD_SIZES} priority={priority} />
+                <PhotoCrop photo={recipe.photo} sizes={CARD_SIZES} load={eager ? "eager" : "lazy"} />
             </div>
             <Heading className="card-name">
                 <Link href={`/recipes/${recipe.slug}`} prefetch>

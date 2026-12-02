@@ -134,6 +134,49 @@ test.describe("the chips", () => {
         }
     });
 
+    test("show a focused chip's whole focus ring, though the row scrolls", async ({ page }) => {
+        await page.goto("/");
+        const chip = chips(page).getByRole("link", { name: "everything" });
+        await chip.focus();
+        const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
+        // The ring is 2px, 3px out from the chip.
+        expect(c!.y - 5).toBeGreaterThanOrEqual(r!.y);
+        expect(c!.y + c!.height + 5).toBeLessThanOrEqual(r!.y + r!.height);
+        expect(c!.x - 5).toBeGreaterThanOrEqual(r!.x);
+    });
+
+    test("fade at an edge only while there's more row past it", async ({ page }) => {
+        const fades = () =>
+            chips(page)
+                .locator("ul")
+                .evaluate((row) => {
+                    const style = getComputedStyle(row);
+                    return [style.getPropertyValue("--chips-fade-start"), style.getPropertyValue("--chips-fade-end")];
+                });
+        // The row fits a wide screen: no fade.
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto("/");
+        await expect.poll(fades).toEqual(["0px", "0px"]);
+
+        // On a phone it starts with only the far edge faded, and ends with only the near one.
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        await expect.poll(fades).toEqual(["0px", "32px"]);
+        await chips(page)
+            .locator("ul")
+            .evaluate((row) => (row.scrollLeft = 120));
+        await expect.poll(fades).toEqual(["32px", "32px"]);
+        await page.goto("/categories/crowd");
+        await expect.poll(fades).toEqual(["32px", "0px"]);
+
+        // A chip focused from the keyboard scrolls clear of the fade.
+        await page.goto("/");
+        const chip = chips(page).getByRole("link", { name: "mid but slaps" });
+        await chip.focus();
+        const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
+        expect(c!.x + c!.width + 32).toBeLessThanOrEqual(r!.x + r!.width + 1);
+    });
+
     test("mark the current chip as the current page, which screen readers announce", async ({ page }) => {
         await page.goto("/categories/bougie");
         const current = chips(page).locator('[aria-current="page"]');
@@ -176,6 +219,14 @@ test.describe("a category page", () => {
 });
 
 test.describe("recipe cards", () => {
+    test("load the first row's photos straight away and the rest lazily", async ({ page }) => {
+        await page.goto("/");
+        const images = page.locator(".grid .card img");
+        await expect(images.first()).not.toHaveAttribute("loading", "lazy");
+        await expect(images.first()).toHaveAttribute("fetchpriority", "high");
+        await expect(images.last()).toHaveAttribute("loading", "lazy");
+    });
+
     test("steak's card under the large-group category: photo, bougie, 30 min, $$", async ({ page }) => {
         await page.goto("/categories/crowd");
         const card = page

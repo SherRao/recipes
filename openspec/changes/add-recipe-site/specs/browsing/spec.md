@@ -27,7 +27,7 @@ The home page SHALL show the site's intro from the content store, then a row of 
 
 ### Requirement: Category chips narrow the gallery
 
-The chip row SHALL hold one chip for everything and one chip per category that has at least one recipe, in the owner's order, each labelled with the category's short label. Picking a category's chip SHALL show only that category's recipes, at the category's address `/categories/<slug>`, with that chip marked as the current one. When the row is wider than the screen, a category page SHALL open with its current chip in view, without scrolling the page. Picking the chip for everything SHALL return to `/`.
+The chip row SHALL hold one chip for everything and one chip per category that has at least one recipe, in the owner's order, each labelled with the category's short label. Picking a category's chip SHALL show only that category's recipes, at the category's address `/categories/<slug>`, with that chip marked as the current one. When the row is wider than the screen, a category page SHALL open with its current chip in view, without scrolling the page, and the row SHALL fade out at each edge it can still scroll past. Picking the chip for everything SHALL return to `/`.
 
 #### Scenario: Picking the bougie chip
 
@@ -38,6 +38,11 @@ The chip row SHALL hold one chip for everything and one chip per category that h
 
 - **WHEN** a reader on a phone opens `/categories/mid`, whose chip is past the right edge of the row
 - **THEN** the row starts scrolled so the "mid but slaps" chip is in view, and the page itself isn't scrolled
+
+#### Scenario: The row shows it scrolls
+
+- **WHEN** a reader on a phone opens the home page, whose chip row is wider than the screen
+- **THEN** the row's right edge fades out, and once they scroll it to its end, its left edge fades and its right edge doesn't
 
 #### Scenario: Back to everything
 

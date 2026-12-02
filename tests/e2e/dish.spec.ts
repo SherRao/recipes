@@ -85,6 +85,15 @@ test.describe("a recipe's dish page", () => {
         expect(await text(".ing .n")).toContain("8 oz");
     });
 
+    test("preloads its photo, and only its photo", async ({ page }) => {
+        await page.goto(MAPO);
+        const preloads = page.locator('link[rel="preload"][as="image"]');
+        await expect(preloads).toHaveCount(1);
+        await expect(preloads).toHaveAttribute("imagesrcset", /mapo/);
+        await expect(page.locator(".solo img")).toHaveAttribute("fetchpriority", "high");
+        await expect(page.locator(".thumb img")).toHaveAttribute("loading", "lazy");
+    });
+
     test("crops mapo tofu's photo around its focal point, with nothing tappable on it", async ({ page }) => {
         await page.goto(MAPO);
         const photo = page.locator(".solo img");
@@ -277,7 +286,101 @@ test.describe("the bar", () => {
     });
 });
 
+test.describe("the sheet on a phone", () => {
+    test.skip(({ isMobile }) => !isMobile, "menus are bottom sheets on phones");
+
+    /** Presses at a point of the sheet, moves `dy` down, waits `hold` ms and lets go. */
+    const drag = async (page: Page, at: Locator, dy: number, hold = 0) => {
+        // Where the sheet comes to rest, not where it is while it slides in.
+        await settled(page);
+        const box = (await at.boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + dy, { steps: 4 });
+        if (hold) await page.waitForTimeout(hold);
+        const moved = await page.locator(".menu:not([hidden])").evaluate((m) => m.style.transform);
+        await page.mouse.up();
+        return moved;
+    };
+    const label = (page: Page) => page.locator(".menu:not([hidden]) .menu-label");
+    const settled = (page: Page) =>
+        page.locator(".menu:not([hidden])").evaluate((m) => Promise.all(m.getAnimations().map((a) => a.finished)));
+
+    test("drags down to dismiss, and gives focus back to the word", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await expect(menu(page, "Richness")).toBeVisible();
+        expect(await drag(page, label(page), 200)).toBe("translateY(200px)");
+        await expect(menu(page, "Richness")).toBeHidden();
+        await expect(word(title(page), "normal")).toBeFocused();
+        await expect(title(page)).toHaveText("Pan-seared steak, normal, for 2.");
+    });
+
+    test("dims the page behind it gradually as it slides up", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        const fades = await word(title(page), "normal").evaluate(async (button: HTMLElement) => {
+            button.click();
+            await new Promise(requestAnimationFrame);
+            return document
+                .querySelector(".scrim")!
+                .getAnimations()
+                .map((a) => [(a as CSSTransition).transitionProperty, (a.effect as KeyframeEffect).getKeyframes()]);
+        });
+        expect(fades).toEqual([
+            ["opacity", [expect.objectContaining({ opacity: "0" }), expect.objectContaining({ opacity: "1" })]],
+        ]);
+        await expect.poll(() => page.locator(".scrim").evaluate((s) => getComputedStyle(s).opacity)).toBe("1");
+    });
+
+    test("a flick dismisses it, a short slow drag springs back", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await drag(page, label(page), 40, 600);
+        await page.waitForTimeout(400);
+        await expect(menu(page, "Richness")).toBeVisible();
+        expect(await menu(page, "Richness").evaluate((m) => getComputedStyle(m).transform)).toBe("none");
+
+        await drag(page, label(page), 40);
+        await expect(menu(page, "Richness")).toBeHidden();
+        await expect(word(title(page), "normal")).toBeFocused();
+    });
+
+    test("resists a drag up, and a drag that ends over a row doesn't pick it", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        const moved = await drag(page, item(page, "Richness", "Fat-ass"), -100, 300);
+        expect(Number(/-?[\d.]+/.exec(moved)![0])).toBeGreaterThan(-25);
+        await page.waitForTimeout(400);
+        await expect(menu(page, "Richness")).toBeVisible();
+        await expect(title(page)).toHaveText("Pan-seared steak, normal, for 2.");
+        // A tap still picks.
+        await item(page, "Richness", "Fat-ass").click();
+        await expect(title(page)).toHaveText("Pan-seared steak, fat-ass, for 2.");
+    });
+});
+
 test.describe("keyboard", () => {
+    test("keeps focus clear of the bar, at the top on wide screens and the bottom on phones", async ({ page }) => {
+        await page.goto(MAPO);
+        await ready(page);
+        await page.locator(".steps").scrollIntoViewIfNeeded();
+        await page.mouse.wheel(0, 300);
+        await expect(bar(page)).toBeVisible();
+        const height = (await bar(page).boundingBox())!.height;
+        const wide = page.viewportSize()!.width >= 768;
+        const padding = await page.evaluate(
+            (side) => parseFloat(getComputedStyle(document.documentElement)[side]),
+            wide ? ("scrollPaddingTop" as const) : ("scrollPaddingBottom" as const),
+        );
+        expect(padding).toBeGreaterThanOrEqual(height);
+    });
+
     test("opens the normal word, picks Fat-ass, and returns focus to the word", async ({ page }) => {
         await page.goto(STEAK);
         await ready(page);
