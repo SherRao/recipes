@@ -63,6 +63,71 @@
     display: none;
 }
 
+/*
+ * When the row is wider than the screen, its edges fade to say it scrolls: the far edge until the row reaches its end,
+ * the near edge once it has left its start. The fades follow the row's own scroll position (a scroll-driven animation,
+ * no script), and a row that fits has no scroll range, so no fade. Focusing a chip scrolls it clear of a fade.
+ * Without scroll-driven animations the row is as before.
+ */
+@property --chips-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --chips-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes chips-fade-start {
+    from {
+        --chips-fade-start: 0px;
+    }
+    to {
+        --chips-fade-start: 32px;
+    }
+}
+
+@keyframes chips-fade-end {
+    from {
+        --chips-fade-end: 32px;
+    }
+    to {
+        --chips-fade-end: 0px;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .chips ul {
+        scroll-padding-inline: 32px;
+        -webkit-mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--chips-fade-start),
+            #000 calc(100% - var(--chips-fade-end)),
+            transparent
+        );
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--chips-fade-start),
+            #000 calc(100% - var(--chips-fade-end)),
+            transparent
+        );
+        animation-name: chips-fade-start, chips-fade-end;
+        /* Spelled out: a shorthand would set the duration to 0s, which a scroll-driven animation can't use. */
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self inline);
+        animation-range:
+            0 32px,
+            calc(100% - 32px) 100%;
+    }
+}
+
 .chip {
     display: inline-flex;
     align-items: center;
