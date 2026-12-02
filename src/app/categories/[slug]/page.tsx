@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CategoryChips } from "@/components/gallery/CategoryChips";
 import { CategoryCards } from "@/components/gallery/Gallery";
 import { getCategories, getRecipes, getScales } from "@/content";
-import { findCategory, gallery, recipesIn } from "@/content/select";
+import { findCategory, listedCategories, recipesIn } from "@/content/select";
 
 /**
  * Every category's slug, so category pages are prerendered. Cache Components fails the build on an empty list, so
@@ -40,7 +40,7 @@ const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
     const category = findCategory(slug, categories);
     if (!category) notFound();
     const listed = recipesIn(slug, recipes, categories);
-    const shown = gallery(categories, recipes).map((g) => g.category);
+    const shown = listedCategories(categories, recipes);
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro is-category">

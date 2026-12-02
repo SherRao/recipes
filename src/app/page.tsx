@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CategoryChips } from "@/components/gallery/CategoryChips";
 import { Gallery } from "@/components/gallery/Gallery";
 import { getCategories, getRecipes, getScales, getSite } from "@/content";
-import { gallery } from "@/content/select";
+import { listedCategories } from "@/content/select";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     const site = await getSite();
@@ -14,7 +14,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
     };
 };
 
-/** The Gallery: the site's intro, the chip row, then every category's tile and cards. */
+/** The Gallery: the site's intro, the chip row, then each category's header and cards. */
 const Home = async () => {
     const [site, categories, scales, recipes] = await Promise.all([
         getSite(),
@@ -22,7 +22,7 @@ const Home = async () => {
         getScales(),
         getRecipes(),
     ]);
-    const shown = gallery(categories, recipes).map((g) => g.category);
+    const shown = listedCategories(categories, recipes);
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro">

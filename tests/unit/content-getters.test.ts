@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCategories, getRecipes, getScales, getSite, getSiteName, loadSectionForEditing } from "@/content";
 import { createFixturesRepository, setRepository, type ContentRepository } from "@/content/repository";
 import { fixtures } from "@/content/seed";
-import { gallery, mainCategory, recipesIn } from "@/content/select";
+import { gallery, listedCategories, mainCategory, recipesIn } from "@/content/select";
 
 const empty: ContentRepository = {
     get: async () => null,
@@ -93,10 +93,34 @@ describe("lenient selection for pages", () => {
         ]);
     });
 
-    it("leaves out uncategorized recipes and categories with nothing in them", () => {
+    it("groups the home page by main category, every recipe once, leaving out uncategorized ones", () => {
         const withEmpty = [...categories, { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." }];
         const groups = gallery(withEmpty, recipes);
-        expect(groups.map((g) => g.category.slug)).toEqual(["bougie", "instant", "no-cook", "mid", "crowd"]);
+        expect(groups.map((g) => [g.category.slug, g.recipes.map((r) => r.slug)])).toEqual([
+            ["bougie", ["pan-seared-steak"]],
+            ["instant", ["fancy-shin-ramyun"]],
+            ["no-cook", ["cucumber-tomato-salad", "chimichurri"]],
+            ["mid", ["mapo-tofu", "restaurant-mash"]],
+            ["crowd", ["crispy-smashed-potatoes"]],
+        ]);
         expect(groups.flatMap((g) => g.recipes.map((r) => r.slug))).not.toContain("plain-steamed-rice");
+    });
+
+    it("gives a chip to every category with a main or extra recipe, but none to an empty one", () => {
+        const withEmpty = [...categories, { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." }];
+        expect(listedCategories(withEmpty, recipes).map((c) => c.slug)).toEqual([
+            "bougie",
+            "instant",
+            "no-cook",
+            "mid",
+            "crowd",
+        ]);
+    });
+
+    it("keeps a category with only extra recipes in the chips but not in the home page's groups", () => {
+        const onlyExtras = recipes.map((r) => (r.category === "crowd" ? { ...r, category: "mid" } : r));
+        expect(recipesIn("crowd", onlyExtras, categories).length).toBeGreaterThan(0);
+        expect(listedCategories(categories, onlyExtras).map((c) => c.slug)).toContain("crowd");
+        expect(gallery(categories, onlyExtras).map((g) => g.category.slug)).not.toContain("crowd");
     });
 });

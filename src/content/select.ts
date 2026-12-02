@@ -16,10 +16,20 @@ export const mainCategory = (recipe: Pick<Recipe, "category">, categories: Categ
 export const recipesIn = (slug: string, recipes: Recipe[], categories: Category[]) =>
     recipes.filter((r) => mainCategory(r, categories) && (r.category === slug || r.alsoIn.includes(slug)));
 
-/** Each category with the recipes listed in it, in the owner's order, leaving out categories with none. */
+/**
+ * The categories with at least one recipe listed in them (as main or extra), in the owner's order: the chip row's
+ * categories, each of which has a page worth opening.
+ */
+export const listedCategories = (categories: Category[], recipes: Recipe[]) =>
+    categories.filter((c) => recipesIn(c.slug, recipes, categories).length > 0);
+
+/**
+ * The home page's groups: each category with the recipes whose main category it is, in the owner's order, so every
+ * recipe shows once. Categories that are no recipe's main one are left out (their extra recipes are on their own page).
+ */
 export const gallery = (categories: Category[], recipes: Recipe[]) =>
     categories
-        .map((category) => ({ category, recipes: recipesIn(category.slug, recipes, categories) }))
+        .map((category) => ({ category, recipes: recipes.filter((r) => r.category === category.slug) }))
         .filter((g) => g.recipes.length > 0);
 
 export const findRecipe = (slug: string, recipes: Recipe[]) => recipes.find((r) => r.slug === slug);
