@@ -8,26 +8,31 @@ Lets readers find recipes the way the owner sorts them: a photo gallery on the h
 
 ### Requirement: Home page is a photo gallery grouped by category
 
-The home page SHALL show the site's intro from the content store, then a row of category chips, then a grid of recipe cards. In the grid, every category that has at least one recipe SHALL appear in the owner's order as a category tile (its name and blurb) followed by the cards of its recipes.
+The home page SHALL show the site's intro from the content store, then a row of category chips, then the recipes grouped by category. Every category that is at least one recipe's main category SHALL appear in the owner's order as a header (its name as a heading, with its blurb) followed by the cards of the recipes whose main category it is, so each recipe appears once on the home page.
 
 #### Scenario: Opening the home page
 
 - **WHEN** a reader opens `/`
-- **THEN** they see the intro, the category chips, then the tile "Foods that are super bougie and annoying to make, but low key impress as fuck." with its blurb followed by its recipes' cards, then the other categories in the owner's order
+- **THEN** they see the intro, the category chips, then the header "Foods that are super bougie and annoying to make, but low key impress as fuck." with its blurb followed by the cards of the recipes whose main category it is, then the other categories in the owner's order
 
 #### Scenario: Empty category
 
 - **WHEN** a category exists but nothing is listed in it
-- **THEN** the home page shows neither a chip nor a tile for it
+- **THEN** the home page shows neither a chip nor a header for it
+
+#### Scenario: Category with only extra recipes
+
+- **WHEN** a category is no recipe's main category, but some recipes are also in it
+- **THEN** the home page shows its chip but no header for it, and its page lists those recipes
 
 ### Requirement: Category chips narrow the gallery
 
-The chip row SHALL hold one chip for everything and one chip per category that has at least one recipe, in the owner's order, each labelled with the category's short label. Picking a category's chip SHALL show the gallery with only that category's tile and recipes, at the category's address `/categories/<slug>`, with that chip marked as the current one. Picking the chip for everything SHALL return to `/`.
+The chip row SHALL hold one chip for everything and one chip per category that has at least one recipe, in the owner's order, each labelled with the category's short label. Picking a category's chip SHALL show only that category's recipes, at the category's address `/categories/<slug>`, with that chip marked as the current one. Picking the chip for everything SHALL return to `/`.
 
 #### Scenario: Picking the bougie chip
 
 - **WHEN** a reader on the home page picks the "bougie" chip
-- **THEN** the address becomes `/categories/bougie`, the grid shows only the bougie tile and its recipes, and the "bougie" chip is marked as current
+- **THEN** the address becomes `/categories/bougie`, the grid shows only the recipes in the bougie category, and the "bougie" chip is marked as current
 
 #### Scenario: Back to everything
 
@@ -50,12 +55,12 @@ Each category SHALL have a page at `/categories/<slug>`: the home page's gallery
 
 ### Requirement: A category lists its main and extra recipes
 
-A category SHALL list every recipe that has it as its main or an extra category, once each, in the order of the recipes section.
+A category's page SHALL list every recipe that has it as its main or an extra category, once each, in the order of the recipes section. The home page SHALL list each recipe once, under its main category only.
 
 #### Scenario: Steak in two categories
 
 - **WHEN** steak's main category is the bougie one and it's also in the large-group one
-- **THEN** steak is listed under both categories in the home page's grid and on both categories' pages
+- **THEN** steak is listed on both categories' pages, and once on the home page, under the bougie category
 
 ### Requirement: Recipe cards lead with the photo
 
@@ -63,7 +68,7 @@ Wherever a recipe is listed, its card SHALL show its photo, cropped around its f
 
 #### Scenario: Steak card under its extra category
 
-- **WHEN** a reader sees steak's card under the large-group category
+- **WHEN** a reader sees steak's card on the large-group category's page
 - **THEN** the card shows steak's photo, names the bougie category as steak's category and links to `/recipes/pan-seared-steak`
 
 #### Scenario: Time and cost on a card
@@ -100,7 +105,7 @@ The home page and each category page SHALL have a title, a description and Open 
 
 ### Requirement: Browsing pages are accessible
 
-The home page and category pages SHALL have no automatically detectable accessibility violations, with one main heading per page and a heading for each category tile. The chip row SHALL be a labelled navigation, and the current chip SHALL be announced as the current page.
+The home page and category pages SHALL have no automatically detectable accessibility violations, with one main heading per page and, on the home page, a heading for each category. The chip row SHALL be a labelled navigation, and the current chip SHALL be announced as the current page.
 
 #### Scenario: Automated accessibility check
 

@@ -3,7 +3,11 @@ import type { SectionRead } from "../../../src/lib/admin-contract";
 import type { Category } from "../../../src/content/types";
 import { callApi } from "./content-api";
 
-test("a category with no recipes has no chip or tile, and its own page says so", async ({ page, request, baseURL }) => {
+test("a category with no recipes has no chip or header, and its own page says so", async ({
+    page,
+    request,
+    baseURL,
+}) => {
     const api = (method: "GET" | "PUT", path: string, body?: unknown) =>
         callApi(request, baseURL!, method, path, { body });
     const { data, version } = (await (await api("GET", "/sections/categories")).json()) as SectionRead & {

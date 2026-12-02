@@ -22,7 +22,7 @@ export const RecipeCard = ({
     recipe: Recipe;
     categories: Category[];
     scales: Scale[];
-    /** h3 under a category tile's h2; h2 on a category's own page, under its h1. */
+    /** h3 under its category's h2 on the home page; h2 on a category's own page, under its h1. */
     heading?: "h2" | "h3";
     /** In the first row: loaded straight away. */
     priority?: boolean;

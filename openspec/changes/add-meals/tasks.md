@@ -50,7 +50,7 @@ Each numbered group is one PR, using the repo's conventions. Every group needs `
 ## 7. "Part of" links and browsing
 
 - [ ] 7.1 Add the "Part of" list to `src/app/recipes/[slug]/page.tsx` per design.md Decision 8, reading the `meals` getter. Verify with Playwright tests: steak links to `/meals/steak-night`, steamed rice links with `?with=steamed-rice` and opens with rice picked, mapo tofu shows none, seared mixed veg's own dish page doesn't show the Steak night note; and a fixtures-mode e2e that saves a new meal through the signed API and sees it under "Part of" on the next load.
-- [ ] 7.2 List meals in the Gallery (after each category's tile and before its recipes, meals-section order, categories with only meals get a chip and a tile, uncategorized meals hidden) and give the card a meal `kind` with the meal's own photo, the marker, default dish names and the default plate's time and cost from `mealDetails`. Verify with Playwright tests for each `browsing` scenario in this change and axe on `/` and the bougie category page.
+- [ ] 7.2 List meals in the Gallery (after each category's header and before its recipes, meals-section order, once on `/` under the main category, categories with only meals get a chip and a header, uncategorized meals hidden) and give the card a meal `kind` with the meal's own photo, the marker, default dish names and the default plate's time and cost from `mealDetails`. Verify with Playwright tests for each `browsing` scenario in this change and axe on `/` and the bougie category page.
 - [ ] 7.3 Add a fixtures-mode e2e that signs a `PUT` of Steak night's story and checks that the next load of `/meals/steak-night` shows it. Verify that `pnpm test:e2e` passes with no database configured.
 
 ## 8. Integration check

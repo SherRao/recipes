@@ -9,7 +9,7 @@ const CROWD =
 const NO_COOK = "Salads and stuff that doesn't involve any actual cooking cooking.";
 
 const chips = (page: Page) => page.getByRole("navigation", { name: "browse by vibe" });
-const tiles = (page: Page) => page.locator(".grid .tile h2:visible");
+const headers = (page: Page) => page.locator(".group-head h2:visible");
 /**
  * The cards' names on screen. After a client-side navigation, Next keeps the previous page mounted but hidden, so
  * only visible ones count.
@@ -17,7 +17,7 @@ const tiles = (page: Page) => page.locator(".grid .tile h2:visible");
 const cardNames = (page: Page) => page.locator(".grid .card :is(h2, h3):visible");
 
 test.describe("the home page", () => {
-    test("shows the intro, the chips, then each category's tile in the owner's order", async ({ page }) => {
+    test("shows the intro, the chips, then each category's header and cards in the owner's order", async ({ page }) => {
         await page.goto("/");
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
             "things i cook, sorted by how i actually think about them.",
@@ -30,29 +30,37 @@ test.describe("the home page", () => {
             "mid but slaps",
             "crowd",
         ]);
-        await expect(tiles(page)).toHaveText([
+        await expect(headers(page)).toHaveText([
             BOUGIE,
             "Foods that involve some sort of instant food or ready to make food, but are still bougie and fancy.",
             NO_COOK,
             "Foods that low key are kind of mid, but like are comforting and slap.",
             CROWD,
         ]);
-        // The first tile comes before its cards; the categories' tiles alternate sides.
-        const cells = await page
-            .locator(".grid > *")
+        // Each header comes first in its group, then the cards of the recipes whose main category it is (as h3s).
+        const groups = await page
+            .locator(".group")
             .evaluateAll((els) =>
-                els.map((el) =>
-                    el.classList.contains("tile") ? `tile:${el.querySelector("h2")!.textContent}` : "card",
-                ),
+                els.map((el) => [
+                    el.querySelector(":scope > .group-head h2")!.textContent,
+                    [...el.querySelectorAll(".card h3")].map((h) => h.textContent),
+                ]),
             );
-        expect(cells[0]).toBe(`tile:${BOUGIE}`);
-        expect(cells.at(-1)).toBe("card");
+        expect(groups).toEqual([
+            [BOUGIE, ["Pan-seared steak"]],
+            [expect.stringContaining("instant food"), ["Shin ramyun, but fancy"]],
+            [NO_COOK, ["Cucumber and tomato salad", "Chimichurri"]],
+            [expect.stringContaining("mid"), ["Mapo tofu", "Restaurant mash"]],
+            [CROWD, ["Crispy smashed potatoes"]],
+        ]);
     });
 
-    test("lists steak under both its categories, and hides plain steamed rice", async ({ page }) => {
+    test("lists every recipe once, under its main category, and hides plain steamed rice", async ({ page }) => {
         await page.goto("/");
-        await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(2);
+        await expect(cardNames(page)).toHaveCount(7);
+        await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
         await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
+        // Category pages still list their extra recipes: steak is bougie's and also crowd's.
         for (const slug of ["bougie", "crowd"]) {
             await page.goto(`/categories/${slug}`);
             await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
@@ -89,7 +97,7 @@ test.describe("the chips", () => {
 
         await chips(page).getByRole("link", { name: "everything" }).click();
         await expect(page).toHaveURL(/\/$/);
-        await expect(tiles(page)).toHaveCount(5);
+        await expect(headers(page)).toHaveCount(5);
         await expect(chips(page).getByRole("link", { name: "everything" })).toHaveAttribute("aria-current", "page");
     });
 
@@ -191,7 +199,7 @@ test("the build prerenders the home, category and dish pages", () => {
 
 test.describe("accessibility", () => {
     for (const url of ["/", "/categories/bougie"]) {
-        test(`${url} has no axe violations, one main heading and a heading per tile`, async ({ page }) => {
+        test(`${url} has no axe violations, one main heading and a heading per category`, async ({ page }) => {
             await page.goto(url);
             await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
             const { violations } = await new AxeBuilder({ page }).analyze();
