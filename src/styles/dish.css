@@ -353,6 +353,14 @@
     inset: 0;
     z-index: 75;
     background: var(--scrim);
+    /* It fades in as the sheet slides up. Opacity only, so reduced motion keeps it. */
+    transition: opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+    .scrim {
+        opacity: 0;
+    }
 }
 
 .menu[data-sheet] {

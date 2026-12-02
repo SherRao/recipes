@@ -319,6 +319,23 @@ test.describe("the sheet on a phone", () => {
         await expect(title(page)).toHaveText("Pan-seared steak, normal, for 2.");
     });
 
+    test("dims the page behind it gradually as it slides up", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        const fades = await word(title(page), "normal").evaluate(async (button: HTMLElement) => {
+            button.click();
+            await new Promise(requestAnimationFrame);
+            return document
+                .querySelector(".scrim")!
+                .getAnimations()
+                .map((a) => [(a as CSSTransition).transitionProperty, (a.effect as KeyframeEffect).getKeyframes()]);
+        });
+        expect(fades).toEqual([
+            ["opacity", [expect.objectContaining({ opacity: "0" }), expect.objectContaining({ opacity: "1" })]],
+        ]);
+        await expect.poll(() => page.locator(".scrim").evaluate((s) => getComputedStyle(s).opacity)).toBe("1");
+    });
+
     test("a flick dismisses it, a short slow drag springs back", async ({ page }) => {
         await page.goto(STEAK);
         await ready(page);
