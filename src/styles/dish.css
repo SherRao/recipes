@@ -295,6 +295,8 @@
     background: none;
     text-align: left;
     cursor: pointer;
+    /* :active gives the press its own fill, so no grey flash on top of it. */
+    -webkit-tap-highlight-color: transparent;
 }
 
 .mi > span:not(.mi-check) {

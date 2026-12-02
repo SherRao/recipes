@@ -12,12 +12,16 @@ export const focusPosition = (photo: Pick<Photo, "focus">) =>
 export const PhotoCrop = ({
     photo,
     sizes,
-    priority = false,
+    load = "lazy",
     decorative = false,
 }: {
     photo: Photo;
     sizes: string;
-    priority?: boolean;
+    /**
+     * Lazy below the fold. "eager" for a few photos above it, fetched first; "preload" for a page's one main photo,
+     * also requested from the head. (Next 16 deprecated `priority` for these.)
+     */
+    load?: "lazy" | "eager" | "preload";
     /** A thumbnail next to text that already names the dish: hidden from screen readers. */
     decorative?: boolean;
 }) => (
@@ -26,7 +30,9 @@ export const PhotoCrop = ({
         alt={decorative ? "" : photo.alt}
         fill
         sizes={sizes}
-        priority={priority}
+        preload={load === "preload"}
+        loading={load === "eager" ? "eager" : undefined}
+        fetchPriority={load === "lazy" ? undefined : "high"}
         style={{ objectFit: "cover", objectPosition: focusPosition(photo) }}
     />
 );

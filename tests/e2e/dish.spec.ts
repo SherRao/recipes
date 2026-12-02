@@ -85,6 +85,15 @@ test.describe("a recipe's dish page", () => {
         expect(await text(".ing .n")).toContain("8 oz");
     });
 
+    test("preloads its photo, and only its photo", async ({ page }) => {
+        await page.goto(MAPO);
+        const preloads = page.locator('link[rel="preload"][as="image"]');
+        await expect(preloads).toHaveCount(1);
+        await expect(preloads).toHaveAttribute("imagesrcset", /mapo/);
+        await expect(page.locator(".solo img")).toHaveAttribute("fetchpriority", "high");
+        await expect(page.locator(".thumb img")).toHaveAttribute("loading", "lazy");
+    });
+
     test("crops mapo tofu's photo around its focal point, with nothing tappable on it", async ({ page }) => {
         await page.goto(MAPO);
         const photo = page.locator(".solo img");

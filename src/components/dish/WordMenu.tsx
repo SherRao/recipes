@@ -39,16 +39,22 @@ export const WordMenu = ({
         const { sheet } = open;
         const reduced = matches(REDUCED_MOTION);
         menu.toggleAttribute("data-sheet", sheet);
+        // The popover's size only changes with the window, so it's measured on opening and on resize. Scrolling just
+        // reads the word's position and writes the menu's, with no layout forced in between.
+        let width = 0;
+        let height = 0;
+        const measure = () => {
+            menu.style.left = "0px";
+            menu.style.top = "0px";
+            width = menu.offsetWidth;
+            height = menu.offsetHeight;
+        };
         const place = () => {
             if (sheet) {
                 menu.style.cssText = "";
                 return;
             }
             const r = open.invoker.getBoundingClientRect();
-            menu.style.left = "0px";
-            menu.style.top = "0px";
-            const width = menu.offsetWidth;
-            const height = menu.offsetHeight;
             const left = Math.min(Math.max(r.left, 12), window.innerWidth - width - 12);
             let top = r.bottom + 8;
             let up = false;
@@ -63,6 +69,7 @@ export const WordMenu = ({
             const originX = Math.min(Math.max(r.left + r.width / 2 - left, 0), width);
             menu.style.transformOrigin = `${originX}px ${up ? "100%" : "0"}`;
         };
+        if (!sheet) measure();
         place();
         menu.animate(
             reduced
@@ -79,11 +86,15 @@ export const WordMenu = ({
         const target = open.focus === "last" ? items.at(-1) : (items.find((i) => i.ariaChecked === "true") ?? items[0]);
         target?.focus({ preventScroll: true });
         if (sheet) document.documentElement.setAttribute("data-lock", "");
+        const resize = () => {
+            if (!sheet) measure();
+            place();
+        };
         window.addEventListener("scroll", place, { passive: true });
-        window.addEventListener("resize", place);
+        window.addEventListener("resize", resize);
         return () => {
             window.removeEventListener("scroll", place);
-            window.removeEventListener("resize", place);
+            window.removeEventListener("resize", resize);
             document.documentElement.removeAttribute("data-lock");
         };
     }, [isOpen, open]);

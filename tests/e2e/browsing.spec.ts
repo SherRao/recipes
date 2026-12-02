@@ -187,6 +187,14 @@ test.describe("a category page", () => {
 });
 
 test.describe("recipe cards", () => {
+    test("load the first row's photos straight away and the rest lazily", async ({ page }) => {
+        await page.goto("/");
+        const images = page.locator(".grid .card img");
+        await expect(images.first()).not.toHaveAttribute("loading", "lazy");
+        await expect(images.first()).toHaveAttribute("fetchpriority", "high");
+        await expect(images.last()).toHaveAttribute("loading", "lazy");
+    });
+
     test("steak's card under the large-group category: photo, bougie, 30 min, $$", async ({ page }) => {
         await page.goto("/categories/crowd");
         const card = page
