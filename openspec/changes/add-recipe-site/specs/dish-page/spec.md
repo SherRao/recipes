@@ -50,7 +50,12 @@ On a recipe's dish page, the photo SHALL be shown as it is, with no spots, label
 
 ### Requirement: Blank details are left out
 
-A detail the owner left blank SHALL NOT be shown, and the page SHALL NOT show a made-up value for it.
+A detail the owner left blank SHALL NOT be shown, and the page SHALL NOT show a made-up value for it. Each detail SHALL be shown once: total time and cost in the line above the title, and hands-on time, travelling well and how long it holds in a details line that is left out when all of those are blank.
+
+#### Scenario: Each fact once
+
+- **WHEN** a reader opens steak, which takes 30 minutes, 20 of them hands-on, at $$
+- **THEN** 30 min and $$ are shown above the title, and the details line says only 20 min hands-on
 
 #### Scenario: Rice with no time
 
@@ -148,7 +153,12 @@ Every quantity, including both ends of a range, SHALL be multiplied by the chose
 #### Scenario: Doubling steak
 
 - **WHEN** steak serves 2 and the reader picks 4 from the servings word
-- **THEN** the title ends "for 4.", "2 tbsp oil" reads "4 tbsp oil", and "salt, to taste" is unchanged
+- **THEN** the title ends "for 4.", "2 tbsp oil" reads "4 tbsp oil", "salt, to taste" is unchanged, the ingredients say they're scaled from 2 and the method says cook times stay the same
+
+#### Scenario: At the recipe's own servings
+
+- **WHEN** steak is shown for 2, its own servings
+- **THEN** nothing under the Ingredients and Method headings repeats the servings
 
 #### Scenario: Scaling a range
 
