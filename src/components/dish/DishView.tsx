@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { costLabel, formatCost, formatHours, formatMinutes } from "@/content/format";
+import { costLabel, formatCost, formatHours, formatMinutes, NBSP } from "@/content/format";
 import { formatAmount } from "@/content/quantities";
 import { levelNotes, noteFor, resolveDetails, shownLines } from "@/content/scales";
 import { paragraphs } from "@/content/select";
 import { titleParts, type TitlePart } from "@/content/title";
+import { typeset } from "@/content/typeset";
 import type { Category, Details, Recipe, Scale } from "@/content/types";
 import { readVersion, servingsRange, versionAnnouncement, writeVersion, type Version } from "@/content/version";
 import { matches, NARROW, replaceSearch, useHydrated, useSearch } from "./browser";
@@ -75,7 +76,10 @@ export const DishView = ({ recipe, scales, category }: Props) => {
     const titleRef = useRef<HTMLHeadingElement>(null);
     const barRef = useRef<HTMLDivElement>(null);
 
-    const parts = titleParts(recipe.name, scales, chosen, serves);
+    // The owner's words are typeset (curly quotes); the title's own commas and "for" are already right.
+    const parts = titleParts(typeset(recipe.name), scales, chosen, serves).map((p) =>
+        p.kind === "level" ? { ...p, text: typeset(p.text) } : p,
+    );
     const details = resolveDetails(recipe, chosen);
     const notes = levelNotes(recipe, chosen);
     const ingredients = shownLines(recipe.ingredients, chosen);
@@ -86,9 +90,12 @@ export const DishView = ({ recipe, scales, category }: Props) => {
         ...scales.map((scale) => ({
             key: scale.id,
             id: menuId(scale.id),
-            label: scale.name,
+            label: typeset(scale.name),
             current: chosen[scale.id],
-            items: scale.levels.map((l) => ({ value: l.id, name: l.name, note: noteFor(recipe, scale.id, l.id) })),
+            items: scale.levels.map((l) => {
+                const note = noteFor(recipe, scale.id, l.id);
+                return { value: l.id, name: typeset(l.name), note: note && typeset(note) };
+            }),
         })),
         {
             key: "serves",
@@ -163,7 +170,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
         return Word;
     };
 
-    const story = paragraphs(recipe.story);
+    const story = paragraphs(recipe.story).map(typeset);
     const scaled = serves !== base;
 
     return (
@@ -175,7 +182,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                             <p className="kick">
                                 {category && (
                                     <Link className="cat" href={`/categories/${category.slug}`}>
-                                        {category.short}
+                                        {typeset(category.short)}
                                     </Link>
                                 )}
                                 <Facts details={details} />
@@ -213,7 +220,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                                     const level = scale.levels.find((l) => l.id === n.level)!;
                                     return (
                                         <li key={n.scale}>
-                                            <b>{level.name}:</b> {n.text}
+                                            <b>{typeset(level.name)}:</b> {typeset(n.text)}
                                         </li>
                                     );
                                 })}
@@ -221,13 +228,14 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                         )}
                         <ul className="ing">
                             {ingredients.map((line) => {
-                                const amount = [formatAmount(line, base, serves), line.unit].filter(Boolean).join(" ");
+                                // The amount and its unit stay on one line: "400 g", not "400" then "g".
+                                const amount = [formatAmount(line, base, serves), line.unit].filter(Boolean).join(NBSP);
                                 return (
                                     <li key={line.id}>
                                         <span className="q">{amount}</span>{" "}
                                         <span className="t">
-                                            {line.item}
-                                            {line.note && <span className="n">, {line.note}</span>}
+                                            {typeset(line.item)}
+                                            {line.note && <span className="n">, {typeset(line.note)}</span>}
                                         </span>
                                     </li>
                                 );
@@ -241,7 +249,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                         {scaled && <p className="sec-sub">Cook times stay the same.</p>}
                         <ol className="steps">
                             {steps.map((step, i) => (
-                                <li key={`${i}-${step.text}`}>{step.text}</li>
+                                <li key={`${i}-${step.text}`}>{typeset(step.text)}</li>
                             ))}
                         </ol>
                     </section>

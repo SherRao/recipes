@@ -95,6 +95,20 @@ Each recipe's slug SHALL be unique, lowercase words joined by dashes, and SHALL 
 - **WHEN** the owner renames "Pan-seared steak" to "Pan-seared steak, the good one"
 - **THEN** its page stays at `/recipes/pan-seared-steak`
 
+### Requirement: The owner's text is typeset when shown
+
+Wherever the site shows text the owner typed (site copy, category names and blurbs, recipe names, stories, lines and notes, level and scale names), straight quotes SHALL be shown as curly quotes and apostrophes, three dots as an ellipsis, and a number SHALL stay on the same line as a unit after it. A quote mark right after a number SHALL stay straight, as feet or inches, unless it closes a quote. The stored content SHALL stay as the owner typed it.
+
+#### Scenario: Apostrophes in a category name
+
+- **WHEN** a category is named "Salads and stuff that doesn't involve any actual cooking cooking."
+- **THEN** the site shows "doesn’t", and the content API still returns "doesn't"
+
+#### Scenario: Measurements
+
+- **WHEN** an ingredient's note reads `a 12" cast iron, or 1¼ inches thick`
+- **THEN** the 12" keeps its straight mark and "1¼ inches" doesn't break across lines
+
 ### Requirement: Categories are the owner's own
 
 Categories SHALL be defined by the owner, each with a name, a short label for its chip (at most 24 characters, like "bougie"), a unique slug and a blurb in the owner's voice, and SHALL be shown in the order the owner sets. Renaming a category SHALL NOT change its slug or which recipes are in it.

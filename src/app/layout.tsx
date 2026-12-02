@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { getSite, getSiteName } from "@/content";
+import { typeset } from "@/content/typeset";
 import { bricolage } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
@@ -11,9 +12,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
         const site = await getSite();
         return {
             metadataBase: new URL(site.url),
-            title: { default: site.name, template: `%s · ${site.name}` },
-            description: site.description,
-            openGraph: { siteName: site.name, type: "website" },
+            title: { default: typeset(site.name), template: `%s · ${typeset(site.name)}` },
+            description: typeset(site.description),
+            openGraph: { siteName: typeset(site.name), type: "website" },
         };
     } catch {
         return { title: "recipes" };
@@ -28,7 +29,7 @@ export const viewport: Viewport = {
 };
 
 const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>) => {
-    const name = await getSiteName();
+    const name = typeset(await getSiteName());
     return (
         <html lang="en" className={bricolage.variable}>
             <body>

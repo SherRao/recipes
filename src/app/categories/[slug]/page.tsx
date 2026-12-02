@@ -4,6 +4,7 @@ import { CategoryChips } from "@/components/gallery/CategoryChips";
 import { CategoryCards } from "@/components/gallery/Gallery";
 import { getCategories, getRecipes, getScales } from "@/content";
 import { findCategory, listedCategories, recipesIn } from "@/content/select";
+import { typeset } from "@/content/typeset";
 
 /**
  * Every category's slug, so category pages are prerendered. Cache Components fails the build on an empty list, so
@@ -21,11 +22,11 @@ export const generateMetadata = async ({ params }: PageProps<"/categories/[slug]
     if (!category) return {};
     const first = recipesIn(slug, recipes, categories)[0];
     return {
-        title: category.short,
-        description: category.blurb,
+        title: typeset(category.short),
+        description: typeset(category.blurb),
         openGraph: {
-            title: category.name,
-            description: category.blurb,
+            title: typeset(category.name),
+            description: typeset(category.blurb),
             url: `/categories/${slug}`,
             images: first ? [{ url: first.photo.src, alt: first.photo.alt }] : undefined,
         },
@@ -44,8 +45,8 @@ const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro is-category">
-                <h1>{category.name}</h1>
-                <p>{category.blurb}</p>
+                <h1>{typeset(category.name)}</h1>
+                <p>{typeset(category.blurb)}</p>
             </section>
             <CategoryChips categories={shown} current={slug} />
             {listed.length ? (

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { sign, type RevisionsPage, type SectionRead } from "../../../src/lib/admin-contract";
+import { typeset } from "../../../src/content/typeset";
 import type { Recipe } from "../../../src/content/types";
 import { callApi, TEST_API_ENV } from "./content-api";
 
@@ -22,10 +23,13 @@ test("a signed save of steak's story through the content API shows on the next p
     const { data, version } = (await read.json()) as SectionRead & { data: Recipes };
     const steak = data.recipes.find((r) => r.slug === "pan-seared-steak")!;
     const before = steak.story;
+    // The API returns the story as typed ("that's"); the page shows it typeset ("that’s").
+    expect(before).toContain("that's");
+    const shown = typeset(before.split("\n")[0]);
     const story = `a story from the content api, ${Date.now()}.`;
 
     await page.goto(STEAK);
-    await expect(page.getByText(before.split("\n")[0])).toBeVisible();
+    await expect(page.getByText(shown)).toBeVisible();
 
     const edited = { recipes: data.recipes.map((r) => (r === steak ? { ...r, story } : r)) };
     const saved = await api("PUT", "/sections/recipes", { body: { data: edited, version } });
@@ -44,7 +48,7 @@ test("a signed save of steak's story through the content API shows on the next p
     expect(restored.status()).toBe(200);
 
     await page.goto(STEAK);
-    await expect(page.getByText(before.split("\n")[0])).toBeVisible();
+    await expect(page.getByText(shown)).toBeVisible();
     await expect(page.getByText(story)).toHaveCount(0);
 });
 

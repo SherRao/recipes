@@ -4,6 +4,7 @@ import { DishView } from "@/components/dish/DishView";
 import { getCategories, getRecipes, getScales } from "@/content";
 import { scalesOf } from "@/content/scales";
 import { excerpt, findRecipe, mainCategory } from "@/content/select";
+import { typeset } from "@/content/typeset";
 
 /**
  * Every recipe's slug, so known dish pages are prerendered. Cache Components fails the build on an empty list, so with
@@ -18,13 +19,14 @@ export const generateMetadata = async ({ params }: PageProps<"/recipes/[slug]">)
     const { slug } = await params;
     const recipe = findRecipe(slug, await getRecipes());
     if (!recipe) return {};
-    const description = excerpt(recipe.story);
+    const description = typeset(excerpt(recipe.story));
+    const title = typeset(recipe.name);
     return {
-        title: recipe.name,
+        title,
         description,
         openGraph: {
             type: "article",
-            title: recipe.name,
+            title,
             description,
             url: `/recipes/${slug}`,
             images: [{ url: recipe.photo.src, alt: recipe.photo.alt }],

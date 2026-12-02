@@ -6,7 +6,7 @@ import path from "node:path";
 const BOUGIE = "Foods that are super bougie and annoying to make, but low key impress as fuck.";
 const CROWD =
     "Foods that are really good to make for a large group of people, are kind of easy to make and impress as well and everyone loves them.";
-const NO_COOK = "Salads and stuff that doesn't involve any actual cooking cooking.";
+const NO_COOK = "Salads and stuff that doesn\u2019t involve any actual cooking cooking.";
 
 const chips = (page: Page) => page.getByRole("navigation", { name: "browse by vibe" });
 const headers = (page: Page) => page.locator(".group-head h2:visible");

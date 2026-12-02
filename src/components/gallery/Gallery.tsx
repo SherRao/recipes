@@ -1,4 +1,5 @@
 import { gallery } from "@/content/select";
+import { typeset } from "@/content/typeset";
 import type { Category, Recipe, Scale } from "@/content/types";
 import { RecipeCard } from "./RecipeCard";
 
@@ -14,8 +15,8 @@ export const Gallery = ({ categories, recipes, scales }: Props) => (
         {gallery(categories, recipes).map(({ category, recipes: listed }, i) => (
             <section key={category.slug} className="group" aria-labelledby={`group-${category.slug}`}>
                 <header className="group-head">
-                    <h2 id={`group-${category.slug}`}>{category.name}</h2>
-                    <p>{category.blurb}</p>
+                    <h2 id={`group-${category.slug}`}>{typeset(category.name)}</h2>
+                    <p>{typeset(category.blurb)}</p>
                 </header>
                 <div className="grid">
                     {listed.map((r, j) => (

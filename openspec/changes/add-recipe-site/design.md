@@ -86,6 +86,7 @@ type Recipe = {
 - **Scale order in `scales` is the order the title names the levels** ("fat-ass and unhinged"), and since a multiselect stores values in the options' order, that is the order of the scales section. That's acceptable: Richness before Heat everywhere is fine, and it makes override precedence (Decision 3) predictable.
 - **The photo is required** (Decision 11).
 - **Plain-text story.** Paragraphs only, no markdown, so the owner can't break the layout and the description for link previews is just the first sentences.
+- **Typeset when shown, stored as typed.** The owner types on a keyboard, so names, blurbs, stories, lines and notes arrive with straight quotes and "...". One pure function, `typeset` (`src/content/typeset.ts`), turns them into curly quotes and "…" and keeps a number with its unit ("8 oz") wherever the site shows owner text, including page titles and link previews. Stored content is never rewritten, so the editor shows what was typed. A quote right after a number with no letter after it stays straight, so 5' and 12" measurements read as feet and inches. The site's own time and amount formatting ("30 min", "400 g") joins number and unit with a non-breaking space too.
 - **Search readiness.** Details are numbers and a three-value tier, categories are slugs, ingredients have item text, so `add-prompt-search` can filter with plain code. Blank details stay absent rather than zero, so estimates can fill them later without ever overwriting an owner value.
 
 ### 3. Scale levels are tagged with `scale:level` tokens
