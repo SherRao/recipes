@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { matches, REDUCED_MOTION } from "./browser";
 
 export type MenuItem = { value: string; name: string; note?: string };
@@ -20,7 +20,8 @@ const FLICK = 0.11;
  * One word's menu (the WAI-ARIA menu button pattern): a popover anchored to the word on wide screens, a bottom sheet
  * with 52px rows on phones. Arrow keys, Home, End and type-ahead move between items, Enter or Space picks, Escape
  * closes and gives focus back to the word, Tab closes. On a phone the sheet can also be dragged down to dismiss it.
- * Always in the page (hidden when closed), so the words' aria-controls always point at it.
+ * Always in the page (hidden when closed), so the words' aria-controls always point at it. Closing takes effect at once
+ * (focus, the address, aria-expanded); only the look lags: the menu animates out, inert, and is hidden after.
  */
 export const WordMenu = ({
     spec,
@@ -35,6 +36,15 @@ export const WordMenu = ({
 }) => {
     const ref = useRef<HTMLDivElement>(null);
     const isOpen = open?.key === spec.key;
+    // While it animates out: on screen but inert, with the scrim it had.
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    const [exiting, setExiting] = useState(false);
+    const [sheetShown, setSheetShown] = useState(false);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        setExiting(!isOpen);
+    }
+    if (isOpen && open.sheet !== sheetShown) setSheetShown(open.sheet);
 
     // Place it, animate it in and focus an item: DOM work only, once per opening.
     useLayoutEffect(() => {
@@ -42,6 +52,8 @@ export const WordMenu = ({
         if (!isOpen || !menu || !open) return;
         const { sheet } = open;
         const reduced = matches(REDUCED_MOTION);
+        // Reopened while animating out: it comes back from where it got to.
+        const from = { transform: menu.style.transform, opacity: menu.style.opacity };
         for (const animation of menu.getAnimations()) animation.cancel();
         menu.style.cssText = "";
         menu.toggleAttribute("data-sheet", sheet);
@@ -74,17 +86,17 @@ export const WordMenu = ({
         };
         if (!sheet) measure();
         place();
-        menu.animate(
-            reduced
-                ? [{ opacity: 0 }, { opacity: 1 }]
-                : sheet
-                  ? [{ transform: "translateY(100%)" }, { transform: "none" }]
-                  : [
-                        { opacity: 0, transform: "scale(0.96)" },
-                        { opacity: 1, transform: "none" },
-                    ],
-            { duration: sheet ? 280 : 170, easing: sheet ? EASE_DRAWER : EASE },
-        );
+        const frames: Keyframe[] = reduced
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : sheet
+              ? [{ transform: "translateY(100%)" }, { transform: "none" }]
+              : [
+                    { opacity: 0, transform: "scale(0.96)" },
+                    { opacity: 1, transform: "none" },
+                ];
+        if (from.transform && "transform" in frames[0]) frames[0].transform = from.transform;
+        if (from.opacity && "opacity" in frames[0]) frames[0].opacity = from.opacity;
+        menu.animate(frames, { duration: sheet ? 280 : 170, easing: sheet ? EASE_DRAWER : EASE });
         const items = [...menu.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]")];
         const target = open.focus === "last" ? items.at(-1) : (items.find((i) => i.ariaChecked === "true") ?? items[0]);
         target?.focus({ preventScroll: true });
@@ -101,6 +113,37 @@ export const WordMenu = ({
             document.documentElement.removeAttribute("data-lock");
         };
     }, [isOpen, open]);
+
+    // Animate out from wherever it is (mid-opening, mid-drag): the sheet slides down, the popover shrinks a little
+    // toward its word and fades, and with reduced motion either just fades. Exits are quicker than entrances.
+    useLayoutEffect(() => {
+        const menu = ref.current;
+        if (!exiting || !menu) return;
+        const sheet = menu.hasAttribute("data-sheet");
+        const style = getComputedStyle(menu);
+        const from = { transform: style.transform, opacity: style.opacity };
+        for (const animation of menu.getAnimations()) animation.cancel();
+        const exit = menu.animate(
+            matches(REDUCED_MOTION)
+                ? [{ opacity: from.opacity }, { opacity: 0 }]
+                : sheet
+                  ? [{ transform: from.transform }, { transform: "translateY(100%)" }]
+                  : [from, { opacity: 0, transform: "scale(0.97)" }],
+            { duration: sheet ? 200 : 120, easing: sheet ? EASE_DRAWER : EASE, fill: "forwards" },
+        );
+        exit.onfinish = () => setExiting(false);
+        return () => {
+            // Reopened before it finished: keep where it got to for the opening to start from.
+            if (exit.playState !== "finished") {
+                try {
+                    exit.commitStyles();
+                } catch {
+                    // Not rendered (the page was hidden): the opening starts from scratch.
+                }
+            }
+            exit.cancel();
+        };
+    }, [exiting]);
 
     // Dragging the sheet down dismisses it: it follows the finger, resists being pulled up, and goes if it's dragged
     // far enough or flicked; otherwise it springs back. A list that scrolls keeps its rows for scrolling, so then only
@@ -148,15 +191,9 @@ export const WordMenu = ({
             const velocity = dy / Math.max(e.timeStamp - t, 1);
             const from = menu.style.transform;
             const reduced = matches(REDUCED_MOTION);
-            if (dy > Math.min(120, menu.offsetHeight / 3) || (dy > 0 && velocity > FLICK)) {
-                const out = menu.animate(
-                    reduced
-                        ? [{ opacity: 1 }, { opacity: 0 }]
-                        : [{ transform: from }, { transform: "translateY(100%)" }],
-                    { duration: 200, easing: EASE, fill: "forwards" },
-                );
-                out.onfinish = () => onClose(true);
-            } else {
+            // Dismissed, it animates out from where the finger left it.
+            if (dy > Math.min(120, menu.offsetHeight / 3) || (dy > 0 && velocity > FLICK)) onClose(true);
+            else {
                 menu.style.transform = "";
                 if (!reduced)
                     menu.animate([{ transform: from }, { transform: "none" }], { duration: 280, easing: EASE_DRAWER });
@@ -221,14 +258,22 @@ export const WordMenu = ({
 
     return (
         <>
-            {isOpen && open?.sheet && <div className="scrim" aria-hidden="true" onClick={() => onClose(true)} />}
+            {(isOpen || exiting) && sheetShown && (
+                <div
+                    className="scrim"
+                    aria-hidden="true"
+                    data-closing={exiting || undefined}
+                    onClick={() => onClose(true)}
+                />
+            )}
             <div
                 ref={ref}
                 className="menu"
                 id={spec.id}
                 role="menu"
                 aria-label={spec.label}
-                hidden={!isOpen}
+                hidden={!isOpen && !exiting}
+                inert={exiting}
                 onKeyDown={onKeyDown}
             >
                 <span className="menu-label" aria-hidden="true">

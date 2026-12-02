@@ -357,6 +357,13 @@
     transition: opacity 200ms var(--ease-out);
 }
 
+/* It fades out with the sheet, and lets taps through to the page meanwhile. */
+.scrim[data-closing] {
+    opacity: 0;
+    transition-timing-function: var(--ease-drawer);
+    pointer-events: none;
+}
+
 @starting-style {
     .scrim {
         opacity: 0;

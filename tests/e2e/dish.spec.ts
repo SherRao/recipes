@@ -442,6 +442,85 @@ test.describe("keyboard", () => {
     });
 });
 
+test.describe("closing a menu", () => {
+    test("takes effect at once, and the menu is hidden once it has animated out", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await expect(item(page, "Richness", "Fat-ass")).toBeVisible();
+        const during = await item(page, "Richness", "Fat-ass").evaluate(async (button: HTMLElement) => {
+            button.click();
+            await new Promise(requestAnimationFrame);
+            const menu = button.closest<HTMLElement>("[role=menu]")!;
+            return {
+                focus: document.activeElement?.textContent,
+                search: location.search,
+                hidden: menu.hidden,
+                inert: menu.inert,
+            };
+        });
+        // Focus and the address change straight away, while the menu animates out, inert.
+        expect(during).toEqual({ focus: "fat-ass", search: "?richness=fat-ass", hidden: false, inert: true });
+        await expect(menu(page, "Richness")).toBeHidden();
+        await expect(page.locator(".menu[hidden]")).toHaveCount(2);
+        await expect(page.locator(".menu[inert], .scrim")).toHaveCount(0);
+        await expect(word(title(page), "fat-ass")).toHaveAttribute("aria-controls", /menu-richness$/);
+    });
+
+    test("and opening it again while it animates out brings it back", async ({ page }) => {
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await expect(item(page, "Richness", "Normal")).toBeFocused();
+        const during = await word(title(page), "normal").evaluate(async (button: HTMLElement) => {
+            document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            await new Promise(requestAnimationFrame);
+            const menu = document.getElementById(button.getAttribute("aria-controls")!)!;
+            const closing = menu.inert && !menu.hidden;
+            button.click();
+            return closing;
+        });
+        expect(during).toBe(true);
+        await page.waitForTimeout(400);
+        await expect(menu(page, "Richness")).toBeVisible();
+        await expect(page.locator(".menu[inert]")).toHaveCount(0);
+        await expect(item(page, "Richness", "Normal")).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(menu(page, "Richness")).toBeHidden();
+    });
+
+    test("only fades with reduced motion", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.goto(STEAK);
+        await ready(page);
+        await word(title(page), "normal").click();
+        await expect(item(page, "Richness", "Normal")).toBeFocused();
+        const frames = await menu(page, "Richness").evaluate(async (m) => {
+            // Once it has faded in.
+            await Promise.all(m.getAnimations().map((a) => a.finished));
+            document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            await new Promise(requestAnimationFrame);
+            return m.getAnimations().flatMap((a) => (a.effect as KeyframeEffect).getKeyframes());
+        });
+        expect(frames.map((f) => f.opacity)).toEqual(["1", "0"]);
+        expect(frames.some((f) => "transform" in f)).toBe(false);
+        await expect(menu(page, "Richness")).toBeHidden();
+    });
+
+    test("from the bar, when the bar hides", async ({ page }) => {
+        await page.goto(MAPO);
+        await ready(page);
+        await page.locator(".steps").scrollIntoViewIfNeeded();
+        await page.mouse.wheel(0, 300);
+        await expect(bar(page)).toBeVisible();
+        await word(bar(page), "mild").click();
+        await expect(menu(page, "Heat")).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(menu(page, "Heat")).toBeHidden();
+        await expect(page.locator(".menu[inert], .scrim")).toHaveCount(0);
+    });
+});
+
 test.describe("accessibility", () => {
     const check = async (page: Page) => {
         const { violations } = await new AxeBuilder({ page }).analyze();
