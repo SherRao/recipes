@@ -223,7 +223,7 @@ Without JavaScript, the page SHALL show the recipe at every scale's default leve
 
 ### Requirement: Title words work by keyboard and screen reader
 
-The title SHALL read as one sentence to screen readers. Each word that is a control SHALL be a menu button named by its word, usable with a keyboard alone, and closing its menu SHALL return focus to the word. The bar SHALL be unreachable while it's hidden. Changes to the lines shown SHALL be announced to screen readers.
+The title SHALL read as one sentence to screen readers. Each word that is a control SHALL be a menu button named by its word, usable with a keyboard alone, and closing its menu SHALL return focus to the word at once. A closing menu MAY animate out, but SHALL be unreachable by keyboard and screen readers from the moment it closes. The bar SHALL be unreachable while it's hidden. Changes to the lines shown SHALL be announced to screen readers.
 
 #### Scenario: Keyboard only
 
