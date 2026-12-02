@@ -261,6 +261,7 @@ Recipes and meals share one page type, the dish page. The UI reference is the ba
 - [A recipe can't be published before it's photographed] → Intended: the owner asked for a real photo with every dish. Fixtures carry stand-ins, and the owner can save a phone shot and replace it later.
 - [Phone photos crop badly in cards and the bar] → The focal point, one click in the admin, keeps the food in view; without one the crop is centred. Ten real photos should be checked on cards before launch (Open Questions).
 - [The title sentence gets long] → Only level words and servings join the name for a recipe, so it's one or two lines. `add-meals` names only changed dishes (its Decision 5), which kept round 3's worst case at three lines on desktop.
+- [The owner types a very long name or word] → Names, labels, blurbs and lines come from the admin app with no length limit beyond the chip label's 24 characters. A word too long for its column breaks inside it (the title, cards, card meta, the bar, the menus and the ingredient amounts) rather than make the page scroll sideways. A title word stays one piece unless it's wider than the line.
 - [Two copies of the controls on screen while the bar shows] → Same `titleParts` and the same menus, so they can't disagree; the bar is `inert` while hidden.
 - [Scaled amounts read oddly, like "2 cup"] → Units are printed as written; the owner writes units that read either way ("tbsp", "g", "cups"). No pluralization logic.
 

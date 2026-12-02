@@ -26,6 +26,7 @@
     color: var(--mute);
     font-size: 15.5px;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
 .kick .cat {
@@ -43,10 +44,14 @@
     text-wrap: balance;
 }
 
-/* A word that opens a menu: ink with a dotted underline. It only gets a fill when you touch it. */
+/*
+ * A word that opens a menu: ink with a dotted underline. It only gets a fill when you touch it. A box of its own, so a
+ * level name stays in one piece, and one no wider than the line, so a very long one still breaks.
+ */
 .tok {
     position: relative;
-    display: inline;
+    display: inline-block;
+    max-width: 100%;
     margin: 0 -0.06em;
     padding: 0 0.06em;
     border: 0;
@@ -61,7 +66,9 @@
     text-decoration-thickness: max(2px, 0.06em);
     text-underline-offset: 0.16em;
     text-decoration-skip-ink: none;
-    white-space: nowrap;
+    text-align: inherit;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -205,7 +212,9 @@
     line-height: 1.4;
 }
 
+/* An amount keeps its unit with it ("400 g"), so a very long unit breaks inside its column. */
 .ing .q {
+    overflow-wrap: anywhere;
     font-weight: 650;
     font-variant-numeric: tabular-nums;
 }
@@ -413,6 +422,7 @@
 }
 
 .hbar .say {
+    min-width: 0;
     max-width: none;
     font-size: 20px;
     font-weight: 650;

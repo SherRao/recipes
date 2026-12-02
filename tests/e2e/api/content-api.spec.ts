@@ -117,3 +117,76 @@ test("a level renamed through the content API shows on the next load of every di
         expect((await api("PUT", "/sections/scales", { data, version: next })).status()).toBe(200);
     }
 });
+
+test("very long names and words from the content API never make a page scroll sideways", async ({
+    page,
+    request,
+    baseURL,
+}) => {
+    const api = (method: "GET" | "PUT", path: string, body?: unknown) =>
+        callApi(request, baseURL!, method, path, { body });
+    const LONG = "grandmothersichuanpeppercornnumbingspicysauceversion";
+    type Named = { slug?: string; id?: string; name: string; short?: string };
+    type Categories = { categories: Named[] };
+    type Scales = { scales: { id: string; levels: Named[] }[] };
+    type Recipes = { recipes: (Named & { ingredients: { unit?: string; note?: string }[] })[] };
+    const edits: [string, (d: never) => void][] = [
+        [
+            "categories",
+            (d: Categories) => {
+                const mid = d.categories.find((c) => c.slug === "mid")!;
+                mid.name = `Foods that are mid but slap, ${LONG}.`;
+                mid.short = "midbutslapsreallyreally1";
+            },
+        ],
+        [
+            "scales",
+            (d: Scales) => {
+                d.scales[0].levels.find((l) => l.id === "fat-ass")!.name = "Fatassbutterbombextraordinaire";
+            },
+        ],
+        [
+            "recipes",
+            (d: Recipes) => {
+                const mapo = d.recipes.find((r) => r.slug === "mapo-tofu")!;
+                mapo.name = `Mapo tofu, the ${LONG} one`;
+                mapo.ingredients[0].unit = "tablespoonfulsish";
+                mapo.ingredients[0].note = LONG;
+            },
+        ],
+    ];
+    const restore: [string, unknown, string][] = [];
+    try {
+        for (const [key, edit] of edits) {
+            const { data, version } = (await (await api("GET", `/sections/${key}`)).json()) as SectionRead;
+            const changed = structuredClone(data);
+            edit(changed as never);
+            const saved = await api("PUT", `/sections/${key}`, { data: changed, version });
+            expect(saved.status()).toBe(200);
+            restore.unshift([key, data, ((await saved.json()) as { version: string }).version]);
+        }
+        const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        for (const width of [390, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const path of ["/", "/categories/mid"]) {
+                await page.goto(path);
+                await expect(page.getByText(LONG).first()).toBeVisible();
+                expect(await sideways()).toBe(0);
+            }
+            await page.goto("/recipes/mapo-tofu?richness=fat-ass");
+            const title = page.getByRole("heading", { level: 1 });
+            await title.getByRole("button", { name: "fatassbutterbombextraordinaire" }).click();
+            await expect(page.getByRole("menu", { name: "Richness" })).toBeVisible();
+            expect(await sideways()).toBe(0);
+            await page.keyboard.press("Escape");
+            await page.locator(".steps").scrollIntoViewIfNeeded();
+            await page.mouse.wheel(0, 300);
+            await expect(page.getByRole("region", { name: "This version" })).toBeVisible();
+            expect(await sideways()).toBe(0);
+        }
+    } finally {
+        for (const [key, data, version] of restore) {
+            expect((await api("PUT", `/sections/${key}`, { data, version })).status()).toBe(200);
+        }
+    }
+});

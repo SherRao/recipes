@@ -66,6 +66,8 @@ body {
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Names, blurbs and lines come from the admin app: a word too long for its column breaks instead of overflowing. */
+    overflow-wrap: break-word;
 }
 
 a,
