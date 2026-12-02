@@ -3,6 +3,7 @@ import { PhotoCrop } from "@/components/dish/PhotoCrop";
 import { costLabel, formatCost, formatMinutes } from "@/content/format";
 import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
 import { mainCategory } from "@/content/select";
+import { typeset } from "@/content/typeset";
 import type { Category, Recipe, Scale } from "@/content/types";
 
 /** The image widths a card shows at: four columns up to 1360px, two below 1024px. */
@@ -36,11 +37,11 @@ export const RecipeCard = ({
             </div>
             <Heading className="card-name">
                 <Link href={`/recipes/${recipe.slug}`} prefetch>
-                    {recipe.name}
+                    {typeset(recipe.name)}
                 </Link>
             </Heading>
             <p className="meta">
-                {category && <span>{category.short}</span>}
+                {category && <span>{typeset(category.short)}</span>}
                 {details.totalMinutes !== undefined && <span>{formatMinutes(details.totalMinutes)}</span>}
                 {details.cost !== undefined && (
                     <span>

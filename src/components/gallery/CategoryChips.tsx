@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { typeset } from "@/content/typeset";
 import type { Category } from "@/content/types";
 import { CurrentChipInView } from "./CurrentChipInView";
 
@@ -23,7 +24,7 @@ export const CategoryChips = ({ categories, current }: { categories: Category[];
                         prefetch
                         aria-current={current === c.slug ? "page" : undefined}
                     >
-                        {c.short}
+                        {typeset(c.short)}
                     </Link>
                 </li>
             ))}

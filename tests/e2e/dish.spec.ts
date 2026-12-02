@@ -64,6 +64,27 @@ test.describe("a recipe's dish page", () => {
         await expect(page.locator(".details")).toContainText("holds 3 hours");
     });
 
+    test("curls the owner's quotes and keeps numbers with their units", async ({ page }) => {
+        await page.goto("/recipes/cucumber-tomato-salad");
+        await expect(page.locator(".story")).toContainText("someone says “just bring something” and");
+        await expect(page.locator(".story")).toContainText("it’s the only step that matters.");
+        const text = (selector: string) =>
+            page
+                .locator(selector)
+                .first()
+                .evaluate((el) => el.textContent);
+        expect(await text(".details")).toContain("holds 3 hours");
+        await page.goto("/recipes/mapo-tofu");
+        expect(await text(".kick")).toMatch(/\d min/);
+        const amounts = await page.locator(".ing .q").allTextContents();
+        expect(amounts).toContain("400 g");
+        expect(amounts.filter((a) => / [a-z]+$/.test(a))).toEqual([]);
+        // Units in the owner's own words too: "about 8 oz each".
+        await page.goto(`${STEAK}?richness=healthy`);
+        await expect(page.locator(".ing .n").first()).toContainText("8 oz");
+        expect(await text(".ing .n")).toContain("8 oz");
+    });
+
     test("crops mapo tofu's photo around its focal point, with nothing tappable on it", async ({ page }) => {
         await page.goto(MAPO);
         const photo = page.locator(".solo img");

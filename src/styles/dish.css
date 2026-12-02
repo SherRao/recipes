@@ -327,6 +327,8 @@
 .mi-name {
     font-weight: 600;
     letter-spacing: -0.01em;
+    /* The servings menu's numbers line up. */
+    font-variant-numeric: tabular-nums;
 }
 
 .mi-note {

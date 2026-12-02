@@ -3,13 +3,15 @@ import { CategoryChips } from "@/components/gallery/CategoryChips";
 import { Gallery } from "@/components/gallery/Gallery";
 import { getCategories, getRecipes, getScales, getSite } from "@/content";
 import { listedCategories } from "@/content/select";
+import { typeset } from "@/content/typeset";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     const site = await getSite();
+    const [name, description] = [typeset(site.name), typeset(site.description)];
     return {
-        title: { absolute: site.name },
-        description: site.description,
-        openGraph: { title: site.name, description: site.description, url: "/" },
+        title: { absolute: name },
+        description,
+        openGraph: { title: name, description, url: "/" },
         alternates: { canonical: "/" },
     };
 };
@@ -26,8 +28,8 @@ const Home = async () => {
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro">
-                <h1>{site.tagline}</h1>
-                <p>{site.intro}</p>
+                <h1>{typeset(site.tagline)}</h1>
+                <p>{typeset(site.intro)}</p>
             </section>
             <CategoryChips categories={shown} />
             <Gallery categories={categories} recipes={recipes} scales={scales} />
