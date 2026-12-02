@@ -25,7 +25,7 @@ export const Gallery = ({ categories, recipes, scales }: Props) => (
                             recipe={r}
                             categories={categories}
                             scales={scales}
-                            priority={i === 0 && j < 4}
+                            eager={i === 0 && j < 4}
                         />
                     ))}
                 </div>
@@ -38,7 +38,7 @@ export const Gallery = ({ categories, recipes, scales }: Props) => (
 export const CategoryCards = ({ listed, categories, scales }: { listed: Recipe[] } & Omit<Props, "recipes">) => (
     <div className="grid is-filtered">
         {listed.map((r, i) => (
-            <RecipeCard key={r.slug} recipe={r} categories={categories} scales={scales} heading="h2" priority={i < 4} />
+            <RecipeCard key={r.slug} recipe={r} categories={categories} scales={scales} heading="h2" eager={i < 4} />
         ))}
     </div>
 );

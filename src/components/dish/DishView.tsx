@@ -200,7 +200,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                 </div>
                 <div className="fig-col">
                     <div className="solo">
-                        <PhotoCrop photo={recipe.photo} sizes="(max-width: 900px) 100vw, 45vw" priority />
+                        <PhotoCrop photo={recipe.photo} sizes="(max-width: 900px) 100vw, 45vw" load="preload" />
                     </div>
                 </div>
             </div>
