@@ -22,6 +22,11 @@ test.describe("the home page", () => {
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
             "things i cook, sorted by how i actually think about them.",
         );
+        // The intro is one short line, and the footer doesn't say the tagline again.
+        await expect(page.locator(".intro p")).toHaveText(
+            "by vibe, not cuisine, and every recipe goes from healthy to fat-ass, mild to unhinged.",
+        );
+        await expect(page.locator(".foot")).toHaveText("recipes");
         await expect(chips(page).getByRole("link")).toHaveText([
             "everything",
             "bougie",
