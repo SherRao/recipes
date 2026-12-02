@@ -46,6 +46,13 @@ html {
     scroll-padding-top: 80px;
 }
 
+/* On phones the dish page's bar is at the bottom, so focus has to stay clear of it there too. Matches dish.css. */
+@media (max-width: 767px) {
+    html:has(.dish-page) {
+        scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+}
+
 html[data-lock] {
     overflow: hidden;
 }
@@ -110,6 +117,11 @@ button {
 
 .skip:focus-visible {
     transform: none;
+}
+
+/* The skip link's target is focused so the next Tab starts there; it isn't a control, so it gets no ring. */
+main[tabindex="-1"]:focus {
+    outline: none;
 }
 
 .wrap {
