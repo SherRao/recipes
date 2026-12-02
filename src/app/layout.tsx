@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Analytics } from "@vercel/analytics/next";
 import { getSite, getSiteName } from "@/content";
 import { typeset } from "@/content/typeset";
 import { bricolage } from "./fonts";
@@ -47,6 +48,7 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                         <p>{name}</p>
                     </footer>
                 </div>
+                <Analytics />
             </body>
         </html>
     );
