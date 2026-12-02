@@ -187,6 +187,8 @@
     color: var(--mute);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
+    /* A long category label breaks rather than run into the next card. */
+    overflow-wrap: anywhere;
 }
 
 @media (hover: hover) and (pointer: fine) {
