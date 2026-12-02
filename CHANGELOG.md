@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/SherRao/recipes/compare/v0.1.1...v0.1.2) (2026-12-02)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @commitlint/config-conventional from 21.2.4 to 21.3.0 ([#20](https://github.com/SherRao/recipes/issues/20)) ([6987f27](https://github.com/SherRao/recipes/commit/6987f2741eb0d80cf7fe7fec555a2dc1831dbd33))
+
 ## [0.1.1](https://github.com/SherRao/recipes/compare/v0.1.0...v0.1.1) (2026-12-02)
 
 
