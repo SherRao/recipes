@@ -1,0 +1,339 @@
+/* The Gallery: the home page and the category pages (prototypes/home-answer-min, its idle state). */
+.intro {
+    padding: 48px 0 56px;
+}
+
+.intro h1 {
+    margin: 0;
+    max-width: 24ch;
+    font-size: clamp(40px, 4.4vw, 64px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.047em;
+    text-wrap: balance;
+}
+
+.intro p {
+    margin: 22px 0 0;
+    max-width: 60ch;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1.4;
+    text-wrap: pretty;
+}
+
+/* One category's page: its name is the heading. */
+.intro.is-category h1 {
+    max-width: 30ch;
+    font-size: clamp(32px, 3.4vw, 52px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+}
+
+.empty {
+    margin: 32px 0 0;
+    color: var(--mute);
+    font-size: 19px;
+}
+
+/* ---------- the chip row ---------- */
+.chips {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -40px;
+    padding: 12px 40px;
+    background: var(--bar);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+/* The row scrolls, which clips anything past its edges: 5px of room keeps a chip's focus ring whole. */
+.chips ul {
+    display: flex;
+    gap: 8px;
+    margin: -5px;
+    padding: 5px;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.chips ul::-webkit-scrollbar {
+    display: none;
+}
+
+/*
+ * When the row is wider than the screen, its edges fade to say it scrolls: the far edge until the row reaches its end,
+ * the near edge once it has left its start. The fades follow the row's own scroll position (a scroll-driven animation,
+ * no script), and a row that fits has no scroll range, so no fade. Focusing a chip scrolls it clear of a fade.
+ * Without scroll-driven animations the row is as before.
+ */
+@property --chips-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --chips-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes chips-fade-start {
+    from {
+        --chips-fade-start: 0px;
+    }
+    to {
+        --chips-fade-start: 32px;
+    }
+}
+
+@keyframes chips-fade-end {
+    from {
+        --chips-fade-end: 32px;
+    }
+    to {
+        --chips-fade-end: 0px;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .chips ul {
+        scroll-padding-inline: 32px;
+        -webkit-mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--chips-fade-start),
+            #000 calc(100% - var(--chips-fade-end)),
+            transparent
+        );
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            #000 var(--chips-fade-start),
+            #000 calc(100% - var(--chips-fade-end)),
+            transparent
+        );
+        animation-name: chips-fade-start, chips-fade-end;
+        /* Spelled out: a shorthand would set the duration to 0s, which a scroll-driven animation can't use. */
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self inline);
+        animation-range:
+            0 32px,
+            calc(100% - 32px) 100%;
+    }
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        color 150ms ease,
+        transform 120ms var(--ease-out);
+}
+
+.chip:active {
+    transform: scale(0.97);
+}
+
+.chip[aria-current="page"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+
+/* ---------- the grid ---------- */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 20px;
+    margin-top: 24px;
+}
+
+/* ---------- a category's group on the home page: a quiet header, then its cards ---------- */
+.group {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+
+.group + .group {
+    margin-top: 64px;
+}
+
+.group-head h2 {
+    margin: 0;
+    max-width: 40ch;
+    font-size: clamp(21px, 1.7vw, 25px);
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.group-head p {
+    margin: 8px 0 0;
+    max-width: 60ch;
+    color: var(--mute);
+    font-size: 16px;
+    line-height: 1.4;
+    text-wrap: pretty;
+}
+
+.card {
+    position: relative;
+}
+
+.clip {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--r);
+    background: var(--tile);
+    transform: translateZ(0);
+    transition: transform 140ms var(--ease-out);
+}
+
+/* Pressing a card sinks its photo a little, as a chip does. The name's link covers the card, so it's what's pressed. */
+@media (prefers-reduced-motion: no-preference) {
+    .card:active .clip {
+        transform: translateZ(0) scale(0.98);
+    }
+}
+
+.clip img {
+    transition: transform 260ms var(--ease-out);
+}
+
+.card-name {
+    margin: 14px 0 0;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+}
+
+.card-name a {
+    text-decoration: none;
+    /* The press is its own feedback, so no grey flash over the whole card. */
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* The name's link covers the whole card. */
+.card-name a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r);
+}
+
+.card-name a:focus-visible {
+    outline: none;
+}
+
+.card-name a:focus-visible::after {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin: 6px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    /* A long category label breaks rather than run into the next card. */
+    overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card:hover .clip img {
+        transform: scale(1.03);
+    }
+
+    .chip:hover {
+        border-color: var(--ink);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clip img,
+    .chip {
+        transition: none;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 1023px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 14px;
+    }
+}
+
+@media (max-width: 699px) {
+    .intro {
+        padding: 28px 0 36px;
+    }
+
+    .intro h1 {
+        font-size: 38px;
+        line-height: 1;
+    }
+
+    .intro p {
+        margin-top: 14px;
+        font-size: 17px;
+    }
+
+    .chips {
+        margin: 0 -16px;
+        padding: 10px 16px;
+    }
+
+    .group {
+        margin-top: 28px;
+        padding-top: 16px;
+    }
+
+    .group + .group {
+        margin-top: 44px;
+    }
+
+    .group .grid {
+        margin-top: 18px;
+    }
+
+    .group-head p {
+        font-size: 15px;
+    }
+
+    .card-name {
+        font-size: 17px;
+    }
+
+    .meta {
+        gap: 0 10px;
+        font-size: 13px;
+    }
+}

@@ -9,7 +9,8 @@
         ".next/",
         ".vercel/",
         "test-results/",
-        "tsconfig.tsbuildinfo"
+        "tsconfig.tsbuildinfo",
+        ".next-api/"
     ],
     "overrides": [
         {
