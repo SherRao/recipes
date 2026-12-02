@@ -38,8 +38,10 @@ test.describe("a recipe's dish page", () => {
         await expect(kick.getByRole("link", { name: "bougie" })).toHaveAttribute("href", "/categories/bougie");
         await expect(kick).toContainText("30 min");
         await expect(kick).toContainText("$$");
-        await expect(page.locator(".details")).toContainText("30 min total");
-        await expect(page.locator(".details")).toContainText("20 min hands-on");
+        // Each fact once: time and cost above the title, only the rest in the details line.
+        await expect(page.locator(".details")).toHaveText("20 min hands-on");
+        // At its own servings, no sub lines repeat the title's "for 2".
+        await expect(page.locator(".sec-sub")).toHaveCount(0);
         await expect(ingredients(page).first()).toContainText("striploin steaks");
         await expect(steps(page)).toHaveCount(5);
         await expect(steps(page).first()).toContainText("Pat the steak bone dry");
@@ -164,7 +166,7 @@ test.describe("the title's words", () => {
         await expect(title(page)).toHaveText("Pan-seared steak, normal, for 4.");
         await expect(ingredients(page).filter({ hasText: "oil" })).toContainText("4 tbsp");
         await expect(ingredients(page).filter({ hasText: "salt, to taste" })).toHaveText(/^\s*salt, to taste$/);
-        await expect(page.getByText("For 4, scaled from 2.")).toBeVisible();
+        await expect(page.locator(".sec-sub")).toHaveText(["Scaled from 2.", "Cook times stay the same."]);
         await expect(page).toHaveURL(/\?serves=4$/);
     });
 

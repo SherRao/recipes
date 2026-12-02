@@ -160,15 +160,16 @@
 }
 
 .sec-h {
-    margin: 0 0 6px;
+    margin: 0 0 20px;
     font-size: 28px;
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.03em;
 }
 
+/* Only when the servings differ from the recipe's: right under the heading. */
 .sec-sub {
-    margin: 0 0 24px;
+    margin: -14px 0 20px;
     color: var(--mute);
     font-size: 16px;
 }
@@ -176,7 +177,7 @@
 .lvl-notes {
     display: grid;
     gap: 4px;
-    margin: -12px 0 24px;
+    margin: -8px 0 24px;
     padding: 0;
     list-style: none;
     color: var(--mute);
@@ -457,9 +458,10 @@
         padding-top: 28px;
     }
 
-    .say {
-        font-size: 34px;
-        line-height: 1.12;
+    /* One column: the title grows with the screen, so the full-width photo under it doesn't swamp it. */
+    .hero .say {
+        font-size: clamp(34px, 5.4vw, 48px);
+        line-height: 1.1;
     }
 
     /* One column: title, the photo, then the story. */
@@ -488,7 +490,7 @@
     }
 
     .solo {
-        aspect-ratio: 4 / 3;
+        aspect-ratio: 3 / 2;
     }
 
     .body {
@@ -511,6 +513,10 @@
 
 /* Phones: the bar sits at the bottom, in thumb reach. Matches NARROW in components/dish/browser.ts. */
 @media (max-width: 767px) {
+    .solo {
+        aspect-ratio: 4 / 3;
+    }
+
     .ing li {
         grid-template-columns: 4.6em minmax(0, 1fr);
         gap: 12px;

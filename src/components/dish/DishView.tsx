@@ -37,12 +37,13 @@ const Cost = ({ cost }: { cost: 1 | 2 | 3 }) => (
     </span>
 );
 
-/** Every detail that isn't blank, as one quiet line. */
+/**
+ * The details the line above the title doesn't already say (it has time and cost), as one quiet line, or nothing when
+ * they're all blank.
+ */
 const DetailsLine = ({ details }: { details: Details }) => {
     const items = [
-        details.totalMinutes !== undefined && `${formatMinutes(details.totalMinutes)} total`,
         details.handsOnMinutes !== undefined && `${formatMinutes(details.handsOnMinutes)} hands-on`,
-        details.cost !== undefined && <Cost key="cost" cost={details.cost} />,
         details.travelsWell && "travels well",
         details.holdsHours !== undefined && `holds ${formatHours(details.holdsHours)}`,
     ].filter(Boolean);
@@ -192,7 +193,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                 </div>
                 <div className="fig-col">
                     <div className="solo">
-                        <PhotoCrop photo={recipe.photo} sizes="(max-width: 767px) 100vw, 45vw" priority />
+                        <PhotoCrop photo={recipe.photo} sizes="(max-width: 900px) 100vw, 45vw" priority />
                     </div>
                 </div>
             </div>
@@ -204,10 +205,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                         <h2 className="sec-h" id="ingredients-h">
                             Ingredients
                         </h2>
-                        <p className="sec-sub">
-                            For {serves}
-                            {scaled ? `, scaled from ${base}` : ""}.
-                        </p>
+                        {scaled && <p className="sec-sub">Scaled from {base}.</p>}
                         {notes.length > 0 && (
                             <ul className="lvl-notes">
                                 {notes.map((n) => {
@@ -240,7 +238,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                         <h2 className="sec-h" id="method-h">
                             Method
                         </h2>
-                        <p className="sec-sub">{scaled ? "Cook times stay the same." : "As written."}</p>
+                        {scaled && <p className="sec-sub">Cook times stay the same.</p>}
                         <ol className="steps">
                             {steps.map((step, i) => (
                                 <li key={`${i}-${step.text}`}>{step.text}</li>
