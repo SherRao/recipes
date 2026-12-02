@@ -219,6 +219,33 @@ test.describe("a category page", () => {
 });
 
 test.describe("recipe cards", () => {
+    test("sink their photo a little while pressed, without moving anything else", async ({ page }) => {
+        await page.goto("/");
+        const card = page.locator(".grid .card").first();
+        const clip = card.locator(".clip");
+        const scale = () => clip.evaluate((c) => new DOMMatrix(getComputedStyle(c).transform).a);
+        const before = await card.locator(".card-name").boundingBox();
+        const box = (await clip.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await expect.poll(scale).toBeCloseTo(0.98, 3);
+        expect(await card.locator(".card-name").boundingBox()).toEqual(before);
+        await page.mouse.up();
+        await expect.poll(scale).toBe(1);
+    });
+
+    test("don't sink with reduced motion", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.goto("/");
+        const clip = page.locator(".grid .card .clip").first();
+        const box = (await clip.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(200);
+        expect(await clip.evaluate((c) => new DOMMatrix(getComputedStyle(c).transform).a)).toBe(1);
+        await page.mouse.up();
+    });
+
     test("load the first row's photos straight away and the rest lazily", async ({ page }) => {
         await page.goto("/");
         const images = page.locator(".grid .card img");
