@@ -549,7 +549,9 @@ body:has(main.home) .top-search-link {
         margin-top: 24px;
     }
 
+    /* No icon on phones, so the text box takes the first column. */
     .ask {
+        grid-template-columns: minmax(0, 1fr) auto auto;
         padding-left: 16px;
         border-radius: 18px;
     }
