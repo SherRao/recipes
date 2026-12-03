@@ -39,8 +39,8 @@ Each numbered group is one PR, using the repo's conventions. This change starts 
 ## 6. Search index, matching, ranking and relaxation
 
 - [ ] 6.1 Build `getSearchIndex()` (`'use cache'`, tags for every content section used and `estimates`): recipes and meals' default plates, level combinations with the 64 cap, shown ingredients and effective details per combination. Verify with unit tests that steak has three combinations, mapo tofu nine, Steak night's combinations come from its dishes' scales, and an estimate shows up after `estimates` is revalidated.
-- [ ] 6.2 Implement `matchEntry` per design.md Decision 5. Verify with unit tests for every `search` scenario on filter meanings, levels and meals: excluded mushrooms, blank time fails, estimated time passes, fat-ass steak, $$$ steak via Fat-ass, steak without butter at default, healthy excludes rice, Steak night with butter excluded, ingredient term matching "instant ramen noodles", and a meal with no category still matched.
-- [ ] 6.3 Implement ranking and `relax` per design.md Decision 6. Verify with unit tests that the same filters give the same order, keyword hits in names rank first, the too-strict scenario suggests dropping "under 10 min" with 3 results, and the no-help case suggests a shorter request.
+- [x] 6.2 Implement `matchEntry` per design.md Decision 5. Verify with unit tests for every `search` scenario on filter meanings, levels and meals: excluded mushrooms, blank time fails, estimated time passes, fat-ass steak, $$$ steak via Fat-ass, steak without butter at default, healthy excludes rice, Steak night with butter excluded, ingredient term matching "instant ramen noodles", and a meal with no category still matched.
+- [x] 6.3 Implement ranking and `relax` per design.md Decision 6. Verify with unit tests that the same filters give the same order, keyword hits in names rank first, the too-strict scenario suggests dropping "under 10 min" with 3 results, and the no-help case suggests a shorter request.
 
 ## 7. Keyword parsing
 
