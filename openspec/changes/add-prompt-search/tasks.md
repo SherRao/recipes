@@ -44,7 +44,7 @@ Each numbered group is one PR, using the repo's conventions. This change starts 
 
 ## 7. Keyword parsing
 
-- [ ] 7.1 Implement the keyword parser and plain-word detection per design.md Decision 7. Verify with unit tests that "fat-ass steak under 45 min" gives Richness: Fat-ass, under 45 min and keyword steak; "ramen" and "steamed rice" are plain words; "cheap ramen with egg" gives $ only, include egg and keyword ramen; and each brief request gives sensible filters.
+- [x] 7.1 Implement the keyword parser and plain-word detection per design.md Decision 7. Verify with unit tests that "fat-ass steak under 45 min" gives Richness: Fat-ass, under 45 min and keyword steak; "ramen" and "steamed rice" are plain words; "cheap ramen with egg" gives $ only, include egg and keyword ramen; and each brief request gives sensible filters.
 
 ## 8. Cache, limits and caps
 

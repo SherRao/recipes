@@ -11,7 +11,7 @@ import type { Combination, DetailField, IndexEntry } from "./search-index";
  */
 
 /** A word's forms with a trailing "s" or "es" taken off, so "egg" matches "eggs" and "tomato" "tomatoes". */
-const stems = (word: string) => {
+export const stems = (word: string) => {
     const out = [word];
     if (word.length > 3 && word.endsWith("s")) out.push(word.slice(0, -1));
     if (word.length > 4 && word.endsWith("es")) out.push(word.slice(0, -2));
