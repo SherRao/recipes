@@ -34,7 +34,7 @@ Each numbered group is one PR, using the repo's conventions. This change starts 
 
 - [x] 5.1 Write `src/search/filters.ts`: the `SearchFilters` zod schema, `sanitizeFilters(raw, vocab)` and the vocabulary built from categories and scales, per design.md Decision 2. Verify with unit tests for unknown slugs and tokens, two levels for one scale, reversed cost, out-of-range numbers, and list caps.
 - [x] 5.2 Implement `encodeFilters` / `decodeFilters` for the address format in design.md Decision 4 and chip labels ("under 30 min", "$ only", "Richness: Fat-ass", "meals only"). Verify with unit tests for a round-trip of every filter, levels encoded as `richness=fat-ass` like dish pages, no key equal to `with` or `serves`, every key in `add-recipe-site`'s `RESERVED_ADDRESS_WORDS`, a cost of "7" ignored, and labels.
-- [ ] 5.3 Implement request normalization (NFKD, accents, case, spaces, trailing punctuation, 200 characters). Verify with unit tests that "Bougie recipes in 30 mins!" and "bougie recipes in 30 mins" normalize alike.
+- [x] 5.3 Implement request normalization (NFKD, accents, case, spaces, trailing punctuation, 200 characters). Verify with unit tests that "Bougie recipes in 30 mins!" and "bougie recipes in 30 mins" normalize alike.
 
 ## 6. Search index, matching, ranking and relaxation
 
