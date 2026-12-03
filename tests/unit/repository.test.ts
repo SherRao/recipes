@@ -41,14 +41,30 @@ const implementations: [string, () => Promise<ContentRepository>][] = [
     ["database (PGlite)", dbRepository],
 ];
 
-describe("the first migration", () => {
-    it("applies to a fresh database and creates the content tables", async () => {
+describe("the migrations", () => {
+    it("apply to a fresh database and create the content, search and estimates tables", async () => {
         const client = new PGlite();
         await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });
         const { rows } = await client.query<{ table_name: string }>(
             "select table_name from information_schema.tables where table_schema = 'public' order by table_name",
         );
-        expect(rows.map((r) => r.table_name)).toEqual(["content_revisions", "content_sections"]);
+        expect(rows.map((r) => r.table_name)).toEqual([
+            "ai_usage",
+            "content_revisions",
+            "content_sections",
+            "detail_estimates",
+            "search_cache",
+            "search_limits",
+        ]);
+    });
+
+    it("give the search cache a key, filters and expiry only: no request text or restatement", async () => {
+        const client = new PGlite();
+        await migrate(drizzle({ client }), { migrationsFolder: MIGRATIONS });
+        const { rows } = await client.query<{ column_name: string }>(
+            "select column_name from information_schema.columns where table_name = 'search_cache' order by column_name",
+        );
+        expect(rows.map((r) => r.column_name)).toEqual(["created_at", "expires_at", "filters", "key"]);
     });
 });
 
