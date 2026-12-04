@@ -378,6 +378,46 @@ describe("seed script", () => {
         expect(await repo.get("site")).toBeNull();
     });
 
+    it("--init meals creates an empty meals section once, touching nothing else", async () => {
+        const { initSection } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        const { meals, ...rest } = fixtures;
+        void meals;
+        for (const [key, data] of Object.entries(rest)) await repo.save(key as keyof Content, data);
+        const lines: string[] = [];
+
+        expect(await initSection(repo, "meals", (l: string) => lines.push(l))).toBe(true);
+        expect(await repo.get("meals")).toEqual({ meals: [] });
+        // Again: left as it is, with no revision recorded.
+        expect(await initSection(repo, "meals", (l: string) => lines.push(l))).toBe(false);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+        expect(lines).toEqual(['created meals: {"meals":[]}', "meals already exists: left as it is"]);
+        for (const [key, data] of Object.entries(rest)) {
+            expect(await repo.get(key as keyof Content)).toEqual(data);
+            expect(await repo.listRevisions(key as keyof Content)).toEqual([]);
+        }
+    });
+
+    it("--init meals leaves an existing meals section untouched", async () => {
+        const { initSection } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        for (const [key, data] of Object.entries(fixtures)) await repo.save(key as keyof Content, data);
+        expect(await initSection(repo, "meals", () => {})).toBe(false);
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+    });
+
+    it("--init refuses an unknown section, and the site, which has no empty value", async () => {
+        const { initSection, initArgument } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        await expect(initSection(repo, "drafts", () => {})).rejects.toThrow(/Unknown section "drafts"/);
+        await expect(initSection(repo, "site", () => {})).rejects.toThrow(/no empty value/);
+        expect(await repo.get("site")).toBeNull();
+        expect(initArgument(["--init", "meals"])).toBe("meals");
+        expect(initArgument([])).toBeNull();
+        expect(() => initArgument(["--init"])).toThrow(/Name the section/);
+    });
+
     it.each(["db:seed", "db:migrate"])(
         "pnpm %s fails cleanly without DATABASE_URL",
         (script) => {
