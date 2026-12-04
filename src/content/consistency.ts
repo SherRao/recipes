@@ -1,5 +1,6 @@
 import type { FieldError } from "@/lib/admin-contract";
 import { parseSkip, parseToken, type SectionKey } from "./schema";
+import { closeSpots, FALLBACK_ASPECT } from "./spots";
 import type { Content, Meal, Recipe } from "./types";
 
 /*
@@ -269,11 +270,23 @@ export const checkContent = (
     return { message: [...intro, ...named, "Nothing was saved."].join(" "), fieldErrors };
 };
 
+/** A photo's pixel size, if it could be read. */
+export type SizeOf = (src: string) => { width: number; height: number } | undefined;
+
 /**
  * Things to point out about content that's accepted anyway (design.md Decision 6c). A warning never refuses, delays
- * or changes a save. There are none yet: add-meals adds the first, for meal spots set too close together.
+ * or changes a save.
+ *
+ * Meal spots closer together than one inset (add-meals design.md Decision 11, A): if both dishes are swapped, the page
+ * moves the later one's inset aside. Flagged at the later slot's spot, once per close pair. Distances are measured on
+ * the meal's photo in its own proportions, from `sizeOf` (3:2 when its size can't be read).
  */
-export const warnContent = (content: Content): FieldError[] => {
-    void content;
-    return [];
-};
+export const warnContent = (content: Content, sizeOf: SizeOf = () => undefined): FieldError[] =>
+    content.meals.meals.flatMap((meal, m) => {
+        const size = sizeOf(meal.photo.src);
+        const aspect = size && size.width > 0 && size.height > 0 ? size.width / size.height : FALLBACK_ASPECT;
+        return closeSpots(meal, aspect).map(({ slot, earlier }) => ({
+            path: `meals.${m}.slots.${slot}.spot`,
+            message: `Close to the ${meal.slots[earlier].name.toLowerCase()} spot: if both are swapped, the page moves this inset aside.`,
+        }));
+    });

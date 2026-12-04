@@ -345,9 +345,45 @@ describe("checkContent: meals", () => {
     });
 });
 
-describe("warnContent", () => {
-    it("has nothing to warn about yet", () => {
-        expect(warnContent(fixtures)).toEqual([]);
+describe("warnContent: meal spots closer than an inset", () => {
+    const STEAK_NIGHT_PHOTO = { width: 1600, height: 1067 };
+    const sized = () => STEAK_NIGHT_PHOTO;
+
+    it("warns once about Steak night's starch and sauce, at the sauce's spot, naming the starch", () => {
+        expect(warnContent(fixtures, sized)).toEqual([
+            {
+                path: "meals.0.slots.3.spot",
+                message: "Close to the starch spot: if both are swapped, the page moves this inset aside.",
+            },
+        ]);
+    });
+
+    it("says nothing about Steak night's other spots, or a meal whose spots are far apart", () => {
+        const c = content();
+        c.meals.meals[0].slots[3].spot = { x: 80, y: 85 };
+        expect(warnContent(c, sized)).toEqual([]);
+    });
+
+    it("says nothing about a slot with no spot", () => {
+        const c = content();
+        delete c.meals.meals[0].slots[3].spot;
+        expect(warnContent(c, sized)).toEqual([]);
+    });
+
+    it("measures down the photo in its own proportions", () => {
+        // Spots 20% of the height apart: on a wide 3:1 photo that's under an inset; on a 1:2 portrait, far over.
+        const c = content();
+        delete c.meals.meals[0].slots[0].spot;
+        delete c.meals.meals[0].slots[2].spot;
+        c.meals.meals[0].slots[3].spot = { x: 41, y: 38 };
+        expect(warnContent(c, () => ({ width: 3000, height: 1000 }))).toHaveLength(1);
+        expect(warnContent(c, () => ({ width: 1000, height: 2000 }))).toEqual([]);
+    });
+
+    it("uses 3:2 when the photo's size can't be read", () => {
+        expect(warnContent(fixtures)).toEqual(warnContent(fixtures, sized));
+        expect(warnContent(fixtures, () => undefined)).toHaveLength(1);
+        expect(warnContent(fixtures, () => ({ width: 0, height: 0 }))).toHaveLength(1);
     });
 });
 

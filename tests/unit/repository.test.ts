@@ -205,6 +205,19 @@ describe.each(implementations)("checked saves and restores: %s", (_, create) => 
         expect((await repo.listRevisions("meals")).map((r) => r.data)).toEqual([fixtures.meals]);
     });
 
+    it("a meals save with Steak night's close starch and sauce spots is accepted with a warning at the sauce's spot", async () => {
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", fixtures.meals, version)).toEqual({
+            ok: true,
+            version: expect.any(String),
+            warnings: [{ path: "meals.0.slots.3.spot", message: expect.stringMatching(/^Close to the starch spot/) }],
+        });
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        // Other sections' saves don't carry the meals' warnings.
+        const site = await saveSectionCore("site", withTagline("x"), (await repo.getVersioned("site"))!.version);
+        expect(site).toMatchObject({ ok: true, warnings: [] });
+    });
+
     it("a meals save that fails checkContent writes nothing", async () => {
         const meals = structuredClone(fixtures.meals);
         meals.meals[0].slots[2].options[0].skip = [{ ingredient: "pan-seared-steak/butter" }];
