@@ -1,6 +1,7 @@
 import { listOf } from "./consistency";
-import { defaultLevels } from "./scales";
-import type { Chosen, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
+import { formatAmount } from "./quantities";
+import { defaultLevels, resolveDetails, shownLines } from "./scales";
+import type { Chosen, Details, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
 import { readVersion, writeVersion } from "./version";
 
 /*
@@ -293,3 +294,146 @@ export const plateScales = (meal: Meal, plate: Plate, dishes: Dishes, scales: Sc
     const used = new Set(plateRecipes(meal, plate, dishes).flatMap((r) => r.scales));
     return scales.filter((s) => used.has(s.id));
 };
+
+/* Dishes, servings and the shopping list (design.md Decision 7) ------------------------------------------------- */
+
+/** An ingredient line of a dish on the plate, at the plate's servings. */
+export type DishLine = {
+    id: string;
+    /** Added for this meal (it's bought for it). */
+    added: boolean;
+    /** One of the recipe's own lines that this meal leaves out: kept in the dish's list, left off the shopping list. */
+    skipped: boolean;
+    quantity?: number;
+    quantityMax?: number;
+    unit?: string;
+    item: string;
+    note?: string;
+};
+
+type Line = { id: string; quantity?: number; quantityMax?: number; unit?: string; item: string; note?: string };
+
+/** A line as a dish line, its quantities times `ratio`. Only the keys it has are set. */
+const scaledLine = (l: Line, ratio: number, added: boolean, skipped: boolean): DishLine => ({
+    id: l.id,
+    added,
+    skipped,
+    ...(l.quantity !== undefined && { quantity: l.quantity * ratio }),
+    ...(l.quantityMax !== undefined && { quantityMax: l.quantityMax * ratio }),
+    ...(l.unit && { unit: l.unit }),
+    item: l.item,
+    ...(l.note && { note: l.note }),
+});
+
+/**
+ * A dish's ingredient lines in a meal: the recipe's lines shown at the chosen levels, each marked skipped if the
+ * option skips it, then the option's added lines, every quantity multiplied by `ratio` (the plate's servings over the
+ * recipe's own). A skipped line that isn't shown at these levels stays hidden.
+ */
+export const dishLines = (recipe: Recipe, option: MealOption, chosen: Chosen, ratio: number): DishLine[] => {
+    const skipped = new Set(option.skip.map((s) => s.ingredient));
+    return [
+        ...shownLines(recipe.ingredients, chosen).map((l) =>
+            scaledLine(l, ratio, false, skipped.has(`${recipe.slug}/${l.id}`)),
+        ),
+        ...option.add.map((l) => scaledLine(l, ratio, true, false)),
+    ];
+};
+
+/** One dish on the plate: its slot, the option picked, its recipe, and its lines at the plate's levels and servings. */
+export type PlateDish = { slot: MealSlot; option: MealOption; recipe: Recipe; ratio: number; lines: DishLine[] };
+
+/** The dishes on the plate in slot order, each scaled to `serves` from its recipe's own serves. */
+export const plateDishes = (meal: Meal, plate: Plate, dishes: Dishes, chosen: Chosen, serves: number): PlateDish[] =>
+    meal.slots.flatMap((slot) => {
+        const option = pickedOption(slot, plate);
+        const recipe = dishes.get(option.recipe);
+        if (!recipe) return [];
+        const ratio = serves / recipe.details.serves;
+        return [{ slot, option, recipe, ratio, lines: dishLines(recipe, option, chosen, ratio) }];
+    });
+
+/** An amount on the shopping list, in one unit as first written ("" for none). */
+export type ShoppingAmount = { unit: string; quantity: number; quantityMax?: number };
+
+/** One thing to buy: its item as first written, and its amounts, one per unit (none for "salt, to taste"). */
+export type ShoppingItem = { item: string; amounts: ShoppingAmount[] };
+
+/** Item text as the list merges it: trimmed, lowercase, spaces collapsed. */
+const itemKey = (item: string) => item.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * What to buy for these lines, skipped ones left out: one entry per item (by its text, normalized), in the order
+ * items first appear. Within an item, amounts in the same unit are added, a range adding its low and high ends
+ * separately (a fixed amount adds to both); different units stay side by side. Lines with no quantity add no amount.
+ * Notes are left off. Units are never converted.
+ */
+export const shoppingList = (lines: DishLine[]): ShoppingItem[] => {
+    type Sum = { unit: string; low: number; high: number; range: boolean };
+    const items = new Map<string, { item: string; units: Map<string, Sum> }>();
+    for (const line of lines) {
+        if (line.skipped) continue;
+        const key = itemKey(line.item);
+        const entry = items.get(key) ?? { item: line.item.trim(), units: new Map<string, Sum>() };
+        items.set(key, entry);
+        if (line.quantity === undefined) continue;
+        const unit = (line.unit ?? "").trim();
+        const sum = entry.units.get(unit.toLowerCase()) ?? { unit, low: 0, high: 0, range: false };
+        sum.low += line.quantity;
+        sum.high += line.quantityMax ?? line.quantity;
+        sum.range ||= line.quantityMax !== undefined;
+        entry.units.set(unit.toLowerCase(), sum);
+    }
+    return [...items.values()].map(({ item, units }) => ({
+        item,
+        amounts: [...units.values()].map(({ unit, low, high, range }) => ({
+            unit,
+            quantity: low,
+            ...(range && { quantityMax: high }),
+        })),
+    }));
+};
+
+/** A shopping list entry's amounts: "7 tbsp", "2 tbsp + 100 g", "1 to 2 cups", or "" for none. */
+export const formatShoppingAmounts = (entry: ShoppingItem) =>
+    entry.amounts.map((a) => [formatAmount(a, 1, 1), a.unit].filter(Boolean).join(" ")).join(" + ");
+
+/* Details (design.md Decision 7) -------------------------------------------------------------------------------- */
+
+/** The sum of some numbers, or undefined if any is. */
+const sumOf = (values: (number | undefined)[]) =>
+    values.some((v) => v === undefined) ? undefined : (values as number[]).reduce((a, b) => a + b, 0);
+
+/** The smallest or largest of some numbers, or undefined if any is (or there are none). */
+const extreme = (values: (number | undefined)[], pick: (...n: number[]) => number) =>
+    !values.length || values.some((v) => v === undefined) ? undefined : pick(...(values as number[]));
+
+/** A meal's details: each one the owner's, worked out from the dishes, or left out when blank. */
+export type MealPlateDetails = Partial<Details>;
+
+/**
+ * A meal's details for a plate at the chosen levels: each dish's details after its level overrides, then serves =
+ * the smallest, hands-on = the sum, total = the larger of the longest dish and the hands-on sum, cost = the highest
+ * tier, travels well = all do, holds = the shortest. Any dish blank makes that detail blank. The owner's values
+ * replace the worked-out ones for every plate. Blank details are left out.
+ */
+export const mealDetails = (meal: Meal, plate: Plate, chosen: Chosen, dishes: Dishes): MealPlateDetails => {
+    const each = plateRecipes(meal, plate, dishes).map((r) => resolveDetails(r, chosen));
+    const of = <K extends keyof Details>(key: K) => each.map((d) => d[key]);
+    const handsOn = sumOf(of("handsOnMinutes"));
+    const longest = extreme(of("totalMinutes"), Math.max);
+    const travels = of("travelsWell");
+    const details: MealPlateDetails = {
+        serves: meal.details.serves ?? extreme(of("serves"), Math.min),
+        totalMinutes:
+            meal.details.totalMinutes ?? (longest === undefined ? undefined : Math.max(longest, handsOn ?? 0)),
+        handsOnMinutes: meal.details.handsOnMinutes ?? handsOn,
+        cost: meal.details.cost ?? (extreme(of("cost"), Math.max) as Details["cost"]),
+        travelsWell: !travels.length || travels.some((t) => t === undefined) ? undefined : travels.every(Boolean),
+        holdsHours: extreme(of("holdsHours"), Math.min),
+    };
+    return Object.fromEntries(Object.entries(details).filter(([, v]) => v !== undefined)) as MealPlateDetails;
+};
+
+/** The servings a meal is written for: the owner's, or the smallest of its default plate's dishes (2 if unknown). */
+export const mealServes = (meal: Meal, dishes: Dishes) => mealDetails(meal, defaultPlate(meal), {}, dishes).serves ?? 2;
