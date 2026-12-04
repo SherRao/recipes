@@ -43,6 +43,7 @@ const SECTION_NAMES: Record<SectionKey, string> = {
     categories: "categories",
     scales: "scales",
     recipes: "recipes",
+    meals: "meals",
 };
 
 /** What a section that was never saved counts as when checking the others: nothing to refer to. */
@@ -50,6 +51,7 @@ const EMPTY: Omit<Content, "site"> = {
     categories: { categories: [] },
     scales: { scales: [] },
     recipes: { recipes: [] },
+    meals: { meals: [] },
 };
 
 /**

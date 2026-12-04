@@ -1,4 +1,4 @@
-import type { Meal, MealOption } from "@/content/types";
+import type { Content, Meal, MealOption } from "@/content/types";
 
 /** An option. Only the keys given are set, so the fixture reads back from the store exactly as written. */
 const option = (
@@ -80,5 +80,4 @@ const steakNight: Meal = {
     ],
 };
 
-/** The meals section. Until the section is wired in, `fixtures` doesn't carry it. */
-export const meals: { meals: Meal[] } = { meals: [steakNight] };
+export const meals: Content["meals"] = { meals: [steakNight] };

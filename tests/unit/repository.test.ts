@@ -196,6 +196,57 @@ describe.each(implementations)("checked saves and restores: %s", (_, create) => 
         expect(await repo.get("scales")).toEqual(fixtures.scales);
     });
 
+    it("a meals save is recorded, with the previous meals as a revision", async () => {
+        const meals = structuredClone(fixtures.meals);
+        meals.meals[0].story = "a new story for steak night.";
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", meals, version)).toMatchObject({ ok: true, version: expect.any(String) });
+        expect(await repo.get("meals")).toEqual(meals);
+        expect((await repo.listRevisions("meals")).map((r) => r.data)).toEqual([fixtures.meals]);
+    });
+
+    it("a meals save that fails checkContent writes nothing", async () => {
+        const meals = structuredClone(fixtures.meals);
+        meals.meals[0].slots[2].options[0].skip = [{ ingredient: "pan-seared-steak/butter" }];
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", meals, version)).toMatchObject({
+            ok: false,
+            reason: "invalid",
+            fieldErrors: [{ path: "meals.0.slots.2.options.0.skip.0.ingredient" }],
+        });
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+    });
+
+    it("a recipes restore that drops a recipe Steak night uses is refused and changes nothing", async () => {
+        // An older recipes revision, from before seared mixed veg existed.
+        const older = structuredClone(fixtures.recipes);
+        older.recipes = older.recipes.filter((r) => r.slug !== "seared-mixed-veg");
+        await repo.save("recipes", older);
+        await repo.save("recipes", fixtures.recipes);
+        const [old] = await repo.listRevisions("recipes");
+        expect((old.data as typeof older).recipes.map((r) => r.slug)).not.toContain("seared-mixed-veg");
+
+        expect(await restoreRevisionCore("recipes", old.id)).toMatchObject({
+            ok: false,
+            reason: "invalid",
+            message: expect.stringMatching(/Seared mixed veg is still used by Steak night/),
+            fieldErrors: [{ path: "recipes" }],
+        });
+        expect(await repo.get("recipes")).toEqual(fixtures.recipes);
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+    });
+
+    it("a categories save that removes the bougie category is refused, naming Steak night", async () => {
+        const categories = { categories: fixtures.categories.categories.filter((c) => c.slug !== "bougie") };
+        const { version } = (await repo.getVersioned("categories"))!;
+        expect(await saveSectionCore("categories", categories, version)).toMatchObject({
+            ok: false,
+            message: expect.stringMatching(/Steak night/),
+        });
+        expect(await repo.get("categories")).toEqual(fixtures.categories);
+    });
+
     it("restore records a new save, and the replaced version stays in the history", async () => {
         await saveSectionCore("site", withTagline("edited"), (await repo.getVersioned("site"))!.version);
         const [revision] = await repo.listRevisions("site");
@@ -310,6 +361,7 @@ describe("seed script", () => {
             "seeded categories: matches the fixture",
             "seeded scales: matches the fixture",
             "seeded recipes: matches the fixture",
+            "seeded meals: matches the fixture",
         ]);
         for (const [key, data] of Object.entries(fixtures)) expect(await repo.get(key as keyof Content)).toEqual(data);
         // Running it again is safe: it records the previous versions as revisions.

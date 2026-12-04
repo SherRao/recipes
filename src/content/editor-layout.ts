@@ -369,11 +369,16 @@ export const SECTIONS: Record<SectionKey, { title: string; description: string }
         title: "Recipes",
         description: "Every recipe: its story, photo, categories, scales, details, ingredients and steps.",
     },
+    meals: {
+        title: "Meals",
+        description:
+            "Meals made of recipes: the photo of the plate, its slots and their options, adjustments, pairings and the game plan.",
+    },
 };
 
 /** Every section's editing layout, with the recipes editor's choices from `choices`. */
 export const editorLayout = (choices: LayoutChoices): Record<SectionKey, SectionLayout> => {
-    const fields: Record<SectionKey, Field[]> = { site, categories, scales, recipes: recipes(choices) };
+    const fields: Record<SectionKey, Field[]> = { site, categories, scales, recipes: recipes(choices), meals: [] };
     return Object.fromEntries(
         Object.entries(SECTIONS).map(([key, info]) => [key, { ...info, fields: fields[key as SectionKey] }]),
     ) as Record<SectionKey, SectionLayout>;

@@ -473,6 +473,7 @@ export const sectionSchemas = {
     categories: categoriesSchema,
     scales: scalesSchema,
     recipes: recipesSchema,
+    meals: mealsSchema,
 } as const;
 
 export type SectionKey = keyof typeof sectionSchemas;

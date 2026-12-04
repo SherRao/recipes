@@ -1,11 +1,13 @@
 import type { FieldError } from "@/lib/admin-contract";
-import { parseToken, type SectionKey } from "./schema";
-import type { Content, Recipe } from "./types";
+import { parseSkip, parseToken, type SectionKey } from "./schema";
+import type { Content, Meal, Recipe } from "./types";
 
 /*
  * Checks across sections (design.md Decision 5): a recipe can only point at categories, scales and levels that exist,
- * and only tag lines with levels of scales it uses. Run on the whole content as it would be after a save or restore,
- * so removing something still in use is refused too. The schema has already passed by the time these run.
+ * and only tag lines with levels of scales it uses. A meal can only point at categories and recipes that exist, and
+ * only skip ingredients its option's recipe has (add-meals design.md Decision 4). Run on the whole content as it would
+ * be after a save or restore, so removing something still in use is refused too. The schema has already passed by the
+ * time these run.
  */
 
 /** What a recipe points at that isn't there. */
@@ -83,73 +85,188 @@ export const referenceProblems = ({ categories, scales, recipes }: Content): Ref
 export const listOf = (items: string[]) =>
     items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
+/** What a meal points at that isn't there, or a skip of an ingredient that isn't its option's recipe's. */
+type MealTarget =
+    | { kind: "category"; slug: string }
+    | { kind: "recipe"; slug: string }
+    | { kind: "ingredient"; recipe: string; ingredient: string }
+    | { kind: "other-recipe" };
+
+/** One reference in a meal that doesn't hold, where it is in the meals section, and the meal it's in. */
+export type MealProblem = { path: string; message: string; meal: Meal; target: MealTarget };
+
+/** Every reference in the meals that doesn't hold against the categories and recipes. */
+export const mealProblems = ({ categories, recipes, meals }: Content): MealProblem[] => {
+    const categorySlugs = new Set(categories.categories.map((c) => c.slug));
+    const recipeBySlug = new Map(recipes.recipes.map((r) => [r.slug, r]));
+    const problems: MealProblem[] = [];
+
+    meals.meals.forEach((meal, m) => {
+        const add = (path: string, message: string, target: MealTarget) =>
+            problems.push({ path: `meals.${m}.${path}`, message, meal, target });
+
+        if (meal.category && !categorySlugs.has(meal.category)) {
+            add("category", `There's no category "${meal.category}".`, { kind: "category", slug: meal.category });
+        }
+        for (const slug of meal.alsoIn) {
+            if (!categorySlugs.has(slug)) add("alsoIn", `There's no category "${slug}".`, { kind: "category", slug });
+        }
+        meal.slots.forEach((slot, s) =>
+            slot.options.forEach((option, o) => {
+                const at = `slots.${s}.options.${o}`;
+                const recipe = recipeBySlug.get(option.recipe);
+                if (!recipe) {
+                    add(`${at}.recipe`, `There's no recipe "${option.recipe}".`, {
+                        kind: "recipe",
+                        slug: option.recipe,
+                    });
+                    return; // Its skips can't be checked against a recipe that isn't there.
+                }
+                option.skip.forEach((skip, k) => {
+                    const parsed = parseSkip(skip.ingredient);
+                    if (!parsed) return; // The schema refuses malformed skips.
+                    const path = `${at}.skip.${k}.ingredient`;
+                    if (parsed.recipe !== recipe.slug) {
+                        add(path, `Only ingredients of this dish's recipe, ${recipe.name}, count.`, {
+                            kind: "other-recipe",
+                        });
+                    } else if (!recipe.ingredients.some((line) => line.id === parsed.ingredient)) {
+                        add(path, `${recipe.name} has no ingredient "${parsed.ingredient}".`, {
+                            kind: "ingredient",
+                            recipe: recipe.slug,
+                            ingredient: parsed.ingredient,
+                        });
+                    }
+                });
+            }),
+        );
+    });
+    return problems;
+};
+
 /** A refused change: why, and the fields at fault. */
 export type ContentProblem = { message: string; fieldErrors: FieldError[] };
 
+/** Whoever still uses something a save removes: a recipe or a meal. */
+type User = { kind: "recipe"; item: Recipe } | { kind: "meal"; item: Meal };
+
+/** "that recipe", "those meals", "those recipes and meals". */
+const changeFirst = (users: User[]) => {
+    const kinds = [...new Set(users.map((u) => u.kind))];
+    const many = new Set(users.map((u) => u.item)).size > 1;
+    if (kinds.length > 1) return "Change those recipes and meals first.";
+    return `Change ${many ? "those" : "that"} ${kinds[0]}${many ? "s" : ""} first.`;
+};
+
 /**
  * Checks content across sections, as it would be after saving the `saving` section. Returns why it's refused, or null
- * if it holds. A recipes save points at the fields at fault. A categories or scales save can't point at what it
- * removed, so it names the recipes that still use it, flagging the list (or the scale's levels). `before` is the
- * content as stored, so a removed category or level can be called by its name.
+ * if it holds. A recipes or meals save points at its own fields at fault. A save that removes something another
+ * section still uses can't point at what it removed, so it names the recipes or meals that still use it, flagging the
+ * list (or the scale's levels, or the recipe's slug or ingredients). `before` is the content as stored, so a removed
+ * category, level or recipe can be called by its name.
  */
 export const checkContent = (
     content: Content,
     { saving = "recipes", before }: { saving?: SectionKey; before?: Content } = {},
 ): ContentProblem | null => {
     const problems = referenceProblems(content);
-    if (!problems.length) return null;
+    const inMeals = mealProblems(content);
+    if (!problems.length && !inMeals.length) return null;
 
-    if (saving !== "categories" && saving !== "scales") {
-        return {
-            message:
-                "Some recipes point at categories, scales or levels that don't exist, or are tagged with levels of a " +
-                "scale they don't use. Nothing was saved.",
-            fieldErrors: problems.map(({ path, message }) => ({ path, message })),
-        };
-    }
+    // Problems in the section being saved: flag its fields.
+    const flagged: FieldError[] = [];
+    const intro: string[] = [];
+    const flag = (list: { path: string; message: string }[]) =>
+        flagged.push(...list.map(({ path, message }) => ({ path, message })));
 
-    // Group the recipes by what they still use, in the order found.
-    const groups = new Map<string, { label: string; path: string; recipes: Recipe[] }>();
-    const group = (key: string, label: string, path: string, recipe: Recipe) => {
-        const entry = groups.get(key) ?? { label, path, recipes: [] };
-        if (!entry.recipes.includes(recipe)) entry.recipes.push(recipe);
+    // Problems a save causes elsewhere: name who's affected, grouped by what they still use, in the order found.
+    const groups = new Map<string, { label: string; verb: string; path: string; users: User[] }>();
+    const group = (key: string, label: string, path: string, user: User, verb = "used") => {
+        const entry = groups.get(key) ?? { label, verb, path, users: [] };
+        if (!entry.users.some((u) => u.item === user.item)) entry.users.push(user);
         groups.set(key, entry);
     };
-    const oldScale = (id: string) => before?.scales.scales.find((s) => s.id === id);
-    for (const { recipe, target } of problems) {
-        if (target.kind === "category") {
-            const name = before?.categories.categories.find((c) => c.slug === target.slug)?.name ?? target.slug;
-            group(`category:${target.slug}`, `The category “${name}”`, "categories", recipe);
-        } else if (target.kind === "level") {
-            const scaleIndex = content.scales.scales.findIndex((s) => s.id === target.scale);
-            const scale = content.scales.scales[scaleIndex];
-            const level = oldScale(target.scale)?.levels.find((l) => l.id === target.level)?.name ?? target.level;
-            group(
-                `level:${target.scale}:${target.level}`,
-                `${scale.name}: ${level}`,
-                `scales.${scaleIndex}.levels`,
-                recipe,
+    const categoryLabel = (slug: string) =>
+        `The category “${before?.categories.categories.find((c) => c.slug === slug)?.name ?? slug}”`;
+
+    if (saving === "categories" || saving === "scales") {
+        const oldScale = (id: string) => before?.scales.scales.find((s) => s.id === id);
+        for (const { recipe, target } of problems) {
+            const user: User = { kind: "recipe", item: recipe };
+            if (target.kind === "category") {
+                group(`category:${target.slug}`, categoryLabel(target.slug), "categories", user);
+            } else if (target.kind === "level") {
+                const scaleIndex = content.scales.scales.findIndex((s) => s.id === target.scale);
+                const scale = content.scales.scales[scaleIndex];
+                const level = oldScale(target.scale)?.levels.find((l) => l.id === target.level)?.name ?? target.level;
+                group(
+                    `level:${target.scale}:${target.level}`,
+                    `${scale.name}: ${level}`,
+                    `scales.${scaleIndex}.levels`,
+                    user,
+                );
+            } else {
+                // A removed scale (an unused-scale tag only comes from a recipes save).
+                const name = oldScale(target.scale)?.name ?? target.scale;
+                group(`scale:${target.scale}`, `The ${name} scale`, "scales", user);
+            }
+        }
+        // Meals never name a level, so only a categories save can break one.
+        for (const { meal, target } of inMeals) {
+            if (saving !== "categories" || target.kind !== "category") continue;
+            group(`category:${target.slug}`, categoryLabel(target.slug), "categories", { kind: "meal", item: meal });
+        }
+    } else {
+        if (problems.length) {
+            intro.push(
+                "Some recipes point at categories, scales or levels that don't exist, or are tagged with levels of a " +
+                    "scale they don't use.",
             );
-        } else {
-            // A removed scale (an unused-scale tag only comes from a recipes save).
-            const name = oldScale(target.scale)?.name ?? target.scale;
-            group(`scale:${target.scale}`, `The ${name} scale`, "scales", recipe);
+            flag(problems);
+        }
+        if (saving === "recipes") {
+            const recipesBefore = before?.recipes.recipes ?? [];
+            const recipesNow = content.recipes.recipes;
+            /** A removed recipe's slug field if it was re-slugged in place, otherwise the list. */
+            const removedPath = (slug: string) => {
+                const i = recipesBefore.findIndex((r) => r.slug === slug);
+                const now = recipesNow[i];
+                const renamed = i >= 0 && now && !recipesBefore.some((r) => r.slug === now.slug);
+                return renamed ? `recipes.${i}.slug` : "recipes";
+            };
+            for (const { meal, target } of inMeals) {
+                const user: User = { kind: "meal", item: meal };
+                if (target.kind === "recipe") {
+                    const name = recipesBefore.find((r) => r.slug === target.slug)?.name ?? target.slug;
+                    group(`recipe:${target.slug}`, name, removedPath(target.slug), user);
+                } else if (target.kind === "ingredient") {
+                    const i = recipesNow.findIndex((r) => r.slug === target.recipe);
+                    const token = `${target.recipe}/${target.ingredient}`;
+                    group(`skip:${token}`, token, `recipes.${i}.ingredients`, user, "skipped");
+                }
+                // A meal's own categories or skips of another recipe can't be broken by a recipes save.
+            }
+        } else if (inMeals.length) {
+            intro.push(
+                "Some meals point at categories, recipes or ingredients that don't exist, or skip ingredients of " +
+                    "another recipe.",
+            );
+            flag(inMeals);
         }
     }
-    const sentences = [...groups.values()].map(
-        (g) => `${g.label} is still used by ${listOf(g.recipes.map((r) => r.name))}.`,
-    );
-    const fieldErrors: FieldError[] = [];
+
+    if (!flagged.length && !groups.size) return null; // Only problems this save can't have caused.
+    const sentence = (g: { label: string; verb: string; users: User[] }) =>
+        `${g.label} is still ${g.verb} by ${listOf(g.users.map((u) => u.item.name))}.`;
+    const fieldErrors = [...flagged];
     for (const g of groups.values()) {
-        const message = `${g.label} is still used by ${listOf(g.recipes.map((r) => r.name))}.`;
         const existing = fieldErrors.find((e) => e.path === g.path);
-        if (existing) existing.message += ` ${message}`;
-        else fieldErrors.push({ path: g.path, message });
+        if (existing) existing.message += ` ${sentence(g)}`;
+        else fieldErrors.push({ path: g.path, message: sentence(g) });
     }
-    return {
-        message: `${sentences.join(" ")} Change ${new Set(problems.map((p) => p.recipe)).size > 1 ? "those recipes" : "that recipe"} first. Nothing was saved.`,
-        fieldErrors,
-    };
+    const users = [...groups.values()].flatMap((g) => g.users);
+    const named = groups.size ? [...[...groups.values()].map(sentence), changeFirst(users)] : [];
+    return { message: [...intro, ...named, "Nothing was saved."].join(" "), fieldErrors };
 };
 
 /**
