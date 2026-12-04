@@ -1,6 +1,7 @@
 import { listOf } from "./consistency";
 import { formatAmount } from "./quantities";
 import { defaultLevels, resolveDetails, shownLines } from "./scales";
+import { titleParts, type TitlePart } from "./title";
 import type { Chosen, Details, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
 import { readVersion, writeVersion } from "./version";
 
@@ -437,3 +438,56 @@ export const mealDetails = (meal: Meal, plate: Plate, chosen: Chosen, dishes: Di
 
 /** The servings a meal is written for: the owner's, or the smallest of its default plate's dishes (2 if unknown). */
 export const mealServes = (meal: Meal, dishes: Dishes) => mealDetails(meal, defaultPlate(meal), {}, dishes).serves ?? 2;
+
+/* The title and the plate line (design.md Decision 5) ----------------------------------------------------------- */
+
+/** A piece of a meal's title: a recipe title's part, or a dish word that opens its slot's menu. */
+export type MealTitlePart = TitlePart | { kind: "dish"; text: string; slot: string; recipe: string };
+
+/** Dish words for some slots' picks, by short name, joined "a and b" or "a, b and c". */
+const dishWords = (meal: Meal, plate: Plate, dishes: Dishes, slots: MealSlot[]): MealTitlePart[] => {
+    const name = nameIn(dishes);
+    return slots.flatMap((slot, i): MealTitlePart[] => [
+        ...(i > 0 ? [{ kind: "text" as const, text: i === slots.length - 1 ? " and " : ", " }] : []),
+        { kind: "dish", text: name(plate[slot.id]), slot: slot.id, recipe: plate[slot.id] },
+    ]);
+};
+
+/**
+ * The meal's title: its name, then "with" and the short names of the picks that differ from the default (in slot
+ * order), then the level word of each scale on the plate and the servings, as a recipe's title says them. "Steak
+ * night, normal, for 2." and "Steak night with rice and soy-butter sauce, fat-ass, for 4." `scales` are the plate's
+ * (`plateScales`).
+ */
+export const mealTitleParts = (
+    meal: Meal,
+    plate: Plate,
+    dishes: Dishes,
+    scales: Scale[],
+    chosen: Chosen,
+    serves: number,
+): MealTitlePart[] => {
+    const changed = meal.slots.filter((s) => plate[s.id] !== defaultOption(s).recipe);
+    // A recipe title's parts after its "Name,": the level words, then "for N."
+    const [, ...rest] = titleParts("", scales, chosen, serves);
+    return [
+        { kind: "text", text: meal.name },
+        ...(changed.length
+            ? [{ kind: "text" as const, text: " with " }, ...dishWords(meal, plate, dishes, changed)]
+            : []),
+        { kind: "text", text: "," },
+        ...rest,
+    ];
+};
+
+/**
+ * The plate line: "On the plate: steak, rice, seared veg and soy-butter sauce." Every dish in slot order. Each dish
+ * word says whether its slot has alternatives (a menu to open) or is fixed.
+ */
+export const plateLineParts = (meal: Meal, plate: Plate, dishes: Dishes) => [
+    { kind: "text" as const, text: "On the plate: " },
+    ...dishWords(meal, plate, dishes, meal.slots).map((p) =>
+        p.kind === "dish" ? { ...p, fixed: (meal.slots.find((s) => s.id === p.slot)?.options.length ?? 0) < 2 } : p,
+    ),
+    { kind: "text" as const, text: "." },
+];
