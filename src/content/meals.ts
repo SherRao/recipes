@@ -1,3 +1,4 @@
+import { listOf } from "./consistency";
 import { defaultLevels } from "./scales";
 import type { Chosen, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
 import { readVersion, writeVersion } from "./version";
@@ -144,4 +145,151 @@ export const writeMealVersion = (search: string, meal: Meal, scales: Scale[], se
     const ordered = new URLSearchParams([...(changed.length ? [["with", changed.join(",")]] : []), ...params]);
     const query = ordered.toString().replaceAll("%2C", ",");
     return query ? `?${query}` : "";
+};
+
+/* Names in sentences ------------------------------------------------------------------------------------------- */
+
+/** How a meal's sentences name a dish: its short name, or its name in lowercase. "rice", "seared mixed veg". */
+export const shortName = (recipe: Pick<Recipe, "name" | "short">) => recipe.short?.trim() || recipe.name.toLowerCase();
+
+/** A recipe's short name by slug, or the slug if it's somehow unknown. */
+const nameIn = (dishes: Dishes) => (slug: string) => {
+    const recipe = dishes.get(slug);
+    return recipe ? shortName(recipe) : slug;
+};
+
+/* Pairings and clashes (design.md Decision 6) ------------------------------------------------------------------- */
+
+/** Every option `field` links `recipe` to, whichever of the two options it's written on. */
+const twoWay = (meal: Meal, recipe: string, field: "pairsWith" | "clashesWith") => {
+    const linked = new Set<string>();
+    for (const slot of meal.slots) {
+        for (const option of slot.options) {
+            if (option.recipe === recipe) option[field].forEach((r) => linked.add(r));
+            else if (option[field].includes(recipe)) linked.add(option.recipe);
+        }
+    }
+    linked.delete(recipe);
+    return linked;
+};
+
+/** The options `recipe` goes with: those it lists and those that list it. */
+export const pairedWith = (meal: Meal, recipe: string) => twoWay(meal, recipe, "pairsWith");
+
+/** The options `recipe` doesn't really work with: those it lists and those that list it. */
+export const clashedWith = (meal: Meal, recipe: string) => twoWay(meal, recipe, "clashesWith");
+
+/** The current picks in the slots other than `slot`, in slot order. */
+const otherPicks = (meal: Meal, plate: Plate, slot: MealSlot) =>
+    meal.slots.filter((s) => s.id !== slot.id).map((s) => plate[s.id]);
+
+/** One option in a slot's menu, with the picks in other slots it goes with and doesn't really work with. */
+export type MenuOption = {
+    recipe: string;
+    picked: boolean;
+    goesWith: string[];
+    clashesWith: string[];
+    /** "goes with rice", "doesn't really work with mash": nothing, one or both. */
+    labels: string[];
+};
+
+/**
+ * A slot's menu: options that go with a current pick in another slot first, then the rest, each group in the owner's
+ * order. Each is labelled with the picks it goes with or doesn't really work with. Nothing is hidden or disabled.
+ */
+export const slotMenu = (meal: Meal, plate: Plate, slotId: string, dishes: Dishes): MenuOption[] => {
+    const slot = meal.slots.find((s) => s.id === slotId);
+    if (!slot) return [];
+    const others = otherPicks(meal, plate, slot);
+    const name = nameIn(dishes);
+    const items = slot.options.map((option): MenuOption => {
+        const paired = pairedWith(meal, option.recipe);
+        const clashed = clashedWith(meal, option.recipe);
+        const goesWith = others.filter((r) => paired.has(r));
+        const clashesWith = others.filter((r) => clashed.has(r));
+        return {
+            recipe: option.recipe,
+            picked: plate[slot.id] === option.recipe,
+            goesWith,
+            clashesWith,
+            labels: [
+                ...(goesWith.length ? [`goes with ${listOf(goesWith.map(name))}`] : []),
+                ...(clashesWith.length ? [`doesn't really work with ${listOf(clashesWith.map(name))}`] : []),
+            ],
+        };
+    });
+    return [...items.filter((i) => i.goesWith.length), ...items.filter((i) => !i.goesWith.length)];
+};
+
+/** The nudge: the pick that suggests a change, the slot it's about and what it suggests, in the owner's order. */
+export type Nudge = { slot: string; because: string; options: string[] };
+
+/**
+ * The one nudge for a plate, or null (design.md Decision 6). A slot qualifies when another slot's pick has pairings
+ * into it and its own pick isn't one of them. The first qualifying slot in slot order wins, and within it the first
+ * other pick in slot order, so a plate gets the same nudge however it was reached.
+ */
+export const nudge = (meal: Meal, plate: Plate): Nudge | null => {
+    for (const slot of meal.slots) {
+        for (const other of otherPicks(meal, plate, slot)) {
+            const paired = pairedWith(meal, other);
+            const options = slot.options.map((o) => o.recipe).filter((r) => paired.has(r));
+            if (options.length && !options.includes(plate[slot.id])) return { slot: slot.id, because: other, options };
+        }
+    }
+    return null;
+};
+
+/** A piece of a meal sentence: plain text, or a dish that can be picked (or opens its slot's menu). */
+export type SentencePart =
+    | { kind: "text"; text: string }
+    | { kind: "dish"; text: string; slot: string; recipe: string };
+
+/** The nudge as a sentence: "Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead." */
+export const nudgeParts = (meal: Meal, found: Nudge, dishes: Dishes): SentencePart[] => {
+    const name = nameIn(dishes);
+    const slot = meal.slots.find((s) => s.id === found.slot)!;
+    const parts: SentencePart[] = [{ kind: "text", text: `Going with ${name(found.because)}? Try ` }];
+    found.options.forEach((recipe, i) => {
+        if (i > 0) parts.push({ kind: "text", text: i === found.options.length - 1 ? " or " : ", " });
+        parts.push({ kind: "dish", text: name(recipe), slot: slot.id, recipe });
+    });
+    parts.push({ kind: "text", text: ` for the ${slot.name.toLowerCase()} instead.` });
+    return parts;
+};
+
+/** A sentence's text. */
+export const sentenceText = (parts: { text: string }[]) => parts.map((p) => p.text).join("");
+
+/**
+ * One soft line for each pair of current picks that don't really work together, whichever side it's written on,
+ * earlier slot first: "mash doesn't really work with gochujang glaze".
+ */
+export const clashLines = (meal: Meal, plate: Plate, dishes: Dishes) => {
+    const name = nameIn(dishes);
+    const picks = meal.slots.map((s) => plate[s.id]);
+    return picks.flatMap((a, i) =>
+        picks
+            .slice(i + 1)
+            .filter((b) => clashedWith(meal, a).has(b))
+            .map((b) => ({ a, b, text: `${name(a)} doesn't really work with ${name(b)}` })),
+    );
+};
+
+/* Level words (design.md Decision 6) ---------------------------------------------------------------------------- */
+
+/** The recipes on the plate, in slot order. */
+export const plateRecipes = (meal: Meal, plate: Plate, dishes: Dishes) =>
+    meal.slots.flatMap((s) => {
+        const recipe = dishes.get(plate[s.id]);
+        return recipe ? [recipe] : [];
+    });
+
+/**
+ * The scales the dishes on the plate use, once each, in the scales section's order: the title's level words. A plate
+ * has no single recipe to take an order from.
+ */
+export const plateScales = (meal: Meal, plate: Plate, dishes: Dishes, scales: Scale[]) => {
+    const used = new Set(plateRecipes(meal, plate, dishes).flatMap((r) => r.scales));
+    return scales.filter((s) => used.has(s.id));
 };

@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+    clashedWith,
+    clashLines,
     defaultPlate,
     dishesOf,
     mealScales,
+    nudge,
+    nudgeParts,
+    pairedWith,
+    plateScales,
     readMealVersion,
     resolvePlate,
+    sentenceText,
+    shortName,
+    slotMenu,
     usableMeal,
     withPick,
     writeMealVersion,
@@ -136,5 +145,159 @@ describe("usableMeal: lenient reads", () => {
 
     it("changes nothing in a meal that holds", () => {
         expect(usableMeal(fixtures.meals.meals[0], recipes)).toEqual(fixtures.meals.meals[0]);
+    });
+});
+
+const RICE = "plain-steamed-rice";
+const MASH = "restaurant-mash";
+const DIJON = "dijon-worcestershire-pan-sauce";
+const SOY = "soy-butter-pan-sauce";
+const GOCHU = "gochujang-glaze";
+const plateWith = (...picks: string[]) => resolvePlate(meal, picks);
+/** A menu's options as [recipe, labels]. */
+const menu = (plate: ReturnType<typeof plateWith>, slot: string) =>
+    slotMenu(meal, plate, slot, dishes).map((o) => [o.recipe, o.labels]);
+
+describe("pairings and clashes hold both ways", () => {
+    it("rice pairs with soy-butter sauce and gochujang glaze, and they pair with rice without listing it", () => {
+        expect([...pairedWith(meal, RICE)]).toEqual([SOY, GOCHU]);
+        expect([...pairedWith(meal, SOY)]).toEqual([RICE]);
+        expect([...pairedWith(meal, GOCHU)]).toEqual([RICE]);
+        expect([...pairedWith(meal, DIJON)]).toEqual([]);
+    });
+
+    it("mash clashes with gochujang glaze, and the glaze with mash", () => {
+        expect([...clashedWith(meal, MASH)]).toEqual([GOCHU]);
+        expect([...clashedWith(meal, GOCHU)]).toEqual([MASH]);
+    });
+});
+
+describe("slot menus", () => {
+    it("with rice as the starch, the sauce menu puts soy-butter sauce and the glaze first, going with rice", () => {
+        expect(menu(plateWith(RICE), "sauce")).toEqual([
+            [SOY, ["goes with rice"]],
+            [GOCHU, ["goes with rice"]],
+            [DIJON, []],
+        ]);
+    });
+
+    it("with the glaze as the sauce, the starch menu puts rice first and labels mash as not really working", () => {
+        expect(menu(plateWith(GOCHU), "starch")).toEqual([
+            [RICE, ["goes with gochujang glaze"]],
+            [MASH, ["doesn't really work with gochujang glaze"]],
+        ]);
+    });
+
+    it("with mash as the starch, the sauce menu labels the glaze as not really working with mash", () => {
+        expect(menu(defaultPlate(meal), "sauce")).toEqual([
+            [DIJON, []],
+            [SOY, []],
+            [GOCHU, ["doesn't really work with mash"]],
+        ]);
+    });
+
+    it("marks the current pick and keeps every option, for a fixed slot too", () => {
+        const sauces = slotMenu(meal, plateWith(RICE, DIJON), "sauce", dishes);
+        expect(sauces.filter((o) => o.picked).map((o) => o.recipe)).toEqual([DIJON]);
+        expect(sauces).toHaveLength(3);
+        expect(slotMenu(meal, defaultPlate(meal), "main", dishes).map((o) => o.recipe)).toEqual(["pan-seared-steak"]);
+        expect(slotMenu(meal, defaultPlate(meal), "dessert", dishes)).toEqual([]);
+    });
+});
+
+describe("the nudge", () => {
+    const said = (plate: ReturnType<typeof plateWith>) => {
+        const found = nudge(meal, plate);
+        return found && sentenceText(nudgeParts(meal, found, dishes));
+    };
+
+    it("rice with the dijon sauce suggests the sauces that go with rice", () => {
+        expect(nudge(meal, plateWith(RICE))).toEqual({ slot: "sauce", because: RICE, options: [SOY, GOCHU] });
+        expect(said(plateWith(RICE))).toBe(
+            "Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead.",
+        );
+    });
+
+    it("the glaze with mash suggests rice for the starch: the later slot nudges the earlier one", () => {
+        expect(said(plateWith(GOCHU))).toBe("Going with gochujang glaze? Try rice for the starch instead.");
+    });
+
+    it("offers each suggestion as a pick in its slot", () => {
+        const parts = nudgeParts(meal, nudge(meal, plateWith(RICE))!, dishes);
+        expect(parts.filter((p) => p.kind === "dish")).toEqual([
+            { kind: "dish", text: "soy-butter sauce", slot: "sauce", recipe: SOY },
+            { kind: "dish", text: "gochujang glaze", slot: "sauce", recipe: GOCHU },
+        ]);
+    });
+
+    it("says nothing on the default plate, or once a pairing is followed", () => {
+        expect(nudge(meal, defaultPlate(meal))).toBeNull();
+        expect(nudge(meal, plateWith(RICE, SOY))).toBeNull();
+        expect(nudge(meal, plateWith(RICE, GOCHU))).toBeNull();
+    });
+
+    it("is at most one per plate: the first qualifying slot in slot order", () => {
+        // Rice pairs into the sauce and the veg; the veg comes first.
+        const m = structuredClone(meal);
+        m.slots[2].options.push({
+            recipe: "chimichurri",
+            default: false,
+            skip: [],
+            add: [],
+            pairsWith: [RICE],
+            clashesWith: [],
+        });
+        const d = dishesOf(m, recipes);
+        const found = nudge(m, resolvePlate(m, [RICE]));
+        expect(found).toEqual({ slot: "veg", because: RICE, options: ["chimichurri"] });
+        expect(sentenceText(nudgeParts(m, found!, d))).toBe("Going with rice? Try chimichurri for the veg instead.");
+    });
+});
+
+describe("clash lines", () => {
+    it("say mash doesn't really work with gochujang glaze, whichever is picked last", () => {
+        expect(clashLines(meal, plateWith(GOCHU), dishes)).toEqual([
+            { a: MASH, b: GOCHU, text: "mash doesn't really work with gochujang glaze" },
+        ]);
+    });
+
+    it("are none when nothing on the plate clashes", () => {
+        expect(clashLines(meal, defaultPlate(meal), dishes)).toEqual([]);
+        expect(clashLines(meal, plateWith(RICE, GOCHU), dishes)).toEqual([]);
+    });
+});
+
+describe("short names", () => {
+    it("use the recipe's short name, or its name in lowercase", () => {
+        expect(shortName(dishes.get(RICE)!)).toBe("rice");
+        expect(shortName({ name: "Seared mixed veg" })).toBe("seared mixed veg");
+        expect(shortName({ name: "Seared mixed veg", short: " " })).toBe("seared mixed veg");
+    });
+});
+
+describe("the plate's level words", () => {
+    const words = (plate: ReturnType<typeof plateWith>) => plateScales(meal, plate, dishes, scales).map((s) => s.id);
+
+    it("default Steak night names Richness only, since steak and mash share it", () => {
+        expect(words(defaultPlate(meal))).toEqual(["richness"]);
+    });
+
+    it("the gochujang glaze brings in Heat, after Richness in the scales section's order", () => {
+        expect(words(plateWith(GOCHU))).toEqual(["richness", "heat"]);
+    });
+
+    it("the meal keeps a level for every scale any option uses, so a Heat level chosen earlier comes back", () => {
+        expect(SCALES.map((s) => s.id)).toEqual(["richness", "heat"]);
+        // Spicy chosen with the glaze, the glaze swapped away (Heat's word goes), then back.
+        let version = readMealVersion(`?with=${GOCHU}&heat=spicy`, meal, SCALES, 2);
+        version = { ...version, plate: withPick(meal, version.plate, DIJON) };
+        expect(words(version.plate)).toEqual(["richness"]);
+        version = { ...version, plate: withPick(meal, version.plate, GOCHU) };
+        expect(words(version.plate)).toEqual(["richness", "heat"]);
+        expect(version.chosen.heat).toBe("spicy");
+    });
+
+    it("a plate with no scales names no levels", () => {
+        expect(plateScales(meal, defaultPlate(meal), dishes, [])).toEqual([]);
     });
 });
