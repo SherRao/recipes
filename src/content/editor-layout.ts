@@ -8,7 +8,7 @@ import type {
 import { UPLOADS, type UploadKind } from "@/lib/upload-rules";
 import { loadSectionForEditing } from "@/content";
 import { levelToken, type SectionKey } from "./schema";
-import type { Category, Scale } from "./types";
+import type { Category, Recipe, Scale } from "./types";
 
 /**
  * What each section's editor shows in the admin panel. Keys and nesting follow src/content/schema.ts; the schema
@@ -31,8 +31,8 @@ export const UPLOAD_KINDS: Record<UploadKind, UploadRules> = { photo: uploadRule
 /** The lists the admin builds from loaded sections. None yet: add-prompt-search adds one for estimated details. */
 export const FLAGS: Flag[] = [];
 
-/** What the choices in the recipes editor come from. */
-export type LayoutChoices = { categories: Category[]; scales: Scale[] };
+/** What the choices in the recipes and meals editors come from. */
+export type LayoutChoices = { categories: Category[]; scales: Scale[]; recipes: Recipe[] };
 
 const site: Field[] = [
     { kind: "text", key: "name", label: "Site name" },
@@ -151,9 +151,77 @@ const cost: Field = {
     hint: "1 = $, 2 = $$, 3 = $$$. Blank if you'd rather not say.",
 };
 
+const story: Field = {
+    kind: "text",
+    key: "story",
+    label: "Story",
+    multiline: true,
+    hint: "Plain text. Leave a blank line between paragraphs.",
+};
+
+/** A recipe's or meal's photo: the upload, its alt text and its focal point, clicked on the photo. */
+const photoGroup = (hint: string): Field => ({
+    kind: "group",
+    key: "photo",
+    label: "Photo",
+    fields: [
+        { kind: "upload", key: "src", label: "Photo", upload: "photo", hint },
+        { kind: "text", key: "alt", label: "Alt text", hint: "Describe the photo for people who can't see it." },
+        {
+            kind: "point",
+            key: "focus",
+            label: "Focal point",
+            image: "src",
+            hint: "click the part of the photo that has to stay in view; blank: centre",
+        },
+    ],
+});
+
+/** An ingredient line's fields, without its levels. `item` hints what the item is. */
+const lineFields = (itemHint: string): Field[] => [
+    { kind: "text", key: "item", label: "Item", hint: itemHint },
+    {
+        kind: "slug",
+        key: "id",
+        label: "Id",
+        from: "item",
+        hint: "Made from the item if left blank, and kept when you reword it. Meals point at this.",
+    },
+    { kind: "number", key: "quantity", label: "Amount", step: 0.01, optional: true },
+    {
+        kind: "number",
+        key: "quantityMax",
+        label: "Up to",
+        step: 0.01,
+        optional: true,
+        hint: "For a range, like the 3 in “2 to 3”.",
+    },
+    { kind: "text", key: "unit", label: "Unit", optional: true, hint: "As you write it: tbsp, g, cloves." },
+    { kind: "text", key: "note", label: "Note", optional: true, hint: "Like “patted dry”." },
+];
+
+/** The main category select and the extra categories multiselect, shared by recipes and meals. */
+const categoryFields = (categories: Category[]): Field[] => {
+    const options = categories.map((c) => ({ value: c.slug, label: c.name }));
+    return [
+        {
+            kind: "select",
+            key: "category",
+            label: "Main category",
+            options: [{ value: "", label: "None: hidden from browsing" }, ...options],
+        },
+        {
+            kind: "multiselect",
+            key: "alsoIn",
+            label: "Also in",
+            options,
+            hint: "Extra categories it's listed in. Needs a main category, and not the main one again.",
+        },
+    ];
+};
+
 /** The recipes editor, with its choices built from the current categories and scales. */
 const recipes = ({ categories, scales }: LayoutChoices): Field[] => {
-    const categoryOptions = categories.map((c) => ({ value: c.slug, label: c.name }));
     const levelOptions = scales.flatMap((s) =>
         s.levels.map((l) => ({ value: levelToken(s.id, l.id), label: `${s.name}: ${l.name}` })),
     );
@@ -176,59 +244,22 @@ const recipes = ({ categories, scales }: LayoutChoices): Field[] => {
             fields: [
                 { kind: "text", key: "name", label: "Name" },
                 {
+                    kind: "text",
+                    key: "short",
+                    label: "Short name",
+                    optional: true,
+                    hint: "how a meal says it in a sentence, like rice; blank: the name",
+                },
+                {
                     kind: "slug",
                     key: "slug",
                     label: "Slug",
                     from: "name",
                     hint: "The address, /recipes/<slug>. Renaming the recipe doesn't change it.",
                 },
-                {
-                    kind: "text",
-                    key: "story",
-                    label: "Story",
-                    multiline: true,
-                    hint: "Plain text. Leave a blank line between paragraphs.",
-                },
-                {
-                    kind: "group",
-                    key: "photo",
-                    label: "Photo",
-                    fields: [
-                        {
-                            kind: "upload",
-                            key: "src",
-                            label: "Photo",
-                            upload: "photo",
-                            hint: "Every recipe needs one.",
-                        },
-                        {
-                            kind: "text",
-                            key: "alt",
-                            label: "Alt text",
-                            hint: "Describe the photo for people who can't see it.",
-                        },
-                        {
-                            kind: "point",
-                            key: "focus",
-                            label: "Focal point",
-                            image: "src",
-                            hint: "click the part of the photo that has to stay in view; blank: centre",
-                        },
-                    ],
-                },
-                {
-                    kind: "select",
-                    key: "category",
-                    label: "Main category",
-                    options: [{ value: "", label: "None: hidden from browsing" }, ...categoryOptions],
-                },
-                {
-                    kind: "multiselect",
-                    key: "alsoIn",
-                    label: "Also in",
-                    options: categoryOptions,
-                    hint: "Extra categories it's listed in. Needs a main category, and not the main one again.",
-                },
+                story,
+                photoGroup("Every recipe needs one."),
+                ...categoryFields(categories),
                 {
                     kind: "multiselect",
                     key: "scales",
@@ -267,34 +298,7 @@ const recipes = ({ categories, scales }: LayoutChoices): Field[] => {
                     label: "Ingredients",
                     item: "ingredient",
                     summary: "item",
-                    fields: [
-                        { kind: "text", key: "item", label: "Item", hint: "Like “olive oil”." },
-                        {
-                            kind: "slug",
-                            key: "id",
-                            label: "Id",
-                            from: "item",
-                            hint: "Made from the item if left blank, and kept when you reword it. Meals point at this.",
-                        },
-                        { kind: "number", key: "quantity", label: "Amount", step: 0.01, optional: true },
-                        {
-                            kind: "number",
-                            key: "quantityMax",
-                            label: "Up to",
-                            step: 0.01,
-                            optional: true,
-                            hint: "For a range, like the 3 in “2 to 3”.",
-                        },
-                        {
-                            kind: "text",
-                            key: "unit",
-                            label: "Unit",
-                            optional: true,
-                            hint: "As you write it: tbsp, g, cloves.",
-                        },
-                        { kind: "text", key: "note", label: "Note", optional: true, hint: "Like “patted dry”." },
-                        levels,
-                    ],
+                    fields: [...lineFields("Like “olive oil”."), levels],
                     empty: { id: "", item: "", levels: [] },
                 },
                 {
@@ -357,6 +361,198 @@ const recipes = ({ categories, scales }: LayoutChoices): Field[] => {
     ];
 };
 
+/** Recipes in name order, for finding one by typing its name. */
+const byName = (list: Recipe[]) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+
+const WORKED_OUT = "blank: worked out from the dishes";
+
+/**
+ * The meals editor (add-meals design.md Decision 9), with its choices built from the current categories and recipes.
+ * Skips are one select per skip, of every ingredient of every recipe (a multiselect would be thousands of checkboxes);
+ * the save checks that a skip is one of its option's own recipe's ingredients.
+ */
+const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
+    const sorted = byName(all);
+    const recipeOptions = sorted.map((r) => ({ value: r.slug, label: r.name }));
+    const recipePicks = (key: string, label: string, hint: string): Field => ({
+        kind: "multiselect",
+        key,
+        label,
+        options: recipeOptions,
+        hint,
+    });
+    const ingredientOptions = sorted.flatMap((r) =>
+        r.ingredients.map((l) => ({ value: `${r.slug}/${l.id}`, label: `${r.name}: ${l.item}` })),
+    );
+    const option = { recipe: "", default: false, skip: [], add: [], pairsWith: [], clashesWith: [] };
+    return [
+        {
+            kind: "list",
+            key: "meals",
+            label: "Meals",
+            item: "meal",
+            summary: "name",
+            fields: [
+                { kind: "text", key: "name", label: "Name" },
+                {
+                    kind: "slug",
+                    key: "slug",
+                    label: "Slug",
+                    from: "name",
+                    hint: "The address, /meals/<slug>. Renaming the meal doesn't change it.",
+                },
+                story,
+                photoGroup("the plate as you make it"),
+                ...categoryFields(categories),
+                {
+                    kind: "group",
+                    key: "details",
+                    label: "Details",
+                    fields: [
+                        { kind: "number", key: "serves", label: "Serves", optional: true, hint: WORKED_OUT },
+                        ...(
+                            [
+                                ["totalMinutes", "Total time"],
+                                ["handsOnMinutes", "Hands-on time"],
+                            ] as const
+                        ).map(([key, label]): Field => ({
+                            kind: "number",
+                            key,
+                            label,
+                            optional: true,
+                            hint: `Minutes. ${WORKED_OUT}`,
+                        })),
+                        {
+                            kind: "select",
+                            key: "cost",
+                            label: "Cost tier",
+                            options: [
+                                { value: "", label: "Work it out from the dishes" },
+                                { value: 1, label: "$" },
+                                { value: 2, label: "$$" },
+                                { value: 3, label: "$$$" },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    kind: "list",
+                    key: "gamePlan",
+                    label: "Game plan",
+                    item: "step",
+                    summary: "text",
+                    fields: [
+                        { kind: "text", key: "text", label: "Step", multiline: true },
+                        recipePicks(
+                            "when",
+                            "Only with",
+                            "show this step only when one of these is picked; none ticked: always shown",
+                        ),
+                    ],
+                    empty: { text: "", when: [] },
+                },
+                {
+                    kind: "list",
+                    key: "slots",
+                    label: "Slots",
+                    item: "slot",
+                    summary: "name",
+                    fields: [
+                        { kind: "text", key: "name", label: "Name", hint: "Like Starch or Sauce." },
+                        { kind: "slug", key: "id", label: "Id", from: "name" },
+                        {
+                            kind: "point",
+                            key: "spot",
+                            label: "Spot on the photo",
+                            image: "photo.src",
+                            hint: "click where this dish sits on the meal's photo; blank: no spot",
+                        },
+                        {
+                            kind: "list",
+                            key: "options",
+                            label: "Options",
+                            item: "option",
+                            summary: "recipe",
+                            fields: [
+                                {
+                                    kind: "select",
+                                    key: "recipe",
+                                    label: "Recipe",
+                                    options: [{ value: "", label: "Pick a recipe" }, ...recipeOptions],
+                                },
+                                {
+                                    kind: "checkbox",
+                                    key: "default",
+                                    label: "Default",
+                                    hint: "What the meal opens with. Exactly one option per slot.",
+                                },
+                                {
+                                    kind: "text",
+                                    key: "note",
+                                    label: "In this meal",
+                                    multiline: true,
+                                    optional: true,
+                                    hint: "How it's cooked as part of this meal, like sharing a pan. Shown with the dish.",
+                                },
+                                {
+                                    kind: "list",
+                                    key: "skip",
+                                    label: "Leave out",
+                                    item: "ingredient",
+                                    summary: "ingredient",
+                                    fields: [
+                                        {
+                                            kind: "select",
+                                            key: "ingredient",
+                                            label: "Ingredient (only ingredients of this dish's recipe count)",
+                                            options: [{ value: "", label: "Pick an ingredient" }, ...ingredientOptions],
+                                        },
+                                    ],
+                                    empty: { ingredient: "" },
+                                },
+                                {
+                                    kind: "list",
+                                    key: "add",
+                                    label: "Add",
+                                    item: "ingredient",
+                                    summary: "item",
+                                    fields: lineFields(
+                                        "things you buy for this meal, like dijon; pan drippings go in the note",
+                                    ),
+                                    empty: { id: "", item: "" },
+                                },
+                                recipePicks(
+                                    "pairsWith",
+                                    "Goes with",
+                                    "Options in other slots it pairs best with. Holds both ways: tick it on one side.",
+                                ),
+                                recipePicks(
+                                    "clashesWith",
+                                    "Doesn't really work with",
+                                    "Options in other slots it doesn't really work with. Holds both ways.",
+                                ),
+                            ],
+                            empty: option,
+                        },
+                    ],
+                    empty: { id: "", name: "", options: [{ ...option, default: true }] },
+                },
+            ],
+            empty: {
+                slug: "",
+                name: "",
+                story: "",
+                photo: { src: "", alt: "" },
+                category: "",
+                alsoIn: [],
+                details: {},
+                gamePlan: [],
+                slots: [{ id: "", name: "", options: [{ ...option, default: true }] }],
+            },
+        },
+    ];
+};
+
 /** Each section's title and description: what the admin's navigation and page titles show. */
 export const SECTIONS: Record<SectionKey, { title: string; description: string }> = {
     site: { title: "Site", description: "The site's name, tagline, home page intro and link preview text." },
@@ -376,9 +572,15 @@ export const SECTIONS: Record<SectionKey, { title: string; description: string }
     },
 };
 
-/** Every section's editing layout, with the recipes editor's choices from `choices`. */
+/** Every section's editing layout, with the recipes and meals editors' choices from `choices`. */
 export const editorLayout = (choices: LayoutChoices): Record<SectionKey, SectionLayout> => {
-    const fields: Record<SectionKey, Field[]> = { site, categories, scales, recipes: recipes(choices), meals: [] };
+    const fields: Record<SectionKey, Field[]> = {
+        site,
+        categories,
+        scales,
+        recipes: recipes(choices),
+        meals: meals(choices),
+    };
     return Object.fromEntries(
         Object.entries(SECTIONS).map(([key, info]) => [key, { ...info, fields: fields[key as SectionKey] }]),
     ) as Record<SectionKey, SectionLayout>;
@@ -389,9 +591,14 @@ export const editorLayout = (choices: LayoutChoices): Record<SectionKey, Section
  * schema offers no choices, so the panel still opens and the section can be fixed.
  */
 export const loadLayoutChoices = async (): Promise<LayoutChoices> => {
-    const [c, s] = await Promise.all([loadSectionForEditing("categories"), loadSectionForEditing("scales")]);
+    const [c, s, r] = await Promise.all([
+        loadSectionForEditing("categories"),
+        loadSectionForEditing("scales"),
+        loadSectionForEditing("recipes"),
+    ]);
     return {
         categories: !c.missing && !c.issues.length ? (c.data as { categories: Category[] }).categories : [],
         scales: !s.missing && !s.issues.length ? (s.data as { scales: Scale[] }).scales : [],
+        recipes: !r.missing && !r.issues.length ? (r.data as { recipes: Recipe[] }).recipes : [],
     };
 };
