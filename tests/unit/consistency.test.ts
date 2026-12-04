@@ -93,7 +93,9 @@ describe("checkContent", () => {
             const c = content();
             c.scales.scales[1].levels = c.scales.scales[1].levels.filter((l) => l.id !== "unhinged");
             const problem = checkContent(c, { saving: "scales", before: fixtures });
-            expect(problem?.message).toMatch(/Heat: Unhinged is still used by Mapo tofu and Shin ramyun, but fancy\./);
+            expect(problem?.message).toMatch(
+                /Heat: Unhinged is still used by Mapo tofu, Shin ramyun, but fancy and Gochujang glaze\./,
+            );
             expect(problem?.fieldErrors.map((e) => e.path)).toEqual(["scales.1.levels"]);
         });
 
@@ -115,7 +117,9 @@ describe("checkContent", () => {
             const c = content();
             c.scales.scales = c.scales.scales.filter((s) => s.id !== "heat");
             const problem = checkContent(c, { saving: "scales", before: fixtures });
-            expect(problem?.message).toMatch(/The Heat scale is still used by Mapo tofu and Shin ramyun, but fancy\./);
+            expect(problem?.message).toMatch(
+                /The Heat scale is still used by Mapo tofu, Shin ramyun, but fancy and Gochujang glaze\./,
+            );
             expect(problem?.fieldErrors.map((e) => e.path)).toEqual(["scales"]);
         });
 
