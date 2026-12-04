@@ -30,7 +30,7 @@ Each numbered group is one PR, using the repo's conventions. Every group needs `
 ## 4. Content API: meals section
 
 - [x] 4.1 Add the meals editing layout to `src/content/editor-layout.ts` per design.md Decision 9 (the "Photo" group with its `focus` point, each slot's `spot` point with `image: "photo.src"`, the game plan list with its `when` multiselect, the `add` hint, and `short` in the recipes layout), and the meals section to the manifest after recipes. Verify with unit tests that the manifest has five sections at contract version 1, a slot's `spot` resolves to the meal's photo, the recipe choices match fixture recipes, the skip choices include `seared-mixed-veg/olive-oil` labelled "Seared mixed veg: olive oil" with a blank first option, and a newly saved recipe's ingredients appear in the next layout.
-- [ ] 4.2 Cover the meals section in the API tests: read, save (200, 200 with Steak night's spot warning at `meals.0.slots.3.spot` and the meal stored and live, 409, 422 with the skip path or a game-plan tag for mapo tofu flagged, 503), revisions, restore, and the `revalidateTag('content:meals', { expire: 0 })` call; and a signed recipes save that removes the veg's olive oil answered 422 naming Steak night. Verify that `pnpm test` passes.
+- [x] 4.2 Cover the meals section in the API tests: read, save (200, 200 with Steak night's spot warning at `meals.0.slots.3.spot` and the meal stored and live, 409, 422 with the skip path or a game-plan tag for mapo tofu flagged, 503), revisions, restore, and the `revalidateTag('content:meals', { expire: 0 })` call; and a signed recipes save that removes the veg's olive oil answered 422 naming Steak night. Verify that `pnpm test` passes.
 
 ## 5. Prototypes and decisions
 
