@@ -491,3 +491,26 @@ export const plateLineParts = (meal: Meal, plate: Plate, dishes: Dishes) => [
     ),
     { kind: "text" as const, text: "." },
 ];
+
+/* The game plan (design.md Decision 2) -------------------------------------------------------------------------- */
+
+/** A game-plan step as shown: numbered in the order shown. */
+export type PlanStepShown = { number: number; text: string };
+
+/**
+ * The game plan for a plate: untagged steps always, and a tagged step when, for every slot it's tagged for, that
+ * slot's pick is one of its tags (each recipe is in one slot). Tags naming no option of the meal are ignored. Steps
+ * keep the owner's order and are numbered as shown. A meal with no steps gets none.
+ */
+export const planSteps = (meal: Meal, plate: Plate): PlanStepShown[] =>
+    meal.gamePlan
+        .filter((step) => {
+            const bySlot = new Map<string, Set<string>>();
+            for (const recipe of step.when) {
+                const slot = slotOf(meal, recipe);
+                if (!slot) continue;
+                bySlot.set(slot.id, (bySlot.get(slot.id) ?? new Set()).add(recipe));
+            }
+            return [...bySlot].every(([slot, tags]) => tags.has(plate[slot]));
+        })
+        .map((step, i) => ({ number: i + 1, text: step.text }));
