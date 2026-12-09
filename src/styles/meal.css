@@ -222,6 +222,7 @@ button.spot[aria-expanded="true"] .ptag {
 
 /* Moved aside: the spot stays marked by a small dot, with a thin line out to the inset's edge. */
 .spot[data-leader] .ring {
+    z-index: 1;
     inset: 19px;
     border-width: 0;
     background: #fff;
@@ -272,6 +273,14 @@ button.spot[data-swapped][aria-expanded="true"] .inset {
 
     button.spot[data-swapped]:not([data-leader]):hover .ptag {
         transform: translate(-50%, calc(11.5cqw - 10px));
+    }
+}
+
+/* Reduced motion: labels and rings change in place; insets only fade (PlatePhoto). */
+@media (prefers-reduced-motion: reduce) {
+    .ring,
+    .ptag {
+        transition: opacity 150ms ease;
     }
 }
 

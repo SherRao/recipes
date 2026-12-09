@@ -314,10 +314,13 @@ test.describe("a meal's dish page", () => {
         await ready(page);
         await page.locator("#shop-h").scrollIntoViewIfNeeded();
         await expect(bar(page)).toHaveAttribute("data-shown");
-        const y = await page.evaluate(() => window.scrollY);
+        // The mash's lines are longer than the rice's, above the list: the list stays where the reader is looking.
+        const top = async () => Math.round((await page.locator("#shop-h").boundingBox())!.y);
+        const before = await top();
         await pick(page, bar(page), "rice", "Starch", "Restaurant mash");
         await expect(bar(page).locator(".say")).toHaveText("Steak night, normal, for 2.");
-        expect(await page.evaluate(() => window.scrollY)).toBe(y);
+        await expect(dish(page, "Restaurant mash")).toHaveCount(1);
+        expect(await top()).toBe(before);
     });
 
     test("reads a shared plate from the address, and ignores a recipe that isn't an option", async ({ page }) => {
@@ -416,8 +419,9 @@ test.describe("the photo is the plate", () => {
         const rice = (await inset(page, "starch").boundingBox())!;
         const glaze = (await inset(page, "sauce").boundingBox())!;
         expect(intersects(rice, glaze)).toBe(false);
-        await expect(spot(page, "sauce").locator(".leader")).toHaveCount(1);
-        await expect(spot(page, "starch").locator(".leader")).toHaveCount(0);
+        await expect(spot(page, "sauce")).toHaveAttribute("data-leader"); // moved aside: its spot stays marked
+        await expect(spot(page, "sauce").locator(".ring")).toBeVisible();
+        await expect(spot(page, "starch")).not.toHaveAttribute("data-leader");
         await inset(page, "sauce").click();
         await expect(items(page, "Sauce").first()).toHaveText(/Soy-butter pan saucegoes with rice$/);
     });
@@ -444,16 +448,19 @@ test.describe("the photo is the plate", () => {
         await pick(page, plateLine(page), "mash", "Starch", "Plain steamed rice");
         const glaze = inset(page, "sauce");
         const right = await glaze.boundingBox();
+        // Nothing on the photo moves: the insets only fade.
         const transforms = await page.evaluate(() =>
             document
                 .getAnimations()
+                .filter((a) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest(".plate"))
                 .flatMap((a) => ((a.effect as KeyframeEffect | null)?.getKeyframes() ?? []).map((k) => k.transform))
                 .filter(Boolean),
         );
         expect(transforms).toEqual([]);
         await settled(page);
         expect(await glaze.boundingBox()).toEqual(right);
-        await expect(spot(page, "sauce").locator(".leader")).toHaveCount(1);
+        await expect(spot(page, "sauce")).toHaveAttribute("data-leader"); // moved aside: its spot stays marked
+        await expect(spot(page, "sauce").locator(".ring")).toBeVisible();
     });
 });
 
@@ -519,5 +526,34 @@ test.describe("accessibility", () => {
         await expect(menu(page, "Starch")).toBeVisible();
         await settled(page);
         await check(page);
+    });
+});
+
+test.describe("a recipe's dish page links to its meals", () => {
+    const partOf = (page: Page) => page.locator(".part-of");
+
+    test("steak is part of Steak night", async ({ page }) => {
+        await page.goto("/recipes/pan-seared-steak");
+        await expect(partOf(page)).toHaveText("Part of: Steak night");
+        await expect(partOf(page).getByRole("link", { name: "Steak night" })).toHaveAttribute("href", MEAL);
+    });
+
+    test("rice, an alternative, opens Steak night with rice picked", async ({ page }) => {
+        await page.goto(`/recipes/${RICE}`);
+        const link = partOf(page).getByRole("link", { name: "Steak night" });
+        await expect(link).toHaveAttribute("href", `${MEAL}?with=${RICE}`);
+        await link.click();
+        await expect(page).toHaveURL(`${MEAL}?with=${RICE}`);
+        await expect(title(page)).toHaveText("Steak night with rice, normal, for 2.");
+    });
+
+    test("mapo tofu is in no meal, and the veg's own page has no Steak night note", async ({ page }) => {
+        await page.goto("/recipes/mapo-tofu");
+        await expect(title(page)).toBeVisible();
+        await expect(partOf(page)).toHaveCount(0);
+        await page.goto("/recipes/seared-mixed-veg");
+        await expect(partOf(page)).toHaveText("Part of: Steak night");
+        await expect(page.getByText(/In Steak night/)).toHaveCount(0);
+        await expect(page.getByText(/drippings/)).toHaveCount(0);
     });
 });

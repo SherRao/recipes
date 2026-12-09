@@ -22,6 +22,8 @@ type Props = {
     scales: Scale[];
     /** Its main category, or null. */
     category: Pick<Category, "slug" | "short"> | null;
+    /** The meals it's part of, each with the address that opens it with this recipe picked (add-meals Decision 8). */
+    partOf?: { slug: string; name: string; href: string }[];
 };
 
 /**
@@ -29,7 +31,7 @@ type Props = {
  * menus, the condensed bar that follows the reader, and the lines for the version on screen. It renders the default
  * version first (the prerendered page, a plain sentence without scripts), then reads the address once hydrated.
  */
-export const DishView = ({ recipe, scales, category }: Props) => {
+export const DishView = ({ recipe, scales, category, partOf = [] }: Props) => {
     const hydrated = useHydrated();
     const search = useSearch();
     const base = recipe.details.serves;
@@ -162,6 +164,17 @@ export const DishView = ({ recipe, scales, category }: Props) => {
                         {story.map((p) => (
                             <p key={p}>{p}</p>
                         ))}
+                        {partOf.length > 0 && (
+                            <p className="part-of">
+                                Part of:{" "}
+                                {partOf.map((meal, i) => (
+                                    <span key={meal.slug}>
+                                        {i > 0 && (i === partOf.length - 1 ? " and " : ", ")}
+                                        <Link href={meal.href}>{typeset(meal.name)}</Link>
+                                    </span>
+                                ))}
+                            </p>
+                        )}
                     </div>
                 </div>
                 <div className="fig-col">
