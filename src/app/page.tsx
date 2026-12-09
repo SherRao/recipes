@@ -7,7 +7,7 @@ import { RecipeCard } from "@/components/gallery/RecipeCard";
 import { Pick, ReadAs, Relax, Say } from "@/components/search/Answer";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
 import { Examples, SearchBox } from "@/components/search/SearchBox";
-import { getCategories, getRecipes, getScales, getSite } from "@/content";
+import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
 import { findRecipe, listedCategories } from "@/content/select";
 import { typeset } from "@/content/typeset";
 import type { Site } from "@/content/types";
@@ -67,31 +67,33 @@ const Hero = ({
  * streamed in after it, it's hidden (search.css), so the idle page never renders twice.
  */
 const Idle = async () => {
-    const [site, categories, scales, recipes] = await Promise.all([
+    const [site, categories, scales, recipes, meals] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
+        getMeals(),
     ]);
     return (
         <div className="idle">
             <Hero site={site} answering={false}>
                 <Examples />
             </Hero>
-            <CategoryChips categories={listedCategories(categories, recipes)} />
-            <Gallery categories={categories} recipes={recipes} scales={scales} />
+            <CategoryChips categories={listedCategories(categories, recipes, meals)} />
+            <Gallery categories={categories} recipes={recipes} meals={meals} scales={scales} />
         </div>
     );
 };
 
 /** The answer (Decision 14): the box with the request, how it was read, the line, the pick, then what else fits. */
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {
-    const [site, categories, scales, recipes, index] = await Promise.all([
+    const [site, categories, scales, recipes, index, meals] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
         getSearchIndex(),
+        getMeals(),
     ]);
     const vocab = buildVocab(categories, scales);
     const address = decodeAddress((await searchParams) as QueryParams, vocab);
@@ -139,7 +141,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
                 </div>
             </Hero>
             {/* No chip is the current page: a search isn't "everything" or a category. */}
-            <CategoryChips categories={listedCategories(categories, recipes)} current="" />
+            <CategoryChips categories={listedCategories(categories, recipes, meals)} current="" />
             {pick && (
                 <section className="also" aria-labelledby="also-h">
                     {others.length ? (

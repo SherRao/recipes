@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultPlate, dishesOf, partOf, swapAnnouncement, usableMeal, withPick } from "@/content/meals";
 import { plateSpots, spotLabel } from "@/content/plate-photo";
 import { fixtures } from "@/content/seed";
+import { gallery, listedCategories, mealsIn } from "@/content/select";
 import type { Meal } from "@/content/types";
 
 /* What the meal's dish page says about the plate (add-meals design.md Decisions 5, 8 and 11), on Steak night. */
@@ -55,6 +56,41 @@ describe("partOf", () => {
     it("keeps the meals section's order and lists uncategorized meals", () => {
         const second: Meal = { ...meals[0], slug: "rice-night", name: "Rice night", category: "", alsoIn: [] };
         expect(partOf(RICE, [second, ...meals]).map((m) => m.slug)).toEqual(["rice-night", "steak-night"]);
+    });
+});
+
+describe("meals in browsing", () => {
+    const { categories } = fixtures.categories;
+    const meals = fixtures.meals.meals;
+    const drinks = { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." };
+    const drinksNight: Meal = {
+        ...meals[0],
+        slug: "drinks-night",
+        name: "Drinks night",
+        category: "drinks",
+        alsoIn: [],
+    };
+    const hidden: Meal = { ...meals[0], slug: "hidden", name: "Hidden", category: "", alsoIn: [] };
+
+    it("lists Steak night in the bougie category, along with its recipes", () => {
+        expect(mealsIn("bougie", meals, categories).map((m) => m.slug)).toEqual(["steak-night"]);
+        const bougie = gallery(categories, recipes, meals).find((g) => g.category.slug === "bougie")!;
+        expect(bougie.meals.map((m) => m.slug)).toEqual(["steak-night"]);
+        expect(bougie.recipes.length).toBeGreaterThan(0);
+    });
+
+    it("gives a category with only a meal a chip and a home group", () => {
+        const withDrinks = [...categories, drinks];
+        expect(listedCategories(withDrinks, recipes).map((c) => c.slug)).not.toContain("drinks");
+        expect(listedCategories(withDrinks, recipes, [drinksNight]).map((c) => c.slug)).toContain("drinks");
+        const group = gallery(withDrinks, recipes, [drinksNight]).find((g) => g.category.slug === "drinks")!;
+        expect(group.meals.map((m) => m.slug)).toEqual(["drinks-night"]);
+        expect(group.recipes).toEqual([]);
+    });
+
+    it("lists a meal with no category nowhere", () => {
+        expect(categories.flatMap((c) => mealsIn(c.slug, [hidden], categories))).toEqual([]);
+        expect(gallery(categories, recipes, [hidden]).flatMap((g) => g.meals)).toEqual([]);
     });
 });
 

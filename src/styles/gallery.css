@@ -266,6 +266,20 @@
     overflow-wrap: anywhere;
 }
 
+/* A meal's card: what's on its default plate, and the word "meal" first in its line (add-meals Decision 8). */
+.card-dishes {
+    margin: 4px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+    line-height: 1.35;
+    text-wrap: pretty;
+}
+
+.meta .kind {
+    color: var(--ink);
+    font-weight: 600;
+}
+
 @media (hover: hover) and (pointer: fine) {
     .card:hover .clip img {
         transform: scale(1.03);
