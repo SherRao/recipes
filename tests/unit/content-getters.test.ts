@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getCategories, getRecipes, getScales, getSite, getSiteName, loadSectionForEditing } from "@/content";
+import { getCategories, getMeals, getRecipes, getScales, getSite, getSiteName, loadSectionForEditing } from "@/content";
 import { createFixturesRepository, setRepository, type ContentRepository } from "@/content/repository";
 import { fixtures } from "@/content/seed";
 import { gallery, listedCategories, mainCategory, recipesIn } from "@/content/select";
@@ -25,7 +25,8 @@ describe("content getters", () => {
         expect(await getCategories()).toEqual(fixtures.categories.categories);
         expect(await getScales()).toEqual(fixtures.scales.scales);
         expect(await getRecipes()).toEqual(fixtures.recipes.recipes);
-        for (const key of ["site", "categories", "scales", "recipes"]) {
+        expect(await getMeals()).toEqual(fixtures.meals.meals);
+        for (const key of ["site", "categories", "scales", "recipes", "meals"]) {
             expect(cacheTag).toHaveBeenCalledWith(`content:${key}`);
         }
         expect(cacheLife).toHaveBeenCalledWith("max");
@@ -54,6 +55,22 @@ describe("content getters", () => {
     it("throw when a section was never saved", async () => {
         setRepository(empty);
         await expect(getCategories()).rejects.toThrow(/not been saved/);
+    });
+
+    it("read a meals section that was never saved as no meals, so a release can go out before it's created", async () => {
+        const { meals, ...rest } = fixtures;
+        void meals;
+        setRepository(createFixturesRepository(rest));
+        expect(await getMeals()).toEqual([]);
+        expect(await getRecipes()).toEqual(fixtures.recipes.recipes);
+    });
+
+    it("throw on a schema-invalid meals section rather than read it as none", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const repo = createFixturesRepository();
+        await repo.save("meals", { meals: [{ slug: "steak-night" }] });
+        setRepository(repo);
+        await expect(getMeals()).rejects.toThrow(/failed its schema/);
     });
 
     it("loading for the editor keeps an invalid section, with its problems, so it can be fixed", async () => {

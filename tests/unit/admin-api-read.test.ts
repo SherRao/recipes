@@ -85,10 +85,14 @@ describe("the content API's signature check", () => {
 });
 
 describe("GET /manifest", () => {
-    it("describes the four sections, the photo upload kind and no flags, in fixtures mode", async () => {
+    it("describes the five sections, the photo upload kind and no flags, in fixtures mode", async () => {
         const res = await call(manifest, "/manifest");
         const body = (await res.json()) as Manifest;
-        const layout = editorLayout({ categories: fixtures.categories.categories, scales: fixtures.scales.scales });
+        const layout = editorLayout({
+            categories: fixtures.categories.categories,
+            scales: fixtures.scales.scales,
+            recipes: fixtures.recipes.recipes,
+        });
         expect(body).toEqual({
             contract: 1,
             project: { name: "recipes", origin: "https://recipes.sherrao.tech" },
@@ -98,7 +102,7 @@ describe("GET /manifest", () => {
             saving: { enabled: true },
             uploadMode: "local",
         });
-        expect(body.sections.map((s) => s.key)).toEqual(["site", "categories", "scales", "recipes"]);
+        expect(body.sections.map((s) => s.key)).toEqual(["site", "categories", "scales", "recipes", "meals"]);
         expect(Object.keys(body.uploads)).toEqual(["photo"]);
         expect(body.flags).toEqual([]);
     });

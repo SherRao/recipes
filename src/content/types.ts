@@ -1,12 +1,18 @@
 import type { z } from "zod";
 import type {
+    addedLineSchema,
     categorySchema,
     detailsSchema,
     ingredientSchema,
     levelSchema,
+    mealDetailsSchema,
+    mealOptionSchema,
+    mealSchema,
+    mealSlotSchema,
     noteSchema,
     overrideSchema,
     photoSchema,
+    planStepSchema,
     pointSchema,
     recipeSchema,
     scaleSchema,
@@ -28,6 +34,12 @@ export type Step = z.infer<typeof stepSchema>;
 export type LevelNote = z.infer<typeof noteSchema>;
 export type Override = z.infer<typeof overrideSchema>;
 export type Recipe = z.infer<typeof recipeSchema>;
+export type AddedLine = z.infer<typeof addedLineSchema>;
+export type MealOption = z.infer<typeof mealOptionSchema>;
+export type MealSlot = z.infer<typeof mealSlotSchema>;
+export type PlanStep = z.infer<typeof planStepSchema>;
+export type MealDetails = z.infer<typeof mealDetailsSchema>;
+export type Meal = z.infer<typeof mealSchema>;
 
 /** The chosen level of each scale, by scale id: `{ richness: "fat-ass", heat: "mild" }`. */
 export type Chosen = Record<string, string>;

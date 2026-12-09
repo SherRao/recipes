@@ -35,9 +35,20 @@ export const loadSectionForEditing = async <K extends SectionKey>(key: K): Promi
     };
 };
 
-/** Reads and validates a section straight from the store. Throws rather than return missing or invalid content. */
+/**
+ * Sections a release can go out before they're first saved, and what they read as until then: meals are created in
+ * production by `pnpm db:seed --init meals` after the release (add-meals design.md Migration Plan).
+ */
+const WHEN_MISSING: { [K in SectionKey]?: SectionData<K> } = { meals: { meals: [] } };
+
+/**
+ * Reads and validates a section straight from the store. Throws rather than return missing or invalid content, except
+ * that a section in WHEN_MISSING that was never saved reads as its empty value.
+ */
 export const loadSection = async <K extends SectionKey>(key: K): Promise<SectionData<K>> => {
     const section = await loadSectionForEditing(key);
+    const fallback = WHEN_MISSING[key];
+    if (section.missing && fallback) return structuredClone(fallback);
     if (section.missing) throw new ContentError(`Content section "${key}" has not been saved yet`);
     if (section.issues.length) {
         console.error(`Content section "${key}" failed its schema`, section.issues);
@@ -61,6 +72,8 @@ export const getSite = () => read("site");
 export const getCategories = () => read("categories").then((s) => s.categories);
 export const getScales = () => read("scales").then((s) => s.scales);
 export const getRecipes = () => read("recipes").then((s) => s.recipes);
+/** Every meal, in the owner's order. A meals section that was never saved reads as none. */
+export const getMeals = () => read("meals").then((s) => s.meals);
 
 /** The site's name for pages that have to open even if the site section can't be read, like the 404. */
 export const FALLBACK_NAME = "recipes";

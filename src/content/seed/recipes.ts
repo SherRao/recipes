@@ -18,6 +18,7 @@ const UNHINGED = "heat:unhinged";
 const steak: Recipe = {
     slug: "pan-seared-steak",
     name: "Pan-seared steak",
+    short: "steak",
     story: [
         "the dinner i make when i want someone to think i have my life together. cast iron, a hard sear, and the patience to let it rest. that's it. that's the whole trick.",
         "salt it way earlier than you think. overnight in the fridge, uncovered, is the move. the outside dries out, the crust gets stupid good, and you look like you planned ahead.",
@@ -286,6 +287,7 @@ const salad: Recipe = {
 const mash: Recipe = {
     slug: "restaurant-mash",
     name: "Restaurant mash",
+    short: "mash",
     story: [
         "restaurant mash is a butter delivery system with some potato in it. that's not a joke, that's the recipe.",
         "rice or sieve the potatoes. do not put them in a blender unless you want wallpaper paste, and do not add cold butter to hot potatoes all at once. patience. a few cubes at a time.",
@@ -297,7 +299,7 @@ const mash: Recipe = {
     category: "mid",
     alsoIn: ["bougie"],
     scales: ["richness"],
-    details: { serves: 4, totalMinutes: 45, handsOnMinutes: 20, cost: 1, travelsWell: true, holdsHours: 1 },
+    details: { serves: 4, totalMinutes: 45, handsOnMinutes: 15, cost: 1, travelsWell: true, holdsHours: 1 },
     ingredients: [
         ing("potatoes", "Yukon gold potatoes", { quantity: 900, unit: "g", note: "peeled and cubed" }),
         ing("salt", "kosher salt", { quantity: 1, unit: "tbsp", note: "for the water" }),
@@ -398,6 +400,7 @@ const chimichurri: Recipe = {
 const rice: Recipe = {
     slug: "plain-steamed-rice",
     name: "Plain steamed rice",
+    short: "rice",
     story: [
         "not a vibe on its own, which is why it isn't in a category. it's here so other things can point at it.",
         "rinse it. every time. the water should run mostly clear before it goes in the pot.",
@@ -424,7 +427,155 @@ const rice: Recipe = {
     overrides: [],
 };
 
+const searedVeg: Recipe = {
+    slug: "seared-mixed-veg",
+    name: "Seared mixed veg",
+    short: "seared veg",
+    story: [
+        "peppers, zucchini, onion and mushrooms in a ripping hot pan. the whole trick is not touching them.",
+        "mushrooms go in first and alone, or they steam and go squeaky. nobody wants squeaky.",
+    ].join("\n\n"),
+    photo: {
+        src: "/fixtures/seared-veg.webp",
+        alt: "Seared zucchini, peppers and tomato on a white plate.",
+        focus: { x: 58, y: 46 },
+    },
+    category: "",
+    alsoIn: [],
+    scales: [],
+    details: { serves: 2, totalMinutes: 15, handsOnMinutes: 15, cost: 1 },
+    ingredients: [
+        ing("red-pepper", "red bell pepper", { quantity: 1, note: "in strips" }),
+        ing("zucchini", "zucchini", { quantity: 1, note: "in half moons" }),
+        ing("onion", "red onion", { quantity: 0.5, note: "in wedges" }),
+        ing("mushrooms", "cremini mushrooms", { quantity: 225, unit: "g", note: "halved" }),
+        ing("olive-oil", "olive oil", { quantity: 2, unit: "tbsp" }),
+        ing("garlic", "garlic", { quantity: 2, unit: "cloves", note: "sliced" }),
+        ing("salt", "kosher salt and black pepper", { note: "to taste" }),
+    ],
+    steps: [
+        step("Get the pan hot with the oil. Mushrooms in first, alone, and leave them until browned."),
+        step("Add the pepper, onion and zucchini. Toss once or twice, max."),
+        step("Garlic for the last minute. Season and get it out."),
+    ],
+    notes: [],
+    overrides: [],
+};
+
+const dijonSauce: Recipe = {
+    slug: "dijon-worcestershire-pan-sauce",
+    name: "Dijon-worcestershire pan sauce",
+    short: "dijon sauce",
+    story: [
+        "the classic steakhouse sauce, made in the pan you already dirtied. the brown bits are the flavour, so don't you dare wash it.",
+    ].join("\n\n"),
+    photo: {
+        src: "/fixtures/dijon-sauce.webp",
+        alt: "A white ramekin of glossy brown pan sauce.",
+        focus: { x: 50, y: 44 },
+    },
+    category: "",
+    alsoIn: [],
+    scales: [],
+    details: { serves: 2, totalMinutes: 10, handsOnMinutes: 10, cost: 1 },
+    ingredients: [
+        ing("shallot", "shallot", { quantity: 1, note: "minced" }),
+        ing("butter", "unsalted butter", { quantity: 2, unit: "tbsp" }),
+        ing("stock", "beef stock", { quantity: 0.75, unit: "cup" }),
+        ing("dijon", "dijon mustard", { quantity: 1, unit: "tbsp" }),
+        ing("worcestershire", "worcestershire sauce", { quantity: 2, unit: "tsp" }),
+        ing("cream", "heavy cream", { quantity: 2, unit: "tbsp" }),
+    ],
+    steps: [
+        step("Medium heat. Half the butter and the shallot into the steak pan, 1 minute."),
+        step("Stock in, scrape up every brown bit, reduce by half."),
+        step("Whisk in the dijon, worcestershire and cream. Off the heat, swirl in the rest of the butter."),
+    ],
+    notes: [],
+    overrides: [],
+};
+
+const soyButterSauce: Recipe = {
+    slug: "soy-butter-pan-sauce",
+    name: "Soy-butter pan sauce",
+    short: "soy-butter sauce",
+    story: ["salty, glossy, a little sweet. unreal on rice. five minutes and one pan."].join("\n\n"),
+    photo: {
+        src: "/fixtures/soy-butter-sauce.webp",
+        alt: "A small glass bowl of dark soy-butter sauce.",
+        focus: { x: 50, y: 52 },
+    },
+    category: "",
+    alsoIn: [],
+    scales: [],
+    details: { serves: 2, totalMinutes: 5, handsOnMinutes: 5, cost: 1 },
+    ingredients: [
+        ing("butter", "unsalted butter", { quantity: 3, unit: "tbsp" }),
+        ing("garlic", "garlic", { quantity: 3, unit: "cloves", note: "grated" }),
+        ing("soy", "soy sauce", { quantity: 2, unit: "tbsp" }),
+        ing("honey", "honey", { quantity: 1, unit: "tsp" }),
+        ing("scallions", "scallions", { quantity: 2, note: "sliced" }),
+    ],
+    steps: [
+        step("Low heat. Butter and garlic into the steak pan until it smells amazing, 1 minute."),
+        step("Soy and honey in, bubble for 30 seconds until glossy."),
+        step("Off the heat, scallions in, spoon it over everything."),
+    ],
+    notes: [],
+    overrides: [],
+};
+
+const gochujangGlaze: Recipe = {
+    slug: "gochujang-glaze",
+    name: "Gochujang glaze",
+    short: "gochujang glaze",
+    story: ["sticky, spicy-sweet, and it goes on at the very end so it doesn't burn."].join("\n\n"),
+    photo: {
+        src: "/fixtures/gochujang-glaze.webp",
+        alt: "Thick red gochujang glaze in a white dish.",
+        focus: { x: 52, y: 52 },
+    },
+    category: "",
+    alsoIn: [],
+    scales: ["heat"],
+    details: { serves: 2, totalMinutes: 5, handsOnMinutes: 5, cost: 1 },
+    ingredients: [
+        ing("gochujang", "gochujang", { quantity: 1, unit: "tbsp", levels: ["heat:mild"] }),
+        ing("more-gochujang", "gochujang", { quantity: 2, unit: "tbsp", levels: [SPICY] }),
+        ing("most-gochujang", "gochujang", { quantity: 3, unit: "tbsp", levels: [UNHINGED] }),
+        ing("gochugaru", "gochugaru", { quantity: 1, unit: "tsp", levels: [UNHINGED] }),
+        ing("honey", "honey", { quantity: 1, unit: "tbsp" }),
+        ing("soy", "soy sauce", { quantity: 1, unit: "tbsp" }),
+        ing("rice-vinegar", "rice vinegar", { quantity: 1, unit: "tsp" }),
+        ing("sesame-oil", "sesame oil", { quantity: 1, unit: "tsp" }),
+        ing("sesame", "sesame seeds", { quantity: 1, unit: "tsp" }),
+    ],
+    steps: [
+        step("Whisk everything except the sesame seeds."),
+        step("Warm it in the steak pan for 1 minute so it goes sticky."),
+        step("Brush onto the sliced steak, sesame seeds on top."),
+    ],
+    notes: [
+        { level: "heat:mild", text: "sweet first, heat second." },
+        { level: UNHINGED, text: "extra gochujang and a spoon of gochugaru. you will sweat." },
+    ],
+    overrides: [],
+};
+
 /** In the order the categories list them. */
 export const recipes: Content["recipes"] = {
-    recipes: [steak, mapoTofu, ramen, salad, mash, smashedPotatoes, chimichurri, rice],
+    recipes: [
+        steak,
+        mapoTofu,
+        ramen,
+        salad,
+        mash,
+        smashedPotatoes,
+        chimichurri,
+        rice,
+        searedVeg,
+        dijonSauce,
+        soyButterSauce,
+        gochujangGlaze,
+    ],
 };

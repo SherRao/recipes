@@ -212,6 +212,70 @@ describe.each(implementations)("checked saves and restores: %s", (_, create) => 
         expect(await repo.get("scales")).toEqual(fixtures.scales);
     });
 
+    it("a meals save is recorded, with the previous meals as a revision", async () => {
+        const meals = structuredClone(fixtures.meals);
+        meals.meals[0].story = "a new story for steak night.";
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", meals, version)).toMatchObject({ ok: true, version: expect.any(String) });
+        expect(await repo.get("meals")).toEqual(meals);
+        expect((await repo.listRevisions("meals")).map((r) => r.data)).toEqual([fixtures.meals]);
+    });
+
+    it("a meals save with Steak night's close starch and sauce spots is accepted with a warning at the sauce's spot", async () => {
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", fixtures.meals, version)).toEqual({
+            ok: true,
+            version: expect.any(String),
+            warnings: [{ path: "meals.0.slots.3.spot", message: expect.stringMatching(/^Close to the starch spot/) }],
+        });
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        // Other sections' saves don't carry the meals' warnings.
+        const site = await saveSectionCore("site", withTagline("x"), (await repo.getVersioned("site"))!.version);
+        expect(site).toMatchObject({ ok: true, warnings: [] });
+    });
+
+    it("a meals save that fails checkContent writes nothing", async () => {
+        const meals = structuredClone(fixtures.meals);
+        meals.meals[0].slots[2].options[0].skip = [{ ingredient: "pan-seared-steak/butter" }];
+        const { version } = (await repo.getVersioned("meals"))!;
+        expect(await saveSectionCore("meals", meals, version)).toMatchObject({
+            ok: false,
+            reason: "invalid",
+            fieldErrors: [{ path: "meals.0.slots.2.options.0.skip.0.ingredient" }],
+        });
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+    });
+
+    it("a recipes restore that drops a recipe Steak night uses is refused and changes nothing", async () => {
+        // An older recipes revision, from before seared mixed veg existed.
+        const older = structuredClone(fixtures.recipes);
+        older.recipes = older.recipes.filter((r) => r.slug !== "seared-mixed-veg");
+        await repo.save("recipes", older);
+        await repo.save("recipes", fixtures.recipes);
+        const [old] = await repo.listRevisions("recipes");
+        expect((old.data as typeof older).recipes.map((r) => r.slug)).not.toContain("seared-mixed-veg");
+
+        expect(await restoreRevisionCore("recipes", old.id)).toMatchObject({
+            ok: false,
+            reason: "invalid",
+            message: expect.stringMatching(/Seared mixed veg is still used by Steak night/),
+            fieldErrors: [{ path: "recipes" }],
+        });
+        expect(await repo.get("recipes")).toEqual(fixtures.recipes);
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+    });
+
+    it("a categories save that removes the bougie category is refused, naming Steak night", async () => {
+        const categories = { categories: fixtures.categories.categories.filter((c) => c.slug !== "bougie") };
+        const { version } = (await repo.getVersioned("categories"))!;
+        expect(await saveSectionCore("categories", categories, version)).toMatchObject({
+            ok: false,
+            message: expect.stringMatching(/Steak night/),
+        });
+        expect(await repo.get("categories")).toEqual(fixtures.categories);
+    });
+
     it("restore records a new save, and the replaced version stays in the history", async () => {
         await saveSectionCore("site", withTagline("edited"), (await repo.getVersioned("site"))!.version);
         const [revision] = await repo.listRevisions("site");
@@ -326,6 +390,7 @@ describe("seed script", () => {
             "seeded categories: matches the fixture",
             "seeded scales: matches the fixture",
             "seeded recipes: matches the fixture",
+            "seeded meals: matches the fixture",
         ]);
         for (const [key, data] of Object.entries(fixtures)) expect(await repo.get(key as keyof Content)).toEqual(data);
         // Running it again is safe: it records the previous versions as revisions.
@@ -340,6 +405,46 @@ describe("seed script", () => {
         broken.recipes.recipes[0].category = "nowhere";
         await expect(seedContent(repo, () => {}, broken)).rejects.toThrow(/don't hold together/);
         expect(await repo.get("site")).toBeNull();
+    });
+
+    it("--init meals creates an empty meals section once, touching nothing else", async () => {
+        const { initSection } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        const { meals, ...rest } = fixtures;
+        void meals;
+        for (const [key, data] of Object.entries(rest)) await repo.save(key as keyof Content, data);
+        const lines: string[] = [];
+
+        expect(await initSection(repo, "meals", (l: string) => lines.push(l))).toBe(true);
+        expect(await repo.get("meals")).toEqual({ meals: [] });
+        // Again: left as it is, with no revision recorded.
+        expect(await initSection(repo, "meals", (l: string) => lines.push(l))).toBe(false);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+        expect(lines).toEqual(['created meals: {"meals":[]}', "meals already exists: left as it is"]);
+        for (const [key, data] of Object.entries(rest)) {
+            expect(await repo.get(key as keyof Content)).toEqual(data);
+            expect(await repo.listRevisions(key as keyof Content)).toEqual([]);
+        }
+    });
+
+    it("--init meals leaves an existing meals section untouched", async () => {
+        const { initSection } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        for (const [key, data] of Object.entries(fixtures)) await repo.save(key as keyof Content, data);
+        expect(await initSection(repo, "meals", () => {})).toBe(false);
+        expect(await repo.get("meals")).toEqual(fixtures.meals);
+        expect(await repo.listRevisions("meals")).toEqual([]);
+    });
+
+    it("--init refuses an unknown section, and the site, which has no empty value", async () => {
+        const { initSection, initArgument } = await import("../../scripts/seed-content.mjs");
+        const repo = createDbRepository(await freshDb());
+        await expect(initSection(repo, "drafts", () => {})).rejects.toThrow(/Unknown section "drafts"/);
+        await expect(initSection(repo, "site", () => {})).rejects.toThrow(/no empty value/);
+        expect(await repo.get("site")).toBeNull();
+        expect(initArgument(["--init", "meals"])).toBe("meals");
+        expect(initArgument([])).toBeNull();
+        expect(() => initArgument(["--init"])).toThrow(/Name the section/);
     });
 
     it.each(["db:seed", "db:migrate"])(

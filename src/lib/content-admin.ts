@@ -1,4 +1,5 @@
 import { checkContent, warnContent } from "@/content/consistency";
+import { photoSizes } from "@/content/photo-size";
 import {
     canSaveContent,
     getRepository,
@@ -43,6 +44,7 @@ const SECTION_NAMES: Record<SectionKey, string> = {
     categories: "categories",
     scales: "scales",
     recipes: "recipes",
+    meals: "meals",
 };
 
 /** What a section that was never saved counts as when checking the others: nothing to refer to. */
@@ -50,6 +52,7 @@ const EMPTY: Omit<Content, "site"> = {
     categories: { categories: [] },
     scales: { scales: [] },
     recipes: { recipes: [] },
+    meals: { meals: [] },
 };
 
 /**
@@ -84,6 +87,16 @@ const checkAgainstTheRest =
     };
 
 /**
+ * The warnings for the section that was saved (only its own fields, which the editor shows), measuring meal spots on
+ * their photos' real proportions.
+ */
+const warningsFor = async (key: SectionKey, content: Content | undefined): Promise<FieldError[]> => {
+    if (!content) return [];
+    const sizes = key === "meals" ? await photoSizes(content.meals.meals.map((m) => m.photo.src)) : new Map();
+    return warnContent(content, (src) => sizes.get(src)).filter((w) => w.path.startsWith(`${key}.`));
+};
+
+/**
  * Saves a whole section: validates it against the schema, then, in one transaction behind the store's save lock,
  * checks it against the other sections and writes it (recording the previous version). Anything refused changes
  * nothing.
@@ -116,7 +129,7 @@ export const saveSectionCore = async (
             version,
             checkAgainstTheRest(key, parsed.data, (c) => (content = c)),
         );
-        return { ok: true, version: next, warnings: content ? warnContent(content) : [] };
+        return { ok: true, version: next, warnings: await warningsFor(key, content) };
     } catch (error) {
         if (isStaleVersionError(error)) return refused("stale", STALE_MESSAGE);
         const refusal = refusalOf(error);
@@ -149,7 +162,7 @@ export const restoreRevisionCore = async (key: string, revisionId: number): Prom
             undefined,
             checkAgainstTheRest(key, parsed.data, (c) => (content = c)),
         );
-        return { ok: true, version, warnings: content ? warnContent(content) : [] };
+        return { ok: true, version, warnings: await warningsFor(key, content) };
     } catch (error) {
         const refusal = refusalOf(error);
         if (!refusal) throw error;
