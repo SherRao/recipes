@@ -224,6 +224,8 @@ test.describe("recipe cards", () => {
         const card = page.locator(".grid .card").first();
         const clip = card.locator(".clip");
         const scale = () => clip.evaluate((c) => new DOMMatrix(getComputedStyle(c).transform).a);
+        // The search box above the gallery can push the first row below the fold.
+        await clip.scrollIntoViewIfNeeded();
         const before = await card.locator(".card-name").boundingBox();
         const box = (await clip.boundingBox())!;
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -238,6 +240,7 @@ test.describe("recipe cards", () => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto("/");
         const clip = page.locator(".grid .card .clip").first();
+        await clip.scrollIntoViewIfNeeded();
         const box = (await clip.boundingBox())!;
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();

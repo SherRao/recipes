@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.0](https://github.com/SherRao/recipes/compare/v0.1.2...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* **meals:** add meals content, plate logic and the content API section ([#30](https://github.com/SherRao/recipes/issues/30)) ([7d83fff](https://github.com/SherRao/recipes/commit/7d83fff3f318d8fe8caceeec717d77c7681ae549))
+* **search:** ask from the home page's hero and answer with a pick and what else fits ([#27](https://github.com/SherRao/recipes/issues/27)) ([f39366c](https://github.com/SherRao/recipes/commit/f39366cabc35a06d7fcc5c974ec5e1a257bbe8ad))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @axe-core/playwright from 4.14.0 to 4.14.1 ([#31](https://github.com/SherRao/recipes/issues/31)) ([ae3dc8b](https://github.com/SherRao/recipes/commit/ae3dc8b63eb0f91e25dcd91d61bd3bf165370420))
+* **deps:** bump @types/node from 26.6.6 to 26.6.11 ([#35](https://github.com/SherRao/recipes/issues/35)) ([85f2440](https://github.com/SherRao/recipes/commit/85f2440757cee393a3df740263517efbf4a3c6f5))
+* **deps:** bump oxfmt from 0.79.0 to 0.81.0 ([#33](https://github.com/SherRao/recipes/issues/33)) ([cdfd825](https://github.com/SherRao/recipes/commit/cdfd82534729a33599d592857792fe5dd3c306e5))
+* **deps:** bump oxlint from 1.95.0 to 1.96.0 ([#34](https://github.com/SherRao/recipes/issues/34)) ([7fb4c1d](https://github.com/SherRao/recipes/commit/7fb4c1d694a43b9f770fb3db153b8924465a8813))
+
+
+### Continuous Integration
+
+* run auto-assign on pull_request so it starts again ([#28](https://github.com/SherRao/recipes/issues/28)) ([eca0cdb](https://github.com/SherRao/recipes/commit/eca0cdb236264071f399adc1745fee754be7adbb))
+
 ## [0.1.2](https://github.com/SherRao/recipes/compare/v0.1.1...v0.1.2) (2026-12-02)
 
 

@@ -26,11 +26,11 @@ pnpm dev                     # http://localhost:3000
 
 ## 📝 Content
 
-Everything on the site (the site copy, the categories, the scales and every recipe) lives in a Neon Postgres database, one JSON document per section: `site`, `categories`, `scales` and `recipes`. It's edited from the owner's admin panel ([SherRao/admin](https://github.com/SherRao/admin)) through this site's signed content API, and edits are live on the next page load, with no deploy. The design is in `openspec/changes/add-recipe-site/`.
+Everything on the site (the site copy, the categories, the scales, every recipe and every meal) lives in a Neon Postgres database, one JSON document per section: `site`, `categories`, `scales`, `recipes` and `meals`. A meal points at recipes by slug rather than copying them (`openspec/changes/add-meals/`). It's edited from the owner's admin panel ([SherRao/admin](https://github.com/SherRao/admin)) through this site's signed content API, and edits are live on the next page load, with no deploy. The design is in `openspec/changes/add-recipe-site/`.
 
 - **Schema.** `src/content/schema.ts` defines every section with zod. Saves are checked against it, reads are checked against it, and the TypeScript types in `src/content/types.ts` come from it.
-- **Checks across sections.** `src/content/consistency.ts` refuses a save or restore that leaves a recipe pointing at a category, scale or level that doesn't exist, or tagged with a level of a scale it doesn't use. Removing something a recipe still uses is refused with the recipes named. The check and the write run in one transaction behind one advisory lock.
-- **Reads.** `src/content/index.ts` has one getter per section (`getSite()`, `getCategories()`, `getScales()`, `getRecipes()`). Each is cached with `'use cache'` and tagged `content:<section>`, so pages stay prerendered until a save expires the tag. If a read fails, the last good cached content keeps serving.
+- **Checks across sections.** `src/content/consistency.ts` refuses a save or restore that leaves a recipe pointing at a category, scale or level that doesn't exist, or tagged with a level of a scale it doesn't use, or a meal pointing at a category, recipe or ingredient that doesn't exist. Removing something a recipe or meal still uses (a category, a level, a recipe, or an ingredient a meal skips) is refused with the recipes and meals named. The check and the write run in one transaction behind one advisory lock.
+- **Reads.** `src/content/index.ts` has one getter per section (`getSite()`, `getCategories()`, `getScales()`, `getRecipes()`, `getMeals()`). A meals section that was never saved reads as no meals. Each is cached with `'use cache'` and tagged `content:<section>`, so pages stay prerendered until a save expires the tag. If a read fails, the last good cached content keeps serving.
 - **History.** Every save records the section's previous version in `content_revisions`, and any revision can be restored (as a new save, checked like one).
 - **Files.** Recipe photos uploaded from the admin live in Vercel Blob (`photos/<uuid>.<ext>`).
 - **Fixtures.** `src/content/seed/` holds a full copy of the content, with stand-in photos in `public/fixtures/` (credits in `public/fixtures/CREDITS.md`). With `CONTENT_SOURCE=fixtures` (the default), the site reads it instead of the database, so tests and CI need no database, and switching production back to `fixtures` is the rollback. Running locally on fixtures, saves and uploads are kept in memory until the server restarts.
@@ -67,24 +67,40 @@ Saves and uploads are kept in memory until this server restarts; uploads are ser
 ```bash
 DATABASE_URL=... pnpm db:migrate   # create or update the tables
 DATABASE_URL=... pnpm db:seed      # copy src/content/seed into the database, then check it reads back the same
+DATABASE_URL=... pnpm db:seed --init meals   # create one missing section as empty; never overwrites
 ```
 
-The seed validates every section and the checks across them first, and writes nothing if one fails. Running it again overwrites the content with the fixtures, recording what it replaced as revisions. After changing `src/db/schema.ts`, run `pnpm db:generate` to write a new migration into `drizzle/`. Without `DATABASE_URL`, both commands stop with an error and change nothing.
+The seed copies every section, fixture meals included. It validates every section and the checks across them first, and writes nothing if one fails. Running it again overwrites the content with the fixtures, recording what it replaced as revisions.
+
+`--init <section>` is for a section added after the database was seeded, like `meals` in production: it creates that one section as an empty list only if it doesn't exist yet, and never touches it or any other section if it does (seeding everything would overwrite the owner's content). The site section has no empty value, so it can't be created this way. After changing `src/db/schema.ts`, run `pnpm db:generate` to write a new migration into `drizzle/`. Without `DATABASE_URL`, both commands stop with an error and change nothing.
+
+## 🤖 AI use
+
+Claude does two jobs, both optional: it reads a search request into filters (plus a short restatement of the ask for the answer line), and it estimates the details a recipe left blank (times, cost, how well it travels). It never picks or ranks results and never writes recipe content. The design is in `openspec/changes/add-prompt-search/`, and every setting is in `.env.example`. Without `ANTHROPIC_API_KEY`, or with `SEARCH_AI=off` and `ESTIMATES_AI=off`, nothing calls Claude: search uses keywords and blank details stay blank. A setting with an invalid value turns its AI path off and logs the variable's name.
+
+- **What's sent.** For search, only the request text (at most 200 characters) and the site's own categories and scales. No address, cookie, user agent or user id. For estimates, the recipe's own text and the owner's filled-in details for calibration.
+- **What's stored.** The search cache keeps a one-way fingerprint of each request and the filters it was read as, for 30 days. The rate limit keeps salted hashes of visitors' addresses (`SEARCH_IP_SALT`), for at most two days. `ai_usage` keeps daily request, token and spend counts. Request text and the AI's restatements are never stored, and logs carry only the failure reason and model.
+- **Caps.** Per visitor, `SEARCH_RATE_PER_MINUTE` and `SEARCH_RATE_PER_DAY` AI reads; site-wide, `SEARCH_AI_DAILY_REQUESTS` reads and `SEARCH_AI_DAILY_BUDGET_USD` of estimated spend per UTC day; estimates have their own `ESTIMATES_DAILY_BUDGET_USD`. Past a cap, search uses keywords until midnight UTC.
+- **Console spend limit.** Use a key from a dedicated Anthropic Console workspace with a monthly spend limit. It's the backstop behind the caps above.
+- **Prices.** Spend is estimated from each response's token usage with the table in `src/lib/ai.ts` (US dollars per million tokens: Claude Opus 5.5 $4 input, $5 cache write, $0.20 cache read, $20 output; Claude Haiku 5.5 $0.10, $0.125, $0.01, $0.50). Check it against the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) when a price or model changes. A model missing from the table is costed at Opus rates.
+- **Search addresses are visible.** A search is a `/?q=…` address, so the request shows up in the reader's browser history and in Vercel's request logs for their retention period. Anthropic processes it under its API data policy.
+- **Tests never call Claude.** Unit tests use a fake client, end-to-end tests run with no key or with `SEARCH_AI=fake`, and a guard test fails if a test process has `ANTHROPIC_API_KEY` set without `SEARCH_AI=fake`.
 
 ## 🧰 Scripts
 
-| Command             | What it does                                      |
-| ------------------- | ------------------------------------------------- |
-| `pnpm dev`          | Start the dev server                              |
-| `pnpm build`        | Build for production, with type checking          |
-| `pnpm start`        | Serve the production build                        |
-| `pnpm lint`         | Run Oxlint (warnings fail)                        |
-| `pnpm format:check` | Check formatting with Oxfmt (`pnpm format` fixes) |
-| `pnpm test`         | Run unit tests (Vitest)                           |
-| `pnpm test:e2e`     | Run end-to-end tests against the production build |
-| `pnpm db:generate`  | Write a migration from `src/db/schema.ts`         |
-| `pnpm db:migrate`   | Apply the migrations to `DATABASE_URL`            |
-| `pnpm db:seed`      | Copy the fixtures into `DATABASE_URL`             |
+| Command                         | What it does                                      |
+| ------------------------------- | ------------------------------------------------- |
+| `pnpm dev`                      | Start the dev server                              |
+| `pnpm build`                    | Build for production, with type checking          |
+| `pnpm start`                    | Serve the production build                        |
+| `pnpm lint`                     | Run Oxlint (warnings fail)                        |
+| `pnpm format:check`             | Check formatting with Oxfmt (`pnpm format` fixes) |
+| `pnpm test`                     | Run unit tests (Vitest)                           |
+| `pnpm test:e2e`                 | Run end-to-end tests against the production build |
+| `pnpm db:generate`              | Write a migration from `src/db/schema.ts`         |
+| `pnpm db:migrate`               | Apply the migrations to `DATABASE_URL`            |
+| `pnpm db:seed`                  | Copy the fixtures into `DATABASE_URL`             |
+| `pnpm db:seed --init <section>` | Create one missing section as empty               |
 
 Run `pnpm build` before `pnpm test:e2e`, and `pnpm exec playwright install chromium` once.
 
