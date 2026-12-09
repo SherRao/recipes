@@ -74,6 +74,18 @@ The seed copies every section, fixture meals included. It validates every sectio
 
 `--init <section>` is for a section added after the database was seeded, like `meals` in production: it creates that one section as an empty list only if it doesn't exist yet, and never touches it or any other section if it does (seeding everything would overwrite the owner's content). The site section has no empty value, so it can't be created this way. After changing `src/db/schema.ts`, run `pnpm db:generate` to write a new migration into `drizzle/`. Without `DATABASE_URL`, both commands stop with an error and change nothing.
 
+## 🤖 AI use
+
+Claude does two jobs, both optional: it reads a search request into filters (plus a short restatement of the ask for the answer line), and it estimates the details a recipe left blank (times, cost, how well it travels). It never picks or ranks results and never writes recipe content. The design is in `openspec/changes/add-prompt-search/`, and every setting is in `.env.example`. Without `ANTHROPIC_API_KEY`, or with `SEARCH_AI=off` and `ESTIMATES_AI=off`, nothing calls Claude: search uses keywords and blank details stay blank. A setting with an invalid value turns its AI path off and logs the variable's name.
+
+- **What's sent.** For search, only the request text (at most 200 characters) and the site's own categories and scales. No address, cookie, user agent or user id. For estimates, the recipe's own text and the owner's filled-in details for calibration.
+- **What's stored.** The search cache keeps a one-way fingerprint of each request and the filters it was read as, for 30 days. The rate limit keeps salted hashes of visitors' addresses (`SEARCH_IP_SALT`), for at most two days. `ai_usage` keeps daily request, token and spend counts. Request text and the AI's restatements are never stored, and logs carry only the failure reason and model.
+- **Caps.** Per visitor, `SEARCH_RATE_PER_MINUTE` and `SEARCH_RATE_PER_DAY` AI reads; site-wide, `SEARCH_AI_DAILY_REQUESTS` reads and `SEARCH_AI_DAILY_BUDGET_USD` of estimated spend per UTC day; estimates have their own `ESTIMATES_DAILY_BUDGET_USD`. Past a cap, search uses keywords until midnight UTC.
+- **Console spend limit.** Use a key from a dedicated Anthropic Console workspace with a monthly spend limit. It's the backstop behind the caps above.
+- **Prices.** Spend is estimated from each response's token usage with the table in `src/lib/ai.ts` (US dollars per million tokens: Claude Opus 5.5 $4 input, $5 cache write, $0.20 cache read, $20 output; Claude Haiku 5.5 $0.10, $0.125, $0.01, $0.50). Check it against the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) when a price or model changes. A model missing from the table is costed at Opus rates.
+- **Search addresses are visible.** A search is a `/?q=…` address, so the request shows up in the reader's browser history and in Vercel's request logs for their retention period. Anthropic processes it under its API data policy.
+- **Tests never call Claude.** Unit tests use a fake client, end-to-end tests run with no key or with `SEARCH_AI=fake`, and a guard test fails if a test process has `ANTHROPIC_API_KEY` set without `SEARCH_AI=fake`.
+
 ## 🧰 Scripts
 
 | Command                         | What it does                                      |

@@ -1,0 +1,610 @@
+/* Search on the home page and in the header (prototypes/home-answer-min, variant 1: Quiet·Lean). */
+:root {
+    --ask-line: #d4d4cf;
+    --ask-shadow: 0 1px 2px rgb(24 24 26 / 0.05), 0 24px 48px -30px rgb(24 24 26 / 0.4);
+    --ask-ring: rgb(24 24 26 / 0.08);
+    --sep: #a9aaa5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ask-line: #3a3a3e;
+        --ask-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 24px 48px -30px rgb(0 0 0 / 0.8);
+        --ask-ring: rgb(241 240 236 / 0.12);
+        --sep: #6a6a66;
+    }
+}
+
+/* ---------- the box ---------- */
+.ask-wrap {
+    display: block;
+    max-width: 880px;
+    margin-top: 36px;
+}
+
+.ask {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 8px 8px 22px;
+    border: 1px solid var(--ask-line);
+    border-radius: 20px;
+    background: var(--elev);
+    box-shadow: var(--ask-shadow);
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.ask:focus-within {
+    border-color: var(--ink);
+    box-shadow:
+        0 0 0 4px var(--ask-ring),
+        var(--ask-shadow);
+}
+
+.ask-ico {
+    margin-right: 10px;
+    color: var(--mute);
+}
+
+.ask input {
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 21px;
+    letter-spacing: -0.012em;
+}
+
+/* The box's own ring (focus-within) shows where typing goes. */
+.ask input:focus-visible {
+    outline: none;
+}
+
+.ask input::placeholder {
+    color: var(--soft);
+    opacity: 1;
+}
+
+.ask-clear,
+.ask-go {
+    display: grid;
+    place-items: center;
+    height: 54px;
+    border: 0;
+    border-radius: 14px;
+    transition:
+        transform 120ms var(--ease-out),
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.ask-clear {
+    width: 44px;
+    color: var(--mute);
+}
+
+/* The one filled thing on the page. */
+.ask-go {
+    width: 54px;
+    background: var(--ink);
+    color: var(--bg);
+    cursor: pointer;
+}
+
+.ask-go:active,
+.ask-clear:active {
+    transform: scale(0.97);
+}
+
+/* ---------- under the idle box: example asks ---------- */
+.ex-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 20px;
+    margin: 18px 0 0;
+    padding: 0 0 0 23px;
+    list-style: none;
+}
+
+.ex-lbl {
+    color: var(--soft);
+    font-size: 15px;
+}
+
+.ex {
+    display: inline-block;
+    padding: 4px 0;
+    color: var(--mute);
+    font-size: 15px;
+    text-decoration-color: var(--ask-line);
+    text-underline-offset: 5px;
+    transition: text-decoration-color 150ms ease;
+}
+
+/* Once an answer has streamed in, it replaces the idle page (which stays in the prerendered shell). */
+.home:has(> .search-view) > .idle {
+    display: none;
+}
+
+/* ---------- answering: the heading folds away (still the h1), the box moves up ---------- */
+.hero.is-answer {
+    padding: 8px 0 72px;
+}
+
+/* The gallery's intro styles its paragraph; the answer's own paragraphs keep theirs. */
+.hero :is(.read-l, .dl, .rx-q, .relax, .also-none) {
+    max-width: none;
+    line-height: inherit;
+}
+
+.hero.is-answer .hero-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.hero.is-answer .ask-wrap {
+    margin-top: 0;
+}
+
+/* How it read the ask: quiet tinted chips. Ink is kept for the one button. */
+.read {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    max-width: 880px;
+    margin-top: 18px;
+}
+
+.hero .read-l {
+    margin: 0;
+    padding-left: 23px;
+    color: var(--soft);
+    font-size: 15px;
+}
+
+.fchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fchip {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding-left: 14px;
+    border-radius: 999px;
+    background: var(--tile);
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.fchip-x {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    color: var(--mute);
+    transition:
+        color 150ms ease,
+        transform 120ms var(--ease-out);
+}
+
+.fchip-x:active {
+    transform: scale(0.94);
+}
+
+.fchip-x:focus-visible {
+    outline-offset: -2px;
+}
+
+/* ---------- the answer ---------- */
+.answer {
+    margin-top: 64px;
+    padding-left: 23px;
+}
+
+.say {
+    margin: 0;
+    max-width: 18ch;
+    font-size: clamp(40px, 5vw, 72px);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+}
+
+.say.long {
+    max-width: 22ch;
+    font-size: clamp(34px, 4vw, 56px);
+    line-height: 1.06;
+}
+
+.say-ask {
+    color: var(--mute);
+}
+
+/* The pick (Quiet·Lean): a thumbnail, the name and one line. */
+.pick {
+    position: relative;
+    display: grid;
+    grid-template-columns: 64px minmax(0, auto);
+    align-items: center;
+    gap: 18px;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 36px;
+}
+
+.pick .clip {
+    aspect-ratio: 1;
+    border-radius: 12px;
+}
+
+.pick h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.pick h3 a {
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pick-v {
+    color: var(--mute);
+    font-weight: 500;
+}
+
+/* The name's link covers the row. */
+.stretch::after {
+    content: "";
+    position: absolute;
+    inset: -6px -10px -6px -6px;
+    border-radius: 16px;
+}
+
+.stretch:focus-visible {
+    outline: none;
+}
+
+.stretch:focus-visible::after {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.hero .dl {
+    margin: 3px 0 0;
+    color: var(--mute);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dl .hit {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.dl .sep {
+    padding: 0 0.4em;
+    color: var(--sep);
+}
+
+/* Nothing fits: the offer to drop a filter, in the pick's place. */
+.rx {
+    margin-top: 32px;
+}
+
+.hero .rx-q {
+    margin: 0;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.hero .relax {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 0;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+        transform 120ms var(--ease-out),
+        background-color 150ms ease;
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn.solid {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+}
+
+.btn .n {
+    font-weight: 500;
+    opacity: 0.7;
+}
+
+/* What else fits: the gallery's grid, narrowed. */
+.also {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+}
+
+.also h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+.also-none {
+    margin: 0;
+    color: var(--mute);
+    font-size: 17px;
+}
+
+.see {
+    margin-left: 6px;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* ---------- the header's search, on every page but home ---------- */
+.top-search {
+    display: block;
+    margin-left: auto;
+}
+
+.mini-ask {
+    display: flex;
+    align-items: center;
+    width: min(320px, 32vw);
+    height: 42px;
+    padding: 0 4px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--elev);
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.mini-ask:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--ask-ring);
+}
+
+.mini-ask input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+}
+
+.mini-ask input:focus-visible {
+    outline: none;
+}
+
+.mini-ask input::placeholder {
+    color: var(--soft);
+    opacity: 1;
+}
+
+.mini-ask button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mute);
+    cursor: pointer;
+}
+
+.top-search-link {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    margin-right: -10px;
+    border-radius: 999px;
+    color: var(--ink);
+}
+
+body:has(main.home) .top-search,
+body:has(main.home) .top-search-link {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ex:hover {
+        text-decoration-color: var(--ink);
+    }
+
+    .ask-clear:hover {
+        background: var(--tile);
+        color: var(--ink);
+    }
+
+    .ask-go:hover,
+    .btn.solid:hover {
+        background: color-mix(in srgb, var(--ink) 86%, var(--bg));
+    }
+
+    .btn:not(.solid):hover {
+        background: var(--tile);
+    }
+
+    .fchip-x:hover,
+    .mini-ask button:hover {
+        color: var(--ink);
+    }
+
+    .top-search-link:hover {
+        background: var(--tile);
+    }
+
+    .pick:hover .clip img {
+        transform: scale(1.03);
+    }
+}
+
+/* ---------- motion: the line settles in, then the pick rises (transform, opacity and a little blur) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    .say {
+        animation: settle 300ms var(--ease-out) both;
+    }
+
+    .pick,
+    .rx {
+        animation: rise 260ms var(--ease-out) 120ms both;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .say,
+    .pick,
+    .rx {
+        animation: fade 200ms ease both;
+    }
+
+    .ask-go,
+    .ask-clear,
+    .btn,
+    .fchip-x {
+        transition: none;
+    }
+}
+
+@keyframes settle {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+        filter: blur(6px);
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (max-width: 699px) {
+    .ask-wrap {
+        margin-top: 24px;
+    }
+
+    /* No icon on phones, so the text box takes the first column. */
+    .ask {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        padding-left: 16px;
+        border-radius: 18px;
+    }
+
+    .ask-ico {
+        display: none;
+    }
+
+    .ask input {
+        height: 48px;
+        font-size: 18px;
+    }
+
+    .ask-clear,
+    .ask-go {
+        height: 48px;
+    }
+
+    .ask-go {
+        width: 48px;
+    }
+
+    .ex-row,
+    .read-l {
+        padding-left: 4px;
+    }
+
+    .ex-row {
+        gap: 4px 16px;
+    }
+
+    .answer {
+        margin-top: 40px;
+        padding-left: 4px;
+    }
+
+    .say {
+        font-size: 36px;
+    }
+
+    .say.long {
+        font-size: 30px;
+    }
+
+    .also {
+        margin-top: 40px;
+    }
+
+    .top-search {
+        display: none;
+    }
+
+    .top-search-link {
+        display: grid;
+    }
+}

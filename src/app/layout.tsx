@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { HeaderSearch } from "@/components/search/SearchBox";
 import { getSite, getSiteName } from "@/content";
 import { typeset } from "@/content/typeset";
 import { bricolage } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
 import "@/styles/dish.css";
+import "@/styles/search.css";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     try {
@@ -43,6 +45,7 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                         <Link className="wordmark" href="/">
                             {name}
                         </Link>
+                        <HeaderSearch />
                     </header>
                     {children}
                     <footer className="foot">
