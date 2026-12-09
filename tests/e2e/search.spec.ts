@@ -105,19 +105,23 @@ test.describe("the answer", () => {
         await expect(others(page)).toHaveText(["Chimichurri"]);
     });
 
-    test("with six results, shows the pick and the other five in rank order, never the pick twice", async ({
+    test("with ten results, shows the pick and the other nine in rank order, never the pick twice", async ({
         page,
     }) => {
         await page.goto("/?via=kw&cost=1");
         await expect(say(page)).toHaveText("something cheap? that\u2019s the shin ramyun, but fancy.");
         await expect(pick(page)).toHaveText("Shin ramyun, but fancy");
-        await expect(page.locator(".also h2")).toHaveText("5 more that fit");
+        await expect(page.locator(".also h2")).toHaveText("9 more that fit");
         await expect(others(page)).toHaveText([
             "Cucumber and tomato salad",
             "Chimichurri",
             "Mapo tofu",
             "Restaurant mash",
             "Crispy smashed potatoes",
+            "Seared mixed veg",
+            "Dijon-worcestershire pan sauce",
+            "Soy-butter pan sauce",
+            "Gochujang glaze",
         ]);
     });
 
