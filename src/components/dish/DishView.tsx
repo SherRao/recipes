@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { costLabel, formatCost, formatHours, formatMinutes, NBSP } from "@/content/format";
+import { NBSP } from "@/content/format";
 import { formatAmount } from "@/content/quantities";
 import { levelNotes, noteFor, resolveDetails, shownLines } from "@/content/scales";
 import { paragraphs } from "@/content/select";
 import { titleParts, type TitlePart } from "@/content/title";
 import { typeset } from "@/content/typeset";
-import type { Category, Details, Recipe, Scale } from "@/content/types";
+import type { Category, Recipe, Scale } from "@/content/types";
 import { readVersion, servingsRange, versionAnnouncement, writeVersion, type Version } from "@/content/version";
 import { matches, NARROW, replaceSearch, useHydrated, useSearch } from "./browser";
+import { DetailsLine, Facts, hasFacts } from "./Facts";
 import { PhotoCrop } from "./PhotoCrop";
 import { TitleSentence, wordKey } from "./TitleSentence";
 import { WordMenu, type MenuSpec, type OpenMenu } from "./WordMenu";
@@ -21,41 +22,6 @@ type Props = {
     scales: Scale[];
     /** Its main category, or null. */
     category: Pick<Category, "slug" | "short"> | null;
-};
-
-/** Time and cost, for the muted line above the title. */
-const Facts = ({ details }: { details: Details }) => (
-    <>
-        {details.totalMinutes !== undefined && <span>{formatMinutes(details.totalMinutes)}</span>}
-        {details.cost !== undefined && <Cost cost={details.cost} />}
-    </>
-);
-
-const Cost = ({ cost }: { cost: 1 | 2 | 3 }) => (
-    <span>
-        <span aria-hidden="true">{formatCost(cost)}</span>
-        <span className="sr-only">{costLabel(cost)}</span>
-    </span>
-);
-
-/**
- * The details the line above the title doesn't already say (it has time and cost), as one quiet line, or nothing when
- * they're all blank.
- */
-const DetailsLine = ({ details }: { details: Details }) => {
-    const items = [
-        details.handsOnMinutes !== undefined && `${formatMinutes(details.handsOnMinutes)} hands-on`,
-        details.travelsWell && "travels well",
-        details.holdsHours !== undefined && `holds ${formatHours(details.holdsHours)}`,
-    ].filter(Boolean);
-    if (!items.length) return null;
-    return (
-        <p className="details">
-            {items.map((item, i) => (
-                <span key={i}>{item}</span>
-            ))}
-        </p>
-    );
 };
 
 /**
@@ -178,7 +144,7 @@ export const DishView = ({ recipe, scales, category }: Props) => {
             <div className="hero-grid">
                 <div className="hero-text">
                     <header className="hero">
-                        {(category || details.totalMinutes !== undefined || details.cost !== undefined) && (
+                        {(category || hasFacts(details)) && (
                             <p className="kick">
                                 {category && (
                                     <Link className="cat" href={`/categories/${category.slug}`}>
