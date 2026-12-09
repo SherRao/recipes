@@ -9,6 +9,7 @@ import { bricolage } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
 import "@/styles/dish.css";
+import "@/styles/meal.css";
 import "@/styles/search.css";
 
 export const generateMetadata = async (): Promise<Metadata> => {

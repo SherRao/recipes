@@ -1,0 +1,476 @@
+/*
+ * A meal's dish page (prototypes/dish-plate, variant Hotspots): the dish page plus the plate. The same noise cuts: the
+ * plate line, nudge and clash lines are sentences, the dishes are stacked with space and hairlines, no boxes or chips.
+ */
+:root {
+    /* The one accent: the nudge's dot and "goes with" in a menu. */
+    --acc: #b8321c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --acc: #ff8b6e;
+    }
+}
+
+/* ---------- under the title: every dish, the nudge, a clash ---------- */
+.plate-line {
+    margin: 20px 0 0;
+    max-width: 60ch;
+    color: var(--mute);
+    font-size: 19px;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+}
+
+.plate-line .tok {
+    color: var(--ink);
+    font-weight: 550;
+}
+
+.nudge,
+.clash {
+    margin: 14px 0 0;
+    max-width: 62ch;
+    font-size: 16.5px;
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+/* The dot hangs in the margin, so the sentence lines up with the plate line. */
+.nudge {
+    padding-left: 17px;
+    text-indent: -17px;
+}
+
+.clash {
+    color: var(--mute);
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: var(--acc);
+    vertical-align: 1px;
+    text-indent: 0;
+}
+
+.tok .dot {
+    width: 0.3em;
+    height: 0.3em;
+    margin: 0 0.25em 0 0;
+    vertical-align: 0.2em;
+}
+
+/* A one-tap pick inside the nudge: a link-like word, not a chip. */
+.nlink {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    text-indent: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nlink::after {
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+}
+
+.nlink:active {
+    color: var(--mute);
+}
+
+/* ---------- the photo is the plate ---------- */
+.plate {
+    position: relative;
+    container-type: inline-size;
+}
+
+.plate > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--r);
+    background: var(--tile);
+}
+
+.spot {
+    position: absolute;
+    z-index: 2;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    transform: translate(-50%, -50%);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+button.spot {
+    cursor: pointer;
+}
+
+button.spot:focus-visible {
+    outline: none;
+}
+
+.spot[aria-expanded="true"] {
+    z-index: 4;
+}
+
+/* The quiet marker: a white ring you'd only notice if you were looking for it. */
+.ring {
+    position: absolute;
+    inset: 13px;
+    border: 2px solid rgb(255 255 255 / 0.95);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    box-shadow:
+        0 1px 6px rgb(0 0 0 / 0.4),
+        inset 0 0 4px rgb(0 0 0 / 0.25);
+    transition: transform 200ms var(--ease-out);
+}
+
+button.spot:active .ring {
+    transform: scale(0.9);
+}
+
+button.spot:focus-visible .ring,
+button.spot[aria-expanded="true"] .ring {
+    transform: scale(1.25);
+    background: rgb(255 255 255 / 0.5);
+    box-shadow:
+        0 0 0 3px rgb(24 24 26 / 0.5),
+        0 1px 6px rgb(0 0 0 / 0.4);
+}
+
+/* Its name, hidden until you point at, focus or open it. */
+.ptag {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 5;
+    padding: 4px 10px 5px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.96);
+    color: #18181a;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.1;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.4);
+    opacity: 0;
+    transform: translate(-50%, 0);
+    transition:
+        opacity 150ms ease,
+        transform 200ms var(--ease-out);
+    pointer-events: none;
+}
+
+button.spot:focus-visible .ptag,
+button.spot[aria-expanded="true"] .ptag {
+    opacity: 1;
+    transform: translate(-50%, 22px);
+}
+
+/* The accent dot on the spot the nudge is about. */
+.pflag {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 5;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--acc);
+    box-shadow: 0 0 0 3px #fff;
+}
+
+/* A swapped dish: its own photo, round, on its spot (or moved aside), sized in units of the photo's width. */
+.inset {
+    position: absolute;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--tile);
+    box-shadow:
+        0 0 0 0.6cqw #fff,
+        0 1.4cqw 3cqw -0.4cqw rgb(0 0 0 / 0.55);
+    translate: -50% -50%;
+}
+
+.spot[data-swapped]:not([data-leader]) .ring {
+    opacity: 0;
+}
+
+/* Moved aside: the spot stays marked by a small dot, with a thin line out to the inset's edge. */
+.spot[data-leader] .ring {
+    inset: 19px;
+    border-width: 0;
+    background: #fff;
+}
+
+.leader {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 1px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+    transform-origin: 0 50%;
+}
+
+.spot[data-swapped] .ptag {
+    opacity: 1;
+    transform: translate(-50%, calc(11.5cqw - 10px));
+}
+
+.spot[data-leader] .ptag {
+    opacity: 0;
+    transform: translate(-50%, 0);
+}
+
+button.spot[data-leader]:focus-visible .ptag,
+button.spot[data-leader][aria-expanded="true"] .ptag {
+    opacity: 1;
+    transform: translate(-50%, 22px);
+}
+
+button.spot[data-swapped]:focus-visible .inset,
+button.spot[data-swapped][aria-expanded="true"] .inset {
+    box-shadow:
+        0 0 0 0.6cqw #fff,
+        0 0 0 calc(0.6cqw + 3px) rgb(24 24 26 / 0.55);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    button.spot:hover .ring {
+        transform: scale(1.15);
+    }
+
+    button.spot:hover .ptag {
+        opacity: 1;
+        transform: translate(-50%, 22px);
+    }
+
+    button.spot[data-swapped]:not([data-leader]):hover .ptag {
+        transform: translate(-50%, calc(11.5cqw - 10px));
+    }
+}
+
+/* The one-time hint under the photo. Hidden, but in place, until the spots are there. */
+.fig-note {
+    margin: 12px 2px 0;
+    color: var(--mute);
+    font-size: 14.5px;
+    line-height: 1.4;
+}
+
+.fig-note[data-pending] {
+    visibility: hidden;
+}
+
+.hint-touch {
+    display: none;
+}
+
+@media (hover: none) {
+    .hint-touch {
+        display: inline;
+    }
+
+    .hint-fine {
+        display: none;
+    }
+}
+
+/* The bar's thumbnail: the whole photo, small, with the plate's insets. */
+.plate-thumb {
+    width: auto;
+    height: 52px;
+    container-type: inline-size;
+    overflow: hidden;
+}
+
+.plate-thumb .inset {
+    box-shadow: 0 0 0 1px #fff;
+}
+
+/* ---------- the menus: what an option goes with, or doesn't ---------- */
+.mi-tag {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mi-tag[data-tone="goes"] {
+    color: var(--acc);
+}
+
+.mi-tag[data-tone="clash"] {
+    color: var(--mute);
+    font-weight: 500;
+    font-style: italic;
+}
+
+/* ---------- the dishes, stacked ---------- */
+.dish + .dish {
+    margin-top: 56px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+}
+
+.dish-h {
+    margin-bottom: 18px;
+}
+
+.dish-slot {
+    margin: 0 0 2px;
+    color: var(--mute);
+    font-size: 14.5px;
+}
+
+.dish-h h3 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+}
+
+.dish-h h3 a {
+    text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .dish-h h3 a:hover {
+        text-decoration: underline;
+    }
+}
+
+.dish .lvl-notes {
+    margin: -6px 0 18px;
+}
+
+.in-meal,
+.alts {
+    max-width: 64ch;
+    margin: -6px 0 20px;
+    color: var(--mute);
+    font-size: 16px;
+}
+
+.in-meal b {
+    color: var(--ink);
+    font-weight: 650;
+}
+
+.alts a {
+    color: var(--ink);
+}
+
+.dish-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 48px;
+    align-items: start;
+}
+
+.h4 {
+    margin: 0 0 8px;
+    color: var(--mute);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Skipped: struck through and muted. Added: a "+" in the accent. Screen readers hear the words (MealBody). */
+.ing del,
+.ing ins {
+    text-decoration: none;
+}
+
+.ing li[data-s="skip"] .q,
+.ing li[data-s="skip"] .t {
+    color: var(--mute);
+}
+
+.ing li[data-s="skip"] del {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+}
+
+.ing li[data-s="add"] .q::before {
+    content: "+ ";
+    color: var(--acc);
+}
+
+/* ---------- the shopping list ---------- */
+.shop {
+    columns: 3 220px;
+    column-gap: 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    break-inside: avoid;
+    font-size: 16.5px;
+    line-height: 1.4;
+}
+
+.shop-q {
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* ---------- "Part of", on a recipe's dish page ---------- */
+.part-of {
+    margin: 1.4em 0 0;
+    color: var(--mute);
+    font-size: 16.5px;
+}
+
+.part-of a {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .dish-cols {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .plate-line {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 767px) {
+    .plate-thumb {
+        height: 44px;
+    }
+}
