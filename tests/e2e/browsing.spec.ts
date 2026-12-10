@@ -52,7 +52,8 @@ test.describe("the home page", () => {
                 ]),
             );
         expect(groups).toEqual([
-            [BOUGIE, ["Pan-seared steak"]],
+            // Meals come first in their group (add-meals): Steak night is bougie's.
+            [BOUGIE, ["Steak night", "Pan-seared steak"]],
             [expect.stringContaining("instant food"), ["Shin ramyun, but fancy"]],
             [NO_COOK, ["Cucumber and tomato salad", "Chimichurri"]],
             [expect.stringContaining("mid"), ["Mapo tofu", "Restaurant mash"]],
@@ -62,7 +63,8 @@ test.describe("the home page", () => {
 
     test("lists every recipe once, under its main category, and hides plain steamed rice", async ({ page }) => {
         await page.goto("/");
-        await expect(cardNames(page)).toHaveCount(7);
+        // Seven recipes and Steak night.
+        await expect(cardNames(page)).toHaveCount(8);
         await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
         await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
         // Category pages still list their extra recipes: steak is bougie's and also crowd's.
@@ -96,7 +98,7 @@ test.describe("the chips", () => {
         await chips(page).getByRole("link", { name: "bougie" }).click();
         await expect(page).toHaveURL(/\/categories\/bougie$/);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(BOUGIE);
-        await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+        await expect(cardNames(page)).toHaveText(["Steak night", "Pan-seared steak", "Restaurant mash"]);
         await expect(chips(page).getByRole("link", { name: "bougie" })).toHaveAttribute("aria-current", "page");
         await expect(chips(page).getByRole("link", { name: "everything" })).not.toHaveAttribute("aria-current");
 
@@ -113,7 +115,7 @@ test.describe("the chips", () => {
             await page.goto("/");
             await chips(page).getByRole("link", { name: "bougie" }).click();
             await expect(page).toHaveURL(/\/categories\/bougie$/);
-            await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+            await expect(cardNames(page)).toHaveText(["Steak night", "Pan-seared steak", "Restaurant mash"]);
         });
     });
 
