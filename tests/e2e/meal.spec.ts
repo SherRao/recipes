@@ -557,3 +557,46 @@ test.describe("a recipe's dish page links to its meals", () => {
         await expect(page.getByText(/drippings/)).toHaveCount(0);
     });
 });
+
+test.describe("meals in the Gallery", () => {
+    const steakNight = (scope: Locator) =>
+        scope.locator(".card", { has: scope.page().getByRole("link", { name: "Steak night" }) });
+
+    /** Steak night's card: its photo, the marker, its default plate's dishes, time and cost, and its link. */
+    const expectCard = async (card: Locator) => {
+        await expect(card).toHaveCount(1);
+        await expect(card).toHaveAttribute("data-kind", "meal");
+        await expect(card.getByRole("img", { name: /steak/i })).toBeVisible();
+        await expect(card.getByRole("link", { name: "Steak night" })).toHaveAttribute("href", MEAL);
+        await expect(card.locator(".card-dishes")).toHaveText(
+            "pan-seared steak, restaurant mash, seared mixed veg and dijon-worcestershire pan sauce",
+        );
+        await expect(card.locator(".meta")).toHaveText(/^meal\s*bougie\s*1\shr\s*\$\$mid-priced$/);
+    };
+
+    test("Steak night comes first on the bougie category's page, as a meal card", async ({ page }) => {
+        await page.goto("/categories/bougie");
+        await expect(page.locator(".card").first()).toHaveAttribute("data-kind", "meal");
+        await expectCard(steakNight(page.locator("main")));
+        await expect(page.locator(".card").nth(1)).not.toHaveAttribute("data-kind", "meal");
+    });
+
+    test("Steak night shows once on the home page, first under bougie", async ({ page }) => {
+        await page.goto("/");
+        const bougie = page.locator('.idle section[aria-labelledby="group-bougie"]');
+        await expect(bougie.locator(".card").first()).toHaveAttribute("data-kind", "meal");
+        await expectCard(steakNight(bougie));
+        await expect(page.locator(".idle .card[data-kind=meal]")).toHaveCount(1);
+        await bougie.getByRole("link", { name: "Steak night" }).click();
+        await expect(page).toHaveURL(MEAL);
+    });
+
+    test("the home page and the bougie page have no axe violations with a meal card", async ({ page }) => {
+        for (const path of ["/", "/categories/bougie"]) {
+            await page.goto(path);
+            await expect(page.locator(".card[data-kind=meal]").first()).toBeVisible();
+            const { violations } = await new AxeBuilder({ page }).analyze();
+            expect(violations, path).toEqual([]);
+        }
+    });
+});
