@@ -55,7 +55,7 @@ Each numbered group is one PR, using the repo's conventions. Every group needs `
 
 ## 8. Integration check
 
-- [ ] 8.1 Run the whole suite on a clean checkout with no database: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass and the build output shows the meal pages as prerendered.
+- [x] 8.1 Run the whole suite on a clean checkout with no database: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass and the build output shows the meal pages as prerendered.
 
 ## 9. Production
 
