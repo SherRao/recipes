@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { photoSize, type PhotoSize } from "./photo-size";
 import { getRepository } from "./repository";
 import { sectionSchemas, type SectionData, type SectionKey } from "./schema";
 
@@ -74,6 +75,16 @@ export const getScales = () => read("scales").then((s) => s.scales);
 export const getRecipes = () => read("recipes").then((s) => s.recipes);
 /** Every meal, in the owner's order. A meals section that was never saved reads as none. */
 export const getMeals = () => read("meals").then((s) => s.meals);
+
+/**
+ * A photo's pixel size through the Next.js cache, or null if it can't be read (add-meals design.md Decision 11). Never
+ * expired: an uploaded photo's path is unguessable and never overwritten, so a path's size never changes.
+ */
+export const getPhotoSize = async (src: string): Promise<PhotoSize | null> => {
+    "use cache";
+    cacheLife("max");
+    return photoSize(src);
+};
 
 /** The site's name for pages that have to open even if the site section can't be read, like the 404. */
 export const FALLBACK_NAME = "recipes";
