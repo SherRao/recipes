@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/SherRao/recipes/compare/v0.2.0...v0.2.1) (2026-12-10)
+
+
+### Continuous Integration
+
+* **previews:** deploy previews on demand with a /preview comment ([#37](https://github.com/SherRao/recipes/issues/37)) ([2a78066](https://github.com/SherRao/recipes/commit/2a78066026b82807dbc2d62a034c45cdab53e052))
+
 ## [0.2.0](https://github.com/SherRao/recipes/compare/v0.1.2...v0.2.0) (2026-12-09)
 
 
