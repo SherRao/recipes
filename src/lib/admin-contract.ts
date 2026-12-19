@@ -1,9 +1,6 @@
-// Copied from the site repo (SherRao/Website), src/lib/admin-contract.ts at commit
-// 4b655b0447358b94308e618e8c54cc4dd28b7e60 (feat/admin-api-5-uploads), plus the `multiselect` and `point` field kinds
-// and save `warnings` from openspec/changes/add-recipe-site (design.md Decision 6). AHEAD OF THE PORTFOLIO: those three
-// additions land in SherRao/Website first, then in SherRao/admin, in one rollout (tasks.md group 1). Until then this
-// copy is the only one that has them. When they land, replace everything below this header with the portfolio's file
-// byte-for-byte and point this header at that commit. Don't edit it here otherwise.
+// Shared content API contract. Owned by SherRao/admin (src/lib/admin-contract.ts): change it there, never in a copy.
+// Every copy in the owner's repos is byte-for-byte identical, header included. To change it: edit SherRao/admin's
+// copy, then copy the whole file to each repo and update its pinned hash in tests/unit/admin-contract.test.ts.
 /**
  * The content API contract between a site and the admin app (openspec/changes/extract-content-admin). The admin app
  * keeps a byte-for-byte copy of this file, so it imports nothing but Node's crypto: no site types, no site config.
