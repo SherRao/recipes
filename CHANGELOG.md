@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/SherRao/recipes/compare/v0.2.1...v0.2.2) (2026-12-19)
+
+
+### Documentation
+
+* **openspec:** name SherRao/admin as the contract owner in add-recipe-site tasks ([#45](https://github.com/SherRao/recipes/issues/45)) ([666f29b](https://github.com/SherRao/recipes/commit/666f29bfc19337179f50d466c1f1080ff000acd0))
+
 ## [0.2.1](https://github.com/SherRao/recipes/compare/v0.2.0...v0.2.1) (2026-12-10)
 
 
