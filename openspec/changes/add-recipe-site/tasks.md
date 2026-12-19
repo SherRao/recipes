@@ -1,15 +1,15 @@
 # Tasks
 
-Each numbered group is one PR, using the repo's conventions. Group 1 happens in the portfolio and admin repos and is a gate for group 11. Groups 2–10 ship on `CONTENT_SOURCE=fixtures`, so production stays read-only until group 11.
+Each numbered group is one PR, using the repo's conventions. Group 1 happens in the admin repo, which owns the contract, and the portfolio, which keeps a byte-for-byte copy; it is a gate for group 11. Groups 2–10 ship on `CONTENT_SOURCE=fixtures`, so production stays read-only until group 11.
 
-## 1. Contract additions: `multiselect`, `point` and save warnings (portfolio, then admin)
+## 1. Contract additions: `multiselect`, `point` and save warnings (released in `SherRao/admin`)
 
-All three ship as one rollout: one portfolio commit, one byte-for-byte copy, one admin release.
+All three ship as one rollout: one contract change, owned by `SherRao/admin` and copied byte-for-byte into `SherRao/Website` and this repo, and one admin release.
 
-> **Pending in the other repos.** 1.1–1.6 haven't been done: `SherRao/Website` and `SherRao/admin` have open PRs, so this change didn't touch them. Meanwhile this repo's `src/lib/admin-contract.ts` already carries the three additions (header says it's ahead of the portfolio); when 1.1 lands, replace it with the portfolio's file byte-for-byte (2.2).
+> **Contract done; editor work not checked here.** 1.1 and 1.2 landed (`SherRao/Website` #159, `SherRao/admin` #17). `SherRao/admin` now owns `src/lib/admin-contract.ts` (#39) and released the three additions (v0.3.0). `SherRao/Website` (#220) and this repo (#44) keep byte-for-byte copies, and each repo's `tests/unit/admin-contract.test.ts` pins its SHA-256 (`a751b25b3e694d357beae8bee9913312aa33a24a0acf9cdabcf3c0f5dd86093a`). 1.3–1.6 stay unchecked until verified against their wording.
 
-- [ ] 1.1 In `SherRao/Website`, add the `multiselect` and `point` kinds to `LayoutField` and the optional `warnings` to `SectionSaveResult`'s success case in `src/lib/admin-contract.ts`, exactly as in design.md Decision 6, in one commit, keeping `CONTRACT_VERSION = 1`. Add wire-shape tests with a `multiselect` field and a `point` field in a layout and a save result with warnings. Verify that `pnpm test` passes and the known-answer signature test is unchanged.
-- [ ] 1.2 In `SherRao/admin`, copy the new `admin-contract.ts` byte-for-byte and update its header to the portfolio commit from 1.1. Verify that `tests/unit/admin-contract.test.ts` passes and `diff` against the portfolio's file shows only the header.
+- [x] 1.1 In `SherRao/Website`, add the `multiselect` and `point` kinds to `LayoutField` and the optional `warnings` to `SectionSaveResult`'s success case in `src/lib/admin-contract.ts`, exactly as in design.md Decision 6, in one commit, keeping `CONTRACT_VERSION = 1`. Add wire-shape tests with a `multiselect` field and a `point` field in a layout and a save result with warnings. Verify that `pnpm test` passes and the known-answer signature test is unchanged.
+- [x] 1.2 In `SherRao/admin`, copy the new `admin-contract.ts` byte-for-byte and make it the owner's copy, with a header naming `SherRao/admin` as its owner. Verify that `tests/unit/admin-contract.test.ts` passes and the portfolio's copy is byte-for-byte the same file.
 - [ ] 1.3 In `SherRao/admin`, render `multiselect` in `src/editor/FieldView.tsx`: a fieldset with the label as legend, one checkbox per option, hint and field error described on the fieldset, values kept in option order with no duplicates, a missing value read as `[]`, and stored values that aren't options shown ticked as "(not an option)". Verify with unit tests on the form-state helper (order, toggling, unknown values kept) and the `a11y` e2e spec.
 - [ ] 1.4 In `SherRao/admin`, render `point` in `src/editor/FieldView.tsx` per design.md Decision 6b: the image found through `image` (own object first, then enclosing objects outward, lists skipped) shown whole with a ring at the point, a click setting `{ x, y }` rounded to one decimal, "Across (%)" and "Down (%)" number inputs, "Clear" leaving the key out, "Add the image first" with no image, and an invalid stored value kept until set or cleared. Verify with unit tests on the path lookup (sibling `src`, an enclosing meal's `photo.src`, nothing found), click-to-percent conversion and rounding, clearing, and invalid values kept; and the `a11y` e2e spec setting a point with the number inputs alone.
 - [ ] 1.5 In `SherRao/admin`, show save warnings per design.md Decision 6c: "Saved, with N warnings", each at its field as a note until that field is edited or the next save, unmatched paths in the summary line. Verify with a unit test on mapping warnings to fields and an e2e test against a fixture project server that returns a warning on save.
@@ -18,8 +18,8 @@ All three ship as one rollout: one portfolio commit, one byte-for-byte copy, one
 ## 2. Dependencies and contract copy
 
 - [x] 2.1 Add `zod`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`, `@vercel/blob` and (dev) `@electric-sql/pglite`. Verify that `pnpm install` and `pnpm build` succeed.
-- [x] 2.2 Copy the portfolio's `admin-contract.ts` from 1.1 into `src/lib/admin-contract.ts` byte-for-byte, with the same header style naming the portfolio commit, and add the known-answer signature and wire-shape tests (including a `multiselect` and a `point` layout and a save result with warnings). Verify that `pnpm test` passes.
-    - Done ahead of 1.1: copied from the portfolio's `feat/admin-api-5-uploads` (4b655b0) with the three additions written in from design.md Decision 6, and a header saying so. Re-copy byte-for-byte once 1.1 lands. `tsx` was added too (dev), for the `db:*` scripts, as in the portfolio.
+- [x] 2.2 Copy `SherRao/admin`'s `admin-contract.ts` into `src/lib/admin-contract.ts` byte-for-byte, header included, pin its SHA-256 in `tests/unit/admin-contract.test.ts`, and add the known-answer signature and wire-shape tests (including a `multiselect` and a `point` layout and a save result with warnings). Verify that `pnpm test` passes.
+    - First done ahead of 1.1: copied from the portfolio's `feat/admin-api-5-uploads` (4b655b0) with the three additions written in from design.md Decision 6. Since replaced with `SherRao/admin`'s file byte-for-byte (#44); the drift check pins `a751b25b3e694d357beae8bee9913312aa33a24a0acf9cdabcf3c0f5dd86093a`. `tsx` was added too (dev), for the `db:*` scripts, as in the portfolio.
 
 ## 3. Content schema and fixtures
 
