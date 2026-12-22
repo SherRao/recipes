@@ -1,4 +1,4 @@
-import { defaultOption, type Dishes, type Plate } from "./meals";
+import { defaultOption, shortName, type Dishes, type Plate } from "./meals";
 import { scalesOf } from "./scales";
 import { fromPercent, INSET, INSET_GAP } from "./spots";
 import type { Meal, Point, Scale } from "./types";
@@ -59,6 +59,25 @@ export const plateSpots = (meal: Meal, plate: Plate, dishes: Dishes, scales: Sca
             },
         ];
     });
+
+/**
+ * A spot's accessible name: its dish, its slot, the recipe, whether the photo shows it or an inset does, and what it
+ * changes. "Mash, starch: Restaurant mash (in the photo). Change", or for the fixed steak "… Change richness".
+ */
+export const spotLabel = (spot: PlateSpot, dishes: Dishes, scales: Scale[]) => {
+    const recipe = dishes.get(spot.recipe);
+    if (!recipe) return spot.name;
+    const short = shortName(recipe);
+    const where = spot.inset ? "not in the photo, shown on top" : "in the photo";
+    const opens = spot.opens;
+    const change =
+        opens?.kind === "slot"
+            ? " Change"
+            : opens?.kind === "scale"
+              ? ` Change ${(scales.find((s) => s.id === opens.scale)?.name ?? opens.scale).toLowerCase()}`
+              : "";
+    return `${short[0].toUpperCase()}${short.slice(1)}, ${spot.name.toLowerCase()}: ${recipe.name} (${where}).${change}`;
+};
 
 /** An inset to place: its slot, its spot in percent of the photo, and its diameter as a fraction of the width. */
 export type InsetSpot = { slot: string; x: number; y: number; diameter?: number };

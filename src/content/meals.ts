@@ -492,6 +492,42 @@ export const plateLineParts = (meal: Meal, plate: Plate, dishes: Dishes) => [
     { kind: "text" as const, text: "." },
 ];
 
+/**
+ * What a screen reader hears after a slot's pick changes: the slot and its dish, whether the photo shows it (only for
+ * a slot with a spot), then the nudge and clash lines the new plate has. "Starch: Plain steamed rice, shown on top of
+ * the photo. Going with rice? Try soy-butter sauce or gochujang glaze for the sauce instead."
+ */
+export const swapAnnouncement = (meal: Meal, plate: Plate, slotId: string, dishes: Dishes) => {
+    const slot = meal.slots.find((s) => s.id === slotId);
+    const recipe = dishes.get(plate[slotId]);
+    if (!slot || !recipe) return "";
+    const where = slot.spot
+        ? recipe.slug === defaultOption(slot).recipe
+            ? ", in the photo"
+            : ", shown on top of the photo"
+        : "";
+    const found = nudge(meal, plate);
+    return [
+        `${slot.name}: ${recipe.name}${where}.`,
+        ...(found ? [sentenceText(nudgeParts(meal, found, dishes))] : []),
+        ...clashLines(meal, plate, dishes).map((c) => `${c.text[0].toUpperCase()}${c.text.slice(1)}.`),
+    ].join(" ");
+};
+
+/* "Part of" (design.md Decision 8) ------------------------------------------------------------------------------ */
+
+/**
+ * The meals a recipe is part of, in the meals section's order, each with the address that opens it with this recipe
+ * picked: `/meals/steak-night`, plus `?with=<recipe>` when it isn't its slot's default. Uncategorized meals too.
+ */
+export const partOf = (recipe: string, meals: Meal[]) =>
+    meals.flatMap((meal) => {
+        const slot = slotOf(meal, recipe);
+        if (!slot) return [];
+        const query = defaultOption(slot).recipe === recipe ? "" : `?with=${recipe}`;
+        return [{ slug: meal.slug, name: meal.name, href: `/meals/${meal.slug}${query}` }];
+    });
+
 /* The game plan (design.md Decision 2) -------------------------------------------------------------------------- */
 
 /** A game-plan step as shown: numbered in the order shown. */

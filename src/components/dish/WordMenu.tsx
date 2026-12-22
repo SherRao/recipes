@@ -3,7 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { matches, REDUCED_MOTION } from "./browser";
 
-export type MenuItem = { value: string; name: string; note?: string };
+/** A label on a menu item: what it goes with (accented) or doesn't really work with (muted). */
+export type MenuTag = { text: string; tone: "goes" | "clash" };
+
+export type MenuItem = { value: string; name: string; tags?: MenuTag[]; note?: string };
 
 export type MenuSpec = { key: string; id: string; label: string; items: MenuItem[]; current: string };
 
@@ -294,6 +297,11 @@ export const WordMenu = ({
                             ✓
                         </span>
                         <span className="mi-name">{item.name}</span>
+                        {item.tags?.map((tag) => (
+                            <span key={tag.text} className="mi-tag" data-tone={tag.tone}>
+                                {tag.text}
+                            </span>
+                        ))}
                         {item.note && <span className="mi-note">{item.note}</span>}
                     </button>
                 ))}
