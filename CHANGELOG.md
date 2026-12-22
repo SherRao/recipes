@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.3](https://github.com/SherRao/recipes/compare/v0.2.2...v0.2.3) (2026-12-22)
+
+
+### Miscellaneous Chores
+
+* **contract:** update the admin contract copy for reports ([#47](https://github.com/SherRao/recipes/issues/47)) ([e190196](https://github.com/SherRao/recipes/commit/e190196a529f309d5200aab8bbbd663dc6b442cb))
+* **deps:** bump @anthropic-ai/sdk from 1.16.0 to 1.23.0 ([#42](https://github.com/SherRao/recipes/issues/42)) ([76e59b4](https://github.com/SherRao/recipes/commit/76e59b4551f375dc2a75a3e5668d4c765b70ed98))
+* **deps:** bump @electric-sql/pglite from 0.6.1 to 0.6.3 ([#43](https://github.com/SherRao/recipes/issues/43)) ([8b71ce0](https://github.com/SherRao/recipes/commit/8b71ce03f8b8a8375b2b22b6513395385aff27fa))
+* **deps:** bump @tabler/icons-react from 3.55.0 to 3.58.0 ([#40](https://github.com/SherRao/recipes/issues/40)) ([9619daf](https://github.com/SherRao/recipes/commit/9619dafd775b9e1b759797aa293c038b4bd486cc))
+* **deps:** bump @types/node from 26.6.11 to 26.6.12 ([#41](https://github.com/SherRao/recipes/issues/41)) ([82da7ab](https://github.com/SherRao/recipes/commit/82da7aba4a2b7533d015287173fa97bf0027da50))
+* **deps:** bump next from 16.4.6 to 16.5.2 ([#39](https://github.com/SherRao/recipes/issues/39)) ([d207e3f](https://github.com/SherRao/recipes/commit/d207e3fc17712506a1784334a5c51d1c661b6ba0))
+
 ## [0.2.2](https://github.com/SherRao/recipes/compare/v0.2.1...v0.2.2) (2026-12-19)
 
 
