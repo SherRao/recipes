@@ -7,3 +7,13 @@ export const bricolage = localFont({
     display: "swap",
     variable: "--font-sans",
 });
+
+/** Caveat (SIL OFL 1.1, licence next to the file), for one thing: "top picks" on the home page. */
+export const caveat = localFont({
+    src: "./fonts/caveat.woff2",
+    weight: "500",
+    display: "swap",
+    variable: "--font-hand",
+    adjustFontFallback: false,
+    fallback: ["cursive"],
+});

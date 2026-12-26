@@ -6,6 +6,8 @@ Readers don't think in the owner's categories. They think "bougie recipes that i
 
 ## What Changes
 
+**Since replaced by `redesign-home-page`:** the Gallery under the box, the filter chips (now a sentence of links, with no editing in place) and the pick as one small row (now large).
+
 - **Depends on `add-recipe-site` and `add-meals`.** This change builds on the content sections (`site`, `categories`, `scales`, `recipes`, `meals`), the details fields and level overrides, stable ids, photos, the Gallery home page and the dish page, the cached getters and their `content:<key>` tags expired on save, fixtures mode, and the content API's manifest and flags. It must be applied after both. It changes no requirement of theirs: every requirement here is new, and the contract stays at version 1 with no new field kind.
 - Put search on the home page: a big search box as the hero above `add-recipe-site`'s Gallery, taking a request in plain words. Other pages' headers send a request to it. There's no separate `/search` page: the search lives in the home page's address.
 - Claude turns the request into structured filters plus a short restatement of the ask for the answer line (structured outputs, validated against the site's own categories and scale levels). The site then filters and ranks its own recipes and meals with plain code. Claude never sees the catalogue and never picks results.

@@ -107,6 +107,17 @@ describe("the editing layout", () => {
         expect(fieldAt(l.scales.fields, "scales.levels.default")).toMatchObject({ kind: "checkbox" });
     });
 
+    it("edits the home page's words: a multiline story and a list of asks, and says where the tagline shows", () => {
+        const { fields } = layout().site;
+        // Every key the site stores can be edited.
+        expect(fields.map((f) => f.key).sort()).toEqual(Object.keys(fixtures.site).sort());
+        expect(fieldAt(fields, "headline")).toMatchObject({ kind: "text" });
+        expect(fieldAt(fields, "lede")).toMatchObject({ kind: "text" });
+        expect(fieldAt(fields, "story")).toMatchObject({ kind: "text", multiline: true });
+        expect(fieldAt(fields, "asks")).toEqual({ kind: "strings", key: "asks", label: "Example asks", item: "ask" });
+        expect(fieldAt(fields, "intro")).toMatchObject({ label: "All recipes intro" });
+    });
+
     it("starts new items as something the schema can fix field by field", () => {
         const recipes = fieldAt(layout().recipes.fields, "recipes") as Extract<Field, { kind: "list" }>;
         const parsed = sectionSchemas.recipes.safeParse({ recipes: [recipes.empty] });

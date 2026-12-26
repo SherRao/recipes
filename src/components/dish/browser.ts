@@ -49,3 +49,17 @@ export const NARROW = "(max-width: 767px)";
 export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 export const matches = (query: string) => window.matchMedia(query).matches;
+
+const subscribeMotion = (listener: () => void) => {
+    const query = window.matchMedia(REDUCED_MOTION);
+    query.addEventListener("change", listener);
+    return () => query.removeEventListener("change", listener);
+};
+
+/** Whether things may move by themselves: not before the page's scripts run, nor with reduced motion. */
+export const useMotion = () =>
+    useSyncExternalStore(
+        subscribeMotion,
+        () => !matches(REDUCED_MOTION),
+        () => false,
+    );
