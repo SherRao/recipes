@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/SherRao/recipes/compare/v0.2.3...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* **browsing:** replace the home gallery with a search-first home page ([#55](https://github.com/SherRao/recipes/issues/55)) ([b3da8de](https://github.com/SherRao/recipes/commit/b3da8de8a81f53967a15b48a9030c509e011a72d))
+
+
+### Miscellaneous Chores
+
+* **admin:** copy the contract that lets a figure name a report ([#54](https://github.com/SherRao/recipes/issues/54)) ([a791646](https://github.com/SherRao/recipes/commit/a791646e0081956932ea83b99579b01e5d82de9b))
+* **deps:** bump @tabler/icons-react from 3.58.0 to 3.60.0 ([#52](https://github.com/SherRao/recipes/issues/52)) ([2c7b728](https://github.com/SherRao/recipes/commit/2c7b728e6c65656f86d27776cc6952243f269e70))
+* **deps:** bump lint-staged from 17.6.3 to 17.7.0 ([#51](https://github.com/SherRao/recipes/issues/51)) ([4658b9e](https://github.com/SherRao/recipes/commit/4658b9eb8c04a6ee0c0c6c24eceb97ce4382bcee))
+* **deps:** bump next from 16.5.2 to 16.5.3 ([#50](https://github.com/SherRao/recipes/issues/50)) ([3624d2a](https://github.com/SherRao/recipes/commit/3624d2ae35af7fe93ad703383dca61463bf30397))
+* **deps:** bump oxfmt from 0.81.0 to 0.83.0 ([#49](https://github.com/SherRao/recipes/issues/49)) ([33c10aa](https://github.com/SherRao/recipes/commit/33c10aad232398a9f4e9e1982572a1ed7747ab0a))
+* **deps:** bump oxlint from 1.96.0 to 1.98.0 ([#53](https://github.com/SherRao/recipes/issues/53)) ([87b80b4](https://github.com/SherRao/recipes/commit/87b80b42530e81f4fb103e7d3533b1aee79ebaad))
+
 ## [0.2.3](https://github.com/SherRao/recipes/compare/v0.2.2...v0.2.3) (2026-12-22)
 
 
