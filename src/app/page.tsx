@@ -1,25 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CategoryChips } from "@/components/gallery/CategoryChips";
-import { Gallery } from "@/components/gallery/Gallery";
-import { RecipeCard } from "@/components/gallery/RecipeCard";
-import { Pick, ReadAs, Relax, Say } from "@/components/search/Answer";
+import { HomeBox } from "@/components/home/HomeBox";
+import { HomeShell, Settle } from "@/components/home/HomeShell";
+import { Loop } from "@/components/home/Loop";
+import { ScreenLink, Snapping } from "@/components/home/Screens";
+import { ScrollHint } from "@/components/home/ScrollHint";
+import { Story } from "@/components/home/Story";
+import { TypingResults } from "@/components/home/TypingResults";
+import { VibeSheet } from "@/components/home/VibeSheet";
+import { VibeTiles } from "@/components/home/VibeTiles";
+import { Heard, Relax, Say } from "@/components/search/Answer";
+import { Finds } from "@/components/search/Finds";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
-import { Examples, SearchBox } from "@/components/search/SearchBox";
 import { getCategories, getRecipes, getScales, getSite } from "@/content";
-import { findRecipe, listedCategories } from "@/content/select";
+import { formatCost, formatMinutes } from "@/content/format";
+import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
+import type { Details } from "@/content/types";
 import { typeset } from "@/content/typeset";
-import type { Site } from "@/content/types";
+import { getTodaysPicks } from "@/home/picks";
+import { vibes } from "@/home/vibes";
 import { getAiSettings } from "@/lib/ai";
 import { decodeAddress, encodeAddress, type QueryParams } from "@/search/address";
 import { answerLine } from "@/search/answer";
 import { buildVocab } from "@/search/filters";
+import { toFind } from "@/search/finds";
 import { interpretRequest, type Interpretation } from "@/search/interpret";
 import { knownWords } from "@/search/keyword-parser";
 import { relax, search } from "@/search/match";
 import { getSearchIndex } from "@/search/search-index";
-import { versionLabel, resultHref } from "@/search/results";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -39,63 +48,69 @@ export const generateMetadata = async ({ searchParams }: { searchParams: Params 
     };
 };
 
-/** The hero: the site's tagline and intro, then the box. Asking folds the heading away (still the page's h1). */
-const Hero = ({
-    site,
-    q,
-    answering,
-    children,
-}: {
-    site: Site;
-    q?: string;
-    answering: boolean;
-    children?: React.ReactNode;
-}) => (
-    <section className={`intro hero${answering ? " is-answer" : ""}`} aria-labelledby={answering ? "hero-a" : "hero-h"}>
-        <div className="hero-head">
-            {/* Once an answer shows, the idle hero is hidden, so ids differ between the two. */}
-            <h1 id={answering ? "hero-a" : "hero-h"}>{typeset(site.tagline)}</h1>
-            <p>{typeset(site.intro)}</p>
-        </div>
-        <SearchBox q={q} id={answering ? "q-answer" : "q"} />
-        {children}
-    </section>
-);
+const formatDetails = (d: Details) =>
+    [d.totalMinutes !== undefined && formatMinutes(d.totalMinutes), d.cost !== undefined && formatCost(d.cost)]
+        .filter(Boolean)
+        .join(" · ");
 
 /**
- * The Gallery with the box above it: the home page with no query. It's in the prerendered shell; once an answer has
- * streamed in after it, it's hidden (search.css), so the idle page never renders twice.
+ * The first screen (redesign-home-page): the question, the box, "browse by vibe" and today's picks round them. Once
+ * something's asked only the box and "browse by vibe" stay, at the top (home.css); the heading is still the page's h1.
  */
-const Idle = async () => {
-    const [site, categories, scales, recipes] = await Promise.all([
+const FirstScreen = async () => {
+    const [site, categories, scales, recipes, picks] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
+        getTodaysPicks(),
     ]);
+    const dishes = picks.map((r) => ({
+        slug: r.slug,
+        name: typeset(r.name),
+        details: formatDetails(resolveDetails(r, defaultLevels(scalesOf(r, scales)))),
+        photo: r.photo,
+    }));
     return (
-        <div className="idle">
-            <Hero site={site} answering={false}>
-                <Examples />
-            </Hero>
-            <CategoryChips categories={listedCategories(categories, recipes)} />
-            <Gallery categories={categories} recipes={recipes} scales={scales} />
-        </div>
+        <section className="first" aria-labelledby="home-h">
+            <div className="ask-col">
+                <h1 id="home-h">{typeset(site.headline)}</h1>
+                <p className="lede">
+                    {typeset(site.lede)}{" "}
+                    <ScreenLink to="story" className="dotted">
+                        why this exists
+                    </ScreenLink>
+                </p>
+                <div className="controls">
+                    <HomeBox asks={site.asks} />
+                    <VibeSheet>
+                        <VibeTiles vibes={vibes(categories, recipes)} />
+                    </VibeSheet>
+                </div>
+                {dishes.length > 0 && (
+                    <p className="picks-note hand" aria-hidden="true">
+                        top picks
+                    </p>
+                )}
+            </div>
+            {dishes.length > 0 && <Loop dishes={dishes} />}
+            <ScrollHint />
+        </section>
     );
 };
 
-/** The answer (Decision 14): the box with the request, how it was read, the line, the pick, then what else fits. */
+const WhyThisExists = async () => {
+    const { story, asks } = await getSite();
+    return <Story story={story} asks={asks} />;
+};
+
+const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);
+
+/** The answer (add-prompt-search Decision 14): the line, how the request was read, the pick, then what else fits. */
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {
-    const [site, categories, scales, recipes, index] = await Promise.all([
-        getSite(),
-        getCategories(),
-        getScales(),
-        getRecipes(),
-        getSearchIndex(),
-    ]);
-    const vocab = buildVocab(categories, scales);
+    const [vocab, index] = await Promise.all([vocabulary(), getSearchIndex()]);
     const address = decodeAddress((await searchParams) as QueryParams, vocab);
-    if (address.mode === "idle") return null;
+    if (address.mode === "idle") return <Settle />;
 
     let read: Interpretation & { q: string | undefined };
     if (address.mode === "request") {
@@ -113,7 +128,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
     }
 
     const results = search(index, read.filters);
-    const [pick, ...others] = results;
+    const pick = results.at(0);
     const line = answerLine({
         filters: read.filters,
         vocab,
@@ -127,56 +142,21 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
 
     return (
         <div className="search-view">
-            <Hero site={site} q={read.q} answering>
-                <ReadAs search={current} vocab={vocab} />
-                <div className="answer">
-                    <Say line={line} />
-                    {pick ? (
-                        <Pick result={pick} filters={read.filters} vocab={vocab} />
-                    ) : (
-                        <Relax search={current} relaxation={relax(index, read.filters, vocab)} />
-                    )}
-                </div>
-            </Hero>
-            {/* No chip is the current page: a search isn't "everything" or a category. */}
-            <CategoryChips categories={listedCategories(categories, recipes)} current="" />
-            {pick && (
-                <section className="also" aria-labelledby="also-h">
-                    {others.length ? (
-                        <>
-                            <h2 id="also-h">
-                                {others.length === 1 ? "this one fits too" : `${others.length} more that fit`}
-                            </h2>
-                            <div className="grid is-filtered">
-                                {others.map((r, i) => {
-                                    // TODO(add-meals): meals as results get the meal card.
-                                    const recipe = findRecipe(r.entry.slug, recipes);
-                                    return recipe ? (
-                                        <RecipeCard
-                                            key={r.entry.slug}
-                                            recipe={recipe}
-                                            categories={categories}
-                                            scales={scales}
-                                            eager={i < 4}
-                                            version={{
-                                                levels: r.combination.levels,
-                                                label: versionLabel(r, vocab),
-                                                href: resultHref(r, vocab),
-                                            }}
-                                        />
-                                    ) : null;
-                                })}
-                            </div>
-                        </>
-                    ) : (
-                        <p className="also-none" id="also-h">
-                            nothing else fits that.{" "}
-                            <Link className="see" href="/">
-                                see all
-                            </Link>
-                        </p>
-                    )}
-                </section>
+            <Settle q={read.q} announce={`${line.ask} ${line.reply} ${countLabel(results.length)}`} />
+            <Say line={line} />
+            <Heard search={current} vocab={vocab} />
+            {pick ? (
+                <Finds finds={results.map((r) => toFind(r, read.filters, vocab))} pick />
+            ) : (
+                <Relax search={current} relaxation={relax(index, read.filters, vocab)} />
+            )}
+            {results.length === 1 && (
+                <p className="also-none">
+                    nothing else fits that.{" "}
+                    <Link className="see" href="/recipes">
+                        see all recipes
+                    </Link>
+                </p>
             )}
             {address.mode === "request" && <ReplaceAddress search={`?${encodeAddress(current)}`} />}
         </div>
@@ -184,17 +164,20 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
 };
 
 /**
- * The home page is the search page (add-prompt-search design.md Decision 4). The idle Gallery is the prerendered
- * shell, and everything that reads the address sits in one Suspense boundary after it, so `/` with no query is
- * served from the shell and a search shows the idle page until its answer streams in.
+ * The home page is the search page (add-prompt-search design.md Decision 4). The two idle screens are in the
+ * prerendered shell, and everything that reads the address sits in one Suspense boundary between them, so `/` with no
+ * query is served from the shell and a search shows the idle page until its answer streams in.
  */
 const Home = ({ searchParams }: { searchParams: Params }) => (
-    <main id="main" tabIndex={-1} className="home">
-        <Idle />
+    <HomeShell>
+        <FirstScreen />
         <Suspense fallback={null}>
             <SearchView searchParams={searchParams} />
         </Suspense>
-    </main>
+        <TypingResults />
+        <WhyThisExists />
+        <Snapping />
+    </HomeShell>
 );
 
 export default Home;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RESERVED_ADDRESS_WORDS } from "@/content/schema";
 import { fixtures } from "@/content/seed";
-import { ADDRESS_KEYS, chipsFor, decodeAddress, encodeAddress, searchHref } from "@/search/address";
+import { ADDRESS_KEYS, chipsFor, decodeAddress, encodeAddress, searchHref, sentenceLead } from "@/search/address";
 import { buildVocab, emptyFilters, type SearchFilters } from "@/search/filters";
 
 const vocab = buildVocab(fixtures.categories.categories, fixtures.scales.scales);
@@ -148,6 +148,20 @@ describe("chips", () => {
         expect(labels({ minServes: 6, travelsHours: 2 })).toEqual(["feeds 6+", "travels 2 hr"]);
         expect(labels({ maxHandsOnMinutes: 20 })).toEqual(["hands-on under 20 min"]);
         expect(labels({ keywords: ["steak"] })).toEqual(["steak"]);
+    });
+
+    it("read as part of the answer's sentence", () => {
+        const sentence = (f: Partial<SearchFilters>) => {
+            const chips = chipsFor(filters(f), vocab);
+            return `${sentenceLead(chips)} ${chips.map((c) => c.phrase).join(", ")}`;
+        };
+        expect(sentence({ categories: ["bougie"], maxTotalMinutes: 30 })).toBe("looking for bougie, under 30 min");
+        expect(sentence({ maxTotalMinutes: 30 })).toBe("looking for something under 30 min");
+        expect(sentence({ costMax: 1 })).toBe("looking for something $ only");
+        expect(sentence({ include: ["rice"] })).toBe("looking for something with rice");
+        expect(sentence({ minServes: 6 })).toBe("looking for something that feeds 6+");
+        expect(sentence({ kind: "meal", travelsHours: 2 })).toBe("looking for meals, travels 2 hr");
+        expect(sentence({ levels: ["richness:fat-ass"], keywords: ["steak"] })).toBe("looking for fat-ass, “steak”");
     });
 
     it("come in a fixed order", () => {

@@ -233,6 +233,8 @@ Recipes and meals share one page type, the dish page. The UI reference is the ba
 
 ### 12. Home is the Gallery
 
+**Moved:** `redesign-home-page` gives `/` its own page, so everything below about `/` now describes `/recipes`, and the chip for everything goes there.
+
 - **UI reference:** `prototypes/home-answer-min/` in its idle state, before anything is asked. `/` shows the site intro, a chip row ("everything" plus one chip per category with at least one recipe, labelled by its `short`), and the grid: per category in the owner's order, a quiet header with the category's name (an `h2`) and its blurb under it, then the cards (`h3`s) of the recipes whose main category it is, so each recipe shows once. A category's page lists its main and extra recipes; a category that is only some recipes' extra category gets a chip and a page but no header on `/`.
     - **Why not the prototype's tiles:** a grey tile in the grid stretched to a 4:5 card's height, mostly empty, and alternating sides put the odd categories' tiles after their own cards, where they read as heading the next group. A full-width header row says which cards are whose without a box, in line with Decision 10's "only space and hairlines". Showing extra recipes on `/` too listed every two-category recipe twice in the same grid.
 - **Chips are links, not in-page filters.** A category chip goes to `/categories/<slug>`, which renders the same gallery narrowed to that category with that chip marked `aria-current="page"`; "everything" goes to `/`. Both are prerendered, work without JavaScript, have their own addresses to share, and with `next/link` prefetching the switch feels in place.

@@ -36,8 +36,18 @@ export type LayoutChoices = { categories: Category[]; scales: Scale[]; recipes: 
 
 const site: Field[] = [
     { kind: "text", key: "name", label: "Site name" },
-    { kind: "text", key: "tagline", label: "Tagline", hint: "One line, in your voice." },
-    { kind: "text", key: "intro", label: "Home page intro", multiline: true },
+    { kind: "text", key: "headline", label: "Home page headline", hint: "The question over the search box." },
+    { kind: "text", key: "lede", label: "Home page line", hint: "One line, under the headline." },
+    {
+        kind: "text",
+        key: "story",
+        label: "Why this exists",
+        multiline: true,
+        hint: "The home page's second screen. Leave a blank line between paragraphs.",
+    },
+    { kind: "strings", key: "asks", label: "Example asks", item: "ask" },
+    { kind: "text", key: "tagline", label: "Tagline", hint: "One line, in your voice. On the all recipes page." },
+    { kind: "text", key: "intro", label: "All recipes intro", multiline: true },
     {
         kind: "text",
         key: "description",
@@ -555,7 +565,10 @@ const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
 
 /** Each section's title and description: what the admin's navigation and page titles show. */
 export const SECTIONS: Record<SectionKey, { title: string; description: string }> = {
-    site: { title: "Site", description: "The site's name, tagline, home page intro and link preview text." },
+    site: {
+        title: "Site",
+        description: "The site's name, the home page's words, the all recipes intro and link preview text.",
+    },
     categories: { title: "Categories", description: "The vibe categories, their chip labels and blurbs, in order." },
     scales: {
         title: "Scales",

@@ -1,0 +1,996 @@
+/*
+ * The home page (redesign-home-page, prototypes/home-nine): two screens, the search with today's picks round it, then
+ * why the site exists. Once something's asked, only the box and "browse by vibe" stay, at the top.
+ */
+.home {
+    --top: 80px;
+    /* A dish's diameter, and the foot of the first screen, kept clear for the hint. */
+    --d: clamp(80px, 15vmin, 148px);
+    --foot: 44px;
+}
+
+.dotted {
+    border-radius: 4px;
+    color: var(--ink);
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.22em;
+}
+
+.hand {
+    color: var(--mute);
+    font:
+        500 24px/1 var(--font-hand),
+        cursive;
+}
+
+.quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--mute);
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* ---------- the first screen ---------- */
+.first {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    max-width: 1200px;
+    min-height: max(calc(100svh - var(--top)), 560px);
+    margin: 0 auto;
+    /* Room above and below for the loop, so words that run long push the screen taller, never under a dish. */
+    padding: calc(var(--d) + 12px) 0 calc(var(--d) + var(--foot) + 12px);
+    text-align: center;
+}
+
+.ask-col {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 520px);
+}
+
+.home h1 {
+    margin: 0;
+    font-size: clamp(44px, 6vw, 80px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.lede {
+    max-width: 32ch;
+    margin: 16px auto 0;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1.4;
+    text-wrap: balance;
+}
+
+.lede .dotted {
+    white-space: nowrap;
+}
+
+.controls {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.ask-wrap {
+    display: block;
+    width: min(100%, 480px);
+    text-align: left;
+}
+
+.ask {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    /* Strong enough to find the box by (3:1 on the page, light or dark). */
+    border: 1px solid color-mix(in srgb, var(--soft) 75%, var(--bg));
+    border-radius: 12px;
+    background: var(--bg);
+    transition: border-color 150ms ease;
+}
+
+/* The box's border shows where typing goes. */
+.ask:focus-within {
+    border-color: var(--ink);
+}
+
+.ask input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    text-overflow: ellipsis;
+    outline: none;
+}
+
+.ask input::placeholder {
+    color: var(--mute);
+    opacity: 1;
+}
+
+.ask-clear,
+.sheet-x {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--mute);
+    cursor: pointer;
+}
+
+.ask-go {
+    flex: none;
+    height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.browse {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--tile);
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ask-go,
+.ask-clear,
+.browse,
+.sheet-x,
+.quiet,
+.hint-a {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        transform 150ms var(--ease-out),
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.ask-go:active,
+.ask-clear:active,
+.browse:active,
+.sheet-x:active,
+.quiet:active,
+.hint-a:active {
+    transform: scale(0.97);
+}
+
+/* Handwriting under the search on wide screens; in the middle of the circle on narrow ones (.front). */
+.picks-note {
+    width: max-content;
+    margin: 12px auto 0;
+    rotate: -3deg;
+}
+
+/* ---------- today's picks ---------- */
+.loop {
+    position: absolute;
+    inset: 0 0 var(--foot);
+    pointer-events: none;
+}
+
+/* The dishes' centres run along the edge of this box, whose corners are rounded: a circle on narrow screens. */
+.track {
+    /* The corners' radius, as a share of the box's shorter side. 0.5 makes a square box a circle. */
+    --corner: 0.42;
+    /* Standing still, an even number of dishes turns by half a gap, so none sits at the bottom by the hint. */
+    --turn: 0;
+    container-type: size;
+    position: absolute;
+    inset: calc(var(--d) / 2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.track[data-even] {
+    --turn: 0.5;
+}
+
+/*
+ * Each dish sits --s along that edge, clockwise from the top centre, so the gaps are even whatever the box's shape. The
+ * edge is walked piece by piece: --a is half a straight along the top or bottom, --b half one down a side, --q a
+ * corner's length, and --t1 to --t4 how far round each corner the dish is. `pointAt` in home/loop-path.ts is the same
+ * walk in script, and takes over from here. (tan(atan2()) divides one length by another.)
+ */
+.plate {
+    --r: calc(min(100cqw, 100cqh) * var(--corner));
+    --a: calc(50cqw - var(--r));
+    --b: calc(50cqh - var(--r));
+    --q: calc(var(--r) * pi / 2);
+    --s: calc(4 * (var(--a) + var(--q) + var(--b)) * (var(--i) + var(--turn)) / var(--n));
+    --s2: calc(var(--s) - var(--a) - var(--q) - 2 * var(--b));
+    --s3: calc(var(--s2) - var(--q) - 2 * var(--a));
+    --s4: calc(var(--s3) - var(--q) - 2 * var(--b));
+    --t1: clamp(0rad, tan(atan2(var(--s) - var(--a), var(--r))) * 1rad, 90deg);
+    --t2: clamp(0rad, tan(atan2(var(--s2), var(--r))) * 1rad, 90deg);
+    --t3: clamp(0rad, tan(atan2(var(--s3), var(--r))) * 1rad, 90deg);
+    --t4: clamp(0rad, tan(atan2(var(--s4), var(--r))) * 1rad, 90deg);
+    --x: calc(
+        min(var(--s), var(--a)) + var(--r) *
+            (sin(var(--t1)) - 1 + cos(var(--t2)) - sin(var(--t3)) + 1 - cos(var(--t4))) -
+            clamp(0px, var(--s2) - var(--q), 2 * var(--a)) + max(0px, var(--s4) - var(--q))
+    );
+    --y: calc(
+        -50cqh + var(--r) * (1 - cos(var(--t1)) + sin(var(--t2)) - 1 + cos(var(--t3)) - sin(var(--t4))) +
+            clamp(0px, var(--s) - var(--a) - var(--q), 2 * var(--b)) - clamp(0px, var(--s3) - var(--q), 2 * var(--b))
+    );
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--d);
+    height: var(--d);
+    margin: calc(var(--d) / -2);
+    pointer-events: auto;
+    /* A sideways drag turns the loop; an up or down swipe is the page's. */
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    transform: translate(var(--x), var(--y));
+}
+
+.loop[data-dragging] .plate,
+.loop[data-dragging] .plate a {
+    cursor: grabbing;
+}
+
+.plate a {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.plate img {
+    border-radius: 50%;
+    background: var(--tile);
+    /* A white plate would otherwise run into a light page. */
+    box-shadow: 0 0 0 1px var(--line);
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: scale 200ms var(--ease-out);
+}
+
+.plate b {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    width: max-content;
+    /* No further past its dish than the page's margin. */
+    max-width: min(180px, var(--d) + 80px);
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0;
+    transition: opacity 150ms ease;
+}
+
+.plate:has(a:focus-visible) {
+    z-index: 1;
+}
+
+.plate a:focus-visible img {
+    scale: 1.06;
+}
+
+.plate a:focus-visible b {
+    opacity: 1;
+}
+
+.front {
+    display: none;
+}
+
+/* In the corner the loop's own corner leaves free, on the hint's row. */
+.loop-pause {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+}
+
+/* ---------- the hint ---------- */
+.hint {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    z-index: 3;
+    /* No line box round the link, so it sits level with the pause button. */
+    display: flex;
+    margin: 0;
+    translate: -50% 0;
+    transition:
+        opacity 200ms ease,
+        visibility 200ms;
+}
+
+.hint[data-gone] {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.hint-a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--mute);
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* ---------- the second screen: why this exists ---------- */
+.about {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    max-width: 800px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 72px 0 88px;
+    /* It fills the window when linked to, whatever the page's scroll padding. */
+    scroll-margin-top: -80px;
+    outline: none;
+}
+
+.big {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+}
+
+.big + .big {
+    margin-top: 32px;
+}
+
+.try {
+    margin: 32px 0 0;
+    color: var(--mute);
+    font-size: 16px;
+}
+
+.try .dotted {
+    padding: 4px 0;
+}
+
+.to-top {
+    margin-top: 48px;
+    margin-left: -12px;
+    color: var(--ink);
+}
+
+/*
+ * The footer is part of the second screen: it sits in the room the story leaves at its foot. (Not "+": while the page
+ * streams in, there can be a placeholder between them.)
+ */
+.home:has(> .about) ~ .foot {
+    height: 64px;
+    margin-top: -64px;
+    padding: 0;
+}
+
+/* ---------- the vibe sheet ---------- */
+.sheet {
+    width: min(100% - 32px, 960px);
+    /* The browser's own dialog limit would inset it further than the page's margin. */
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--bg);
+    color: var(--ink);
+    text-align: left;
+    overscroll-behavior: contain;
+    /* A tile reached by keyboard isn't left under the sheet's heading. */
+    scroll-padding-top: 80px;
+    /* Out faster than in. */
+    opacity: 0;
+    transition:
+        opacity 150ms var(--ease-out),
+        translate 150ms var(--ease-out),
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+}
+
+.sheet::backdrop {
+    background: var(--scrim);
+    opacity: 0;
+    transition:
+        opacity 150ms ease,
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+}
+
+.sheet[open],
+.sheet[open]::backdrop {
+    opacity: 1;
+    transition-duration: 250ms;
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+/* The heading and close button stay while the tiles scroll under them. */
+.sheet-top {
+    position: sticky;
+    top: -24px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -24px -24px 8px;
+    padding: 24px 24px 12px;
+    background: var(--bg);
+}
+
+/* The cross, not its 44px target, lines up with the tiles' edge. */
+.sheet-x {
+    margin-right: -12px;
+}
+
+.sheet-top h2 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: baseline;
+    gap: 4px 8px;
+    height: 100%;
+    border-radius: 12px;
+    text-decoration: none;
+}
+
+.tile-photo {
+    position: relative;
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 8px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--tile);
+    transition: transform 140ms var(--ease-out);
+}
+
+.tile-photo img {
+    transition: filter 150ms ease;
+}
+
+.tile b {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.tile-n {
+    color: var(--mute);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tile-blurb {
+    grid-column: 1 / -1;
+    color: var(--mute);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+/*
+ * ---------- something's been asked ----------
+ * The box moves to the top and the two screens go. Until the page's scripts say which it is (data-mode), a streamed-in
+ * answer is enough to tell.
+ */
+.home:is([data-mode="answer"], [data-mode="typing"], :not([data-mode]):has(> .search-view)) {
+    & .first {
+        display: block;
+        place-content: normal;
+        justify-items: normal;
+        max-width: none;
+        min-height: 0;
+        padding: 8px 0 0;
+        text-align: left;
+    }
+
+    & .ask-col {
+        width: auto;
+    }
+
+    & h1 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    & .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 0;
+    }
+
+    & :is(.lede, .picks-note, .loop, .loop-pause, .hint),
+    & > .about {
+        display: none;
+    }
+
+    & ~ .foot {
+        height: auto;
+        margin-top: 0;
+        padding: 96px 0 132px;
+    }
+}
+
+/* The answer goes at once while something else is typed, or before the address has caught up. */
+.home:is([data-mode="idle"], [data-mode="typing"]) > .search-view {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .plate:hover {
+        z-index: 1;
+    }
+
+    .plate:hover img {
+        scale: 1.06;
+    }
+
+    .plate:hover b {
+        opacity: 1;
+    }
+
+    .browse:hover {
+        background: var(--tile-2);
+    }
+
+    .ask-go:hover {
+        background: color-mix(in srgb, var(--ink) 86%, var(--bg));
+    }
+
+    .quiet:hover,
+    .hint-a:hover,
+    .sheet-x:hover,
+    .ask-clear:hover {
+        color: var(--ink);
+    }
+
+    .dotted:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .tile:hover img {
+        filter: brightness(1.08);
+    }
+
+    .tile:hover b {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+/* In line with the header's wordmark, which sits wider than the first screen. */
+@media (min-width: 861px) {
+    .loop-pause {
+        left: calc(-12px - max(0px, (min(100vw, 1360px) - 1280px) / 2));
+    }
+}
+
+/* A short window: both rows of the sheet's tiles show their names without scrolling. */
+@media (min-width: 861px) and (max-height: 720px) {
+    .tiles {
+        gap: 16px 20px;
+    }
+
+    .tile-photo {
+        aspect-ratio: 16 / 7;
+    }
+}
+
+/* A flatter loop where the sides are close to the search. */
+@media (max-width: 1100px) {
+    .track {
+        --corner: 0.3;
+    }
+}
+
+@media (min-width: 861px) and (max-height: 720px) {
+    .home h1 {
+        font-size: 52px;
+    }
+
+    .lede {
+        margin-top: 8px;
+        font-size: 16px;
+    }
+
+    .controls {
+        margin-top: 20px;
+    }
+}
+
+/* ---------- narrow: the loop is a circle under the search ---------- */
+@media (max-width: 860px) {
+    .home {
+        --rest: 480px;
+    }
+
+    .first {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        min-height: calc(100svh - var(--top));
+        padding: 16px 0 var(--foot);
+        text-align: left;
+    }
+
+    .ask-col {
+        width: 100%;
+    }
+
+    .home h1 {
+        font-size: 44px;
+    }
+
+    .lede {
+        margin: 12px 0 0;
+        font-size: 16px;
+    }
+
+    .controls {
+        justify-items: start;
+        margin-top: 20px;
+    }
+
+    .ask-wrap {
+        width: 100%;
+    }
+
+    .picks-note {
+        display: none;
+    }
+
+    .loop {
+        position: relative;
+        inset: auto;
+        container-type: inline-size;
+        /* As big as the first screen has room for (--rest: everything else on it), down to 240px. */
+        width: min(100%, 420px, max(240px, 100svh - var(--rest)));
+        aspect-ratio: 1;
+        margin: 24px auto 0;
+    }
+
+    /* 23% of the circle's width, which is 77% of the track's plus one dish. */
+    .track {
+        --d: 23cqi;
+        --corner: 0.5;
+        --turn: 0 !important;
+    }
+
+    .plate {
+        --d: calc(23 / 77 * 100cqi);
+    }
+
+    .plate b {
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .front {
+        position: absolute;
+        inset: 29cqi;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        color: var(--mute);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    /* Three lines at most, so a long name stays inside the circle. */
+    .front b {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        margin: 4px 0;
+        color: var(--ink);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+    }
+
+    .loop-pause {
+        position: static;
+        align-self: center;
+        margin-top: 8px;
+    }
+
+    .about {
+        padding: 48px 0 88px;
+    }
+
+    .to-top {
+        margin-top: 32px;
+    }
+
+    .sheet {
+        padding: 16px;
+        border-radius: 20px;
+    }
+
+    .sheet-top {
+        top: -16px;
+        margin: -16px -16px 4px;
+        padding: 16px 16px 12px;
+    }
+
+    .sheet-top h2 {
+        font-size: 24px;
+    }
+
+    .tiles {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .tile {
+        grid-template-columns: 96px minmax(0, 1fr) auto;
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        gap: 2px 12px;
+    }
+
+    .tile-photo {
+        grid-row: 1 / 3;
+        grid-column: 1;
+        aspect-ratio: 1;
+        margin: 0;
+    }
+
+    .tile b {
+        font-size: 18px;
+    }
+
+    .tile-n {
+        padding-top: 2px;
+    }
+
+    .tile-blurb {
+        grid-column: 2 / -1;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+}
+
+/* A short phone (most, with the browser's bars showing): the first screen still fits it. */
+@media (max-width: 860px) and (max-height: 780px) {
+    .home {
+        --rest: 412px;
+    }
+
+    .first {
+        padding-top: 0;
+    }
+
+    .loop {
+        margin-top: 16px;
+    }
+
+    .front {
+        font-size: 13px;
+        line-height: 1.3;
+    }
+
+    .front .hand {
+        font-size: 20px;
+    }
+
+    .front b {
+        margin: 2px 0;
+        font-size: 15px;
+    }
+
+    /* No room under the circle: in the corner, on the hint's row. */
+    .loop-pause {
+        position: absolute;
+        margin: 0 0 0 -12px;
+    }
+}
+
+/* The narrowest phones: the longest example ask still fits the box, at a size that doesn't make iPhones zoom. */
+@media (max-width: 360px) {
+    .ask input {
+        padding: 0 8px;
+        font-size: 16px;
+    }
+
+    .ask-go {
+        padding: 0 12px;
+    }
+}
+
+@media (max-width: 699px) {
+    .home {
+        --top: 64px;
+    }
+}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    .plate {
+        will-change: transform;
+    }
+
+    .plate a {
+        animation: arrive 500ms var(--ease-out) backwards;
+        animation-delay: calc(var(--i) * 40ms);
+    }
+
+    .sheet {
+        translate: 0 12px;
+    }
+
+    .sheet[open] {
+        translate: 0 0;
+
+        @starting-style {
+            translate: 0 12px;
+        }
+    }
+
+    .tile:active .tile-photo {
+        transform: scale(0.98);
+    }
+
+    .loop:not([data-dragging]) .plate a:active img {
+        scale: 0.98;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ask-go,
+    .ask-clear,
+    .browse,
+    .sheet-x,
+    .quiet,
+    .hint-a,
+    .plate img,
+    .hint {
+        transition: none;
+    }
+
+    .ask-go:active,
+    .ask-clear:active,
+    .browse:active,
+    .sheet-x:active,
+    .quiet:active,
+    .hint-a:active {
+        transform: none;
+    }
+
+    /* Nothing brings a dish to you, so on a wide screen each one says its name. */
+    @media (min-width: 861px) {
+        .home {
+            --d: clamp(80px, 13vmin, 148px);
+            --foot: 72px;
+        }
+
+        /* The names need room too: up to three lines under each dish. */
+        .first {
+            padding-top: calc(var(--d) + 64px);
+        }
+
+        .plate b {
+            max-width: 140px;
+            padding: 0;
+            background: var(--bg);
+            color: var(--ink);
+            opacity: 1;
+        }
+    }
+
+    /* Narrow and short: the side dishes' names come level with the headline, so it starts a little lower. */
+    @media (min-width: 861px) and (max-width: 1100px) and (max-height: 720px) {
+        .first {
+            padding-top: calc(var(--d) + 80px);
+        }
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        scale: 0.92;
+    }
+}
+
+.typing-n {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+}

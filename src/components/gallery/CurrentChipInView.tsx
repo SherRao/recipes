@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 /**
  * Scrolls the chip row sideways so the current chip is in view, centred, when it would start past an edge (on phones
  * a category's chip can sit off to the right). Instant, and only the row moves, never the page. Renders a hidden
- * marker inside the chip row's `nav` to find it; without JavaScript the row just starts at "everything".
+ * marker inside the chip row's `nav` to find it; without JavaScript the row just starts at "all recipes".
  */
 export const CurrentChipInView = () => {
     const ref = useRef<HTMLSpanElement>(null);
