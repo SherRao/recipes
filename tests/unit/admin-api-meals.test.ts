@@ -124,6 +124,20 @@ describe("PUT /sections/meals", () => {
         nothingExpired();
     });
 
+    it("refuses with 422 a total time with no hands-on time, flagging the blank one", async () => {
+        const res = await put("meals", {
+            data: withSteakNight((m) => (m.details = { totalMinutes: 50 })),
+            version: "0",
+        });
+        expect(res.status).toBe(422);
+        expect(await res.json()).toMatchObject({
+            ok: false,
+            fieldErrors: [{ path: "meals.0.details.handsOnMinutes" }],
+        });
+        expect(await storedMeals()).toEqual(fixtures.meals);
+        nothingExpired();
+    });
+
     it("refuses with 422 a game-plan step tagged with mapo tofu, flagging its tags", async () => {
         const res = await put("meals", {
             data: withSteakNight((m) => (m.gamePlan[2].when = ["mapo-tofu"])),

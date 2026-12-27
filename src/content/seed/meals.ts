@@ -11,7 +11,7 @@ const option = (
  * Richness and the glaze brings Heat, so it exercises a shared level word, a level word appearing, merging butter, a
  * dish with no time (the rice), pairings and a clash seen from both sides, tagged game-plan steps and every
  * adjustment. Its photo and spots are the `prototypes/dish-plate/` Hotspots demo's; the starch and sauce spots are
- * closer than an inset, so it also gets the spot warning.
+ * closer than their two insets need, so it also gets the spot warning.
  */
 const steakNight: Meal = {
     slug: "steak-night",
@@ -71,6 +71,7 @@ const steakNight: Meal = {
             id: "sauce",
             name: "Sauce",
             spot: { x: 20, y: 22 },
+            smallInset: true,
             options: [
                 option("dijon-worcestershire-pan-sauce", { default: true }),
                 option("soy-butter-pan-sauce"),

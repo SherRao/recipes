@@ -414,21 +414,18 @@ export type MealPlateDetails = Partial<Details>;
 
 /**
  * A meal's details for a plate at the chosen levels: each dish's details after its level overrides, then serves =
- * the smallest, hands-on = the sum, total = the larger of the longest dish and the hands-on sum, cost = the highest
- * tier, travels well = all do, holds = the shortest. Any dish blank makes that detail blank. The owner's values
- * replace the worked-out ones for every plate. Blank details are left out.
+ * the smallest, total and hands-on = the sums, cost = the highest tier, travels well = all do, holds = the shortest.
+ * Any dish blank makes that detail blank. The owner's values replace the worked-out ones for every plate. Blank
+ * details are left out.
  */
 export const mealDetails = (meal: Meal, plate: Plate, chosen: Chosen, dishes: Dishes): MealPlateDetails => {
     const each = plateRecipes(meal, plate, dishes).map((r) => resolveDetails(r, chosen));
     const of = <K extends keyof Details>(key: K) => each.map((d) => d[key]);
-    const handsOn = sumOf(of("handsOnMinutes"));
-    const longest = extreme(of("totalMinutes"), Math.max);
     const travels = of("travelsWell");
     const details: MealPlateDetails = {
         serves: meal.details.serves ?? extreme(of("serves"), Math.min),
-        totalMinutes:
-            meal.details.totalMinutes ?? (longest === undefined ? undefined : Math.max(longest, handsOn ?? 0)),
-        handsOnMinutes: meal.details.handsOnMinutes ?? handsOn,
+        totalMinutes: meal.details.totalMinutes ?? sumOf(of("totalMinutes")),
+        handsOnMinutes: meal.details.handsOnMinutes ?? sumOf(of("handsOnMinutes")),
         cost: meal.details.cost ?? (extreme(of("cost"), Math.max) as Details["cost"]),
         travelsWell: !travels.length || travels.some((t) => t === undefined) ? undefined : travels.every(Boolean),
         holdsHours: extreme(of("holdsHours"), Math.min),

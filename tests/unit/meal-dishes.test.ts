@@ -149,13 +149,17 @@ describe("shoppingList", () => {
 describe("mealDetails", () => {
     const details = (plate: Plate, chosen = NORMAL, m: Meal = meal, d = dishes) => mealDetails(m, plate, chosen, d);
 
-    it("Steak night by default serves 2, takes 60 minutes with 60 hands-on, and costs $$", () => {
-        expect(details(defaultPlate(meal))).toEqual({ serves: 2, totalMinutes: 60, handsOnMinutes: 60, cost: 2 });
+    it("Steak night by default serves 2, takes 100 minutes with 60 hands-on, and costs $$", () => {
+        expect(details(defaultPlate(meal))).toEqual({ serves: 2, totalMinutes: 100, handsOnMinutes: 60, cost: 2 });
         expect(mealServes(meal, dishes)).toBe(2);
     });
 
-    it("at Fat-ass, steak's override takes Steak night to $$$", () => {
-        expect(details(defaultPlate(meal), FAT_ASS).cost).toBe(3);
+    it("at Fat-ass, steak's overrides take Steak night to $$$ and 115 minutes with 70 hands-on", () => {
+        expect(details(defaultPlate(meal), FAT_ASS)).toMatchObject({
+            cost: 3,
+            totalMinutes: 115,
+            handsOnMinutes: 70,
+        });
     });
 
     it("with plain steamed rice, which has no time, the total and hands-on times are blank", () => {
@@ -166,11 +170,13 @@ describe("mealDetails", () => {
         expect(rice).toEqual({ serves: 2 });
     });
 
-    it("takes the longest dish as the total when it's longer than the hands-on sum", () => {
-        const slow = new Map(dishes);
+    it("adds up total and hands-on times independently: a dish with no hands-on time blanks only that", () => {
+        const changed = new Map(dishes);
         const mash = recipe("restaurant-mash");
-        slow.set(mash.slug, { ...mash, details: { ...mash.details, totalMinutes: 90 } });
-        expect(details(defaultPlate(meal), NORMAL, meal, slow).totalMinutes).toBe(90);
+        changed.set(mash.slug, { ...mash, details: { serves: 4, totalMinutes: 90, cost: 1 } });
+        const result = details(defaultPlate(meal), NORMAL, meal, changed);
+        expect(result.totalMinutes).toBe(145);
+        expect(result).not.toHaveProperty("handsOnMinutes");
     });
 
     it("travels well only if every dish does, holds for the shortest, and is blank if any dish is", () => {
@@ -202,11 +208,16 @@ describe("mealDetails", () => {
         expect(details(defaultPlate(meal))).not.toHaveProperty("holdsHours");
     });
 
-    it("uses the owner's values for every plate and level: Steak night takes 50 minutes whatever is picked", () => {
-        const owned = { ...meal, details: { totalMinutes: 50, cost: 1 as const, serves: 3 } };
+    it("uses the owner's values for every plate and level: 50 minutes with 40 hands-on whatever is picked", () => {
+        const owned = { ...meal, details: { totalMinutes: 50, handsOnMinutes: 40, cost: 1 as const, serves: 3 } };
         for (const plate of [defaultPlate(meal), resolvePlate(meal, [RICE, "gochujang-glaze"])]) {
             for (const chosen of [NORMAL, FAT_ASS]) {
-                expect(details(plate, chosen, owned)).toMatchObject({ totalMinutes: 50, cost: 1, serves: 3 });
+                expect(details(plate, chosen, owned)).toEqual({
+                    totalMinutes: 50,
+                    handsOnMinutes: 40,
+                    cost: 1,
+                    serves: 3,
+                });
             }
         }
         expect(mealServes(owned, dishes)).toBe(3);

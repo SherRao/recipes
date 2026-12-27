@@ -430,7 +430,7 @@ const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
                             key,
                             label,
                             optional: true,
-                            hint: `Minutes. ${WORKED_OUT}`,
+                            hint: "Minutes. Set both times or neither. blank: added up from the dishes",
                         })),
                         {
                             kind: "select",
@@ -476,6 +476,12 @@ const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
                             label: "Spot on the photo",
                             image: "photo.src",
                             hint: "click where this dish sits on the meal's photo; blank: no spot",
+                        },
+                        {
+                            kind: "checkbox",
+                            key: "smallInset",
+                            label: "Small inset",
+                            hint: "for a sauce or anything small on the plate: its swapped photo shows smaller",
                         },
                         {
                             kind: "list",
@@ -545,7 +551,7 @@ const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
                             empty: option,
                         },
                     ],
-                    empty: { id: "", name: "", options: [{ ...option, default: true }] },
+                    empty: { id: "", name: "", smallInset: false, options: [{ ...option, default: true }] },
                 },
             ],
             empty: {
@@ -557,7 +563,7 @@ const meals = ({ categories, recipes: all }: LayoutChoices): Field[] => {
                 alsoIn: [],
                 details: {},
                 gamePlan: [],
-                slots: [{ id: "", name: "", options: [{ ...option, default: true }] }],
+                slots: [{ id: "", name: "", smallInset: false, options: [{ ...option, default: true }] }],
             },
         },
     ];
