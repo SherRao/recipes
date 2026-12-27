@@ -162,11 +162,18 @@ describe("the layout in the manifest", () => {
         expect(values("recipes.alsoIn")).toContain("drinks");
     });
 
-    it("has five sections, meals after recipes, at contract version 1", async () => {
+    it("has the content sections, meals after recipes, then the estimates, at contract version 1", async () => {
         const body = (await (await call(manifest, "/manifest")).json()) as Manifest;
         expect(body.contract).toBe(1);
-        expect(body.sections.map((s) => s.key)).toEqual(["site", "categories", "scales", "recipes", "meals"]);
-        expect(body.sections.at(-1)).toMatchObject({ title: "Meals" });
+        expect(body.sections.map((s) => s.key)).toEqual([
+            "site",
+            "categories",
+            "scales",
+            "recipes",
+            "meals",
+            "estimates",
+        ]);
+        expect(body.sections.at(-2)).toMatchObject({ title: "Meals" });
     });
 
     it("offers a newly saved recipe as an option, a pairing and a game-plan tag, and its ingredients as skips", async () => {

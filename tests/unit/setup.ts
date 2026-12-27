@@ -8,3 +8,6 @@ vi.mock("next/cache", () => ({
     updateTag: vi.fn(),
     revalidateTag: vi.fn(),
 }));
+
+// `after` needs a request too. Tests run what was scheduled with `runAfter` (tests/unit/after.ts).
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: vi.fn() }));

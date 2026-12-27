@@ -37,7 +37,7 @@ Everything on the site (the site copy, the categories, the scales, every recipe 
 
 ### Content API
 
-The owner's admin panel reads and edits content through a signed API under `/api/admin/v1/`: the manifest (`GET /manifest`, with each section's editing layout), section reads and saves (`GET`/`PUT /sections/<key>`), history (`GET /sections/<key>/revisions?limit&offset`), restores (`POST /sections/<key>/revisions/<id>/restore`) and photo uploads (`POST /uploads/token` for Vercel Blob, `POST /uploads` locally). Every request carries `x-admin-timestamp` (Unix seconds) and `x-admin-signature`, an HMAC-SHA256 over the method, path and query, timestamp and the body's SHA-256, made with one of the secrets in `ADMIN_API_SECRETS`. Requests more than five minutes off the site's clock are refused, and with no secret set every request is refused. A save answers its new version and any `warnings` (none yet); a refused one answers 409 (stale), 422 (with field errors) or 503 (read-only). Saves are live on the next page load.
+The owner's admin panel reads and edits content through a signed API under `/api/admin/v1/`: the manifest (`GET /manifest`, with each section's editing layout, and the generated [estimates section](#estimated-details)), section reads and saves (`GET`/`PUT /sections/<key>`), history (`GET /sections/<key>/revisions?limit&offset`), restores (`POST /sections/<key>/revisions/<id>/restore`) and photo uploads (`POST /uploads/token` for Vercel Blob, `POST /uploads` locally). Every request carries `x-admin-timestamp` (Unix seconds) and `x-admin-signature`, an HMAC-SHA256 over the method, path and query, timestamp and the body's SHA-256, made with one of the secrets in `ADMIN_API_SECRETS`. Requests more than five minutes off the site's clock are refused, and with no secret set every request is refused. A save answers its new version and any `warnings` (none yet); a refused one answers 409 (stale), 422 (with field errors) or 503 (read-only). Saves are live on the next page load.
 
 The contract, `src/lib/admin-contract.ts`, is owned by [SherRao/admin](https://github.com/SherRao/admin) and copied byte for byte into this repo. Never edit it here: change it in SherRao/admin first, then copy the whole file and update the pinned hash in `tests/unit/admin-contract.test.ts`.
 
@@ -86,21 +86,30 @@ Claude does two jobs, both optional: it reads a search request into filters (plu
 - **Search addresses are visible.** A search is a `/?q=…` address, so the request shows up in the reader's browser history and in Vercel's request logs for their retention period. Anthropic processes it under its API data policy.
 - **Tests never call Claude.** Unit tests use a fake client, end-to-end tests run with no key or with `SEARCH_AI=fake`, and a guard test fails if a test process has `ANTHROPIC_API_KEY` set without `SEARCH_AI=fake`.
 
+### Estimated details
+
+After a recipes save or restore, the site estimates each blank detail (total and hands-on time, cost, whether it travels and for how long) from the recipe's own text, up to `ESTIMATES_MAX_PER_RUN` recipes at a time. The save doesn't wait for it. Estimates are kept in the `detail_estimates` table, never in the recipes, so they add no revisions and can't make a save stale. The owner's values always win, and an estimate shows with a "~" ("~45 min") and a line saying what that means. Changing a recipe's text or details replaces its estimates; a failed one is tried again on a later save, three times at most per version of the recipe.
+
+- **Confirming one.** The admin panel lists them all under the "Estimated details" flag, and in a section of the same name. Untick "Still an estimate" and save: the value is written into the recipe as yours, as a normal recipes revision, and the "~" goes. Anything else changed in that section is ignored, and it has no history of its own. To change a value, edit the recipe.
+- **Filling in many at once.** `CONTENT_SOURCE=db DATABASE_URL=... ESTIMATES_AI=on ANTHROPIC_API_KEY=... pnpm estimates:run` does what a save does; run it again for the rest. `--all` redoes every estimate, for after a model or prompt change. The site shows them from its next deployment.
+- **On fixtures,** the estimates come from `src/content/seed/estimates.json` and new ones are kept in memory.
+
 ## 🧰 Scripts
 
-| Command                         | What it does                                      |
-| ------------------------------- | ------------------------------------------------- |
-| `pnpm dev`                      | Start the dev server                              |
-| `pnpm build`                    | Build for production, with type checking          |
-| `pnpm start`                    | Serve the production build                        |
-| `pnpm lint`                     | Run Oxlint (warnings fail)                        |
-| `pnpm format:check`             | Check formatting with Oxfmt (`pnpm format` fixes) |
-| `pnpm test`                     | Run unit tests (Vitest)                           |
-| `pnpm test:e2e`                 | Run end-to-end tests against the production build |
-| `pnpm db:generate`              | Write a migration from `src/db/schema.ts`         |
-| `pnpm db:migrate`               | Apply the migrations to `DATABASE_URL`            |
-| `pnpm db:seed`                  | Copy the fixtures into `DATABASE_URL`             |
-| `pnpm db:seed --init <section>` | Create one missing section as empty               |
+| Command                         | What it does                                        |
+| ------------------------------- | --------------------------------------------------- |
+| `pnpm dev`                      | Start the dev server                                |
+| `pnpm build`                    | Build for production, with type checking            |
+| `pnpm start`                    | Serve the production build                          |
+| `pnpm lint`                     | Run Oxlint (warnings fail)                          |
+| `pnpm format:check`             | Check formatting with Oxfmt (`pnpm format` fixes)   |
+| `pnpm test`                     | Run unit tests (Vitest)                             |
+| `pnpm test:e2e`                 | Run end-to-end tests against the production build   |
+| `pnpm db:generate`              | Write a migration from `src/db/schema.ts`           |
+| `pnpm db:migrate`               | Apply the migrations to `DATABASE_URL`              |
+| `pnpm db:seed`                  | Copy the fixtures into `DATABASE_URL`               |
+| `pnpm db:seed --init <section>` | Create one missing section as empty                 |
+| `pnpm estimates:run`            | Estimate blank recipe details (`--all` redoes them) |
 
 Run `pnpm build` before `pnpm test:e2e`, and `pnpm exec playwright install chromium` once.
 

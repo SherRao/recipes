@@ -34,7 +34,8 @@ export default defineConfig({
             url: "http://localhost:3210",
             reuseExistingServer: !process.env.CI,
             timeout: 120_000,
-            env,
+            // A recipes save here fills blank details with fixed values, with no key and no call.
+            env: { ...env, ESTIMATES_AI: "fake" },
         },
     ],
     projects: [

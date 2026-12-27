@@ -28,8 +28,39 @@ const uploadRules = (kind: UploadKind): UploadRules => {
 /** The upload kinds an upload field can name, taken from the upload routes' own rules so the two can't disagree. */
 export const UPLOAD_KINDS: Record<UploadKind, UploadRules> = { photo: uploadRules("photo") };
 
-/** The lists the admin builds from loaded sections. None yet: add-prompt-search adds one for estimated details. */
-export const FLAGS: Flag[] = [];
+/** The lists the admin builds from loaded sections: every entry whose `estimated` is true, from the estimates section. */
+export const FLAGS: Flag[] = [
+    {
+        key: "estimated",
+        title: "Estimated details",
+        description: "Everything the AI estimated that you haven't confirmed.",
+    },
+];
+
+/**
+ * The generated estimates section's editor (src/lib/estimates-section.ts). It isn't content, so it isn't one of
+ * `sectionKeys`. Only unticking an entry does anything.
+ */
+export const ESTIMATES_LAYOUT: SectionLayout = {
+    title: "Estimated details",
+    description:
+        'Details the AI guessed because you left them blank. Untick "Still an estimate" and save to keep a value as ' +
+        "yours. To change a value, edit the recipe; that replaces the estimate.",
+    fields: [
+        {
+            kind: "list",
+            key: "details",
+            label: "Details",
+            item: "estimate",
+            summary: "name",
+            fields: [
+                { kind: "text", key: "name", label: "Estimate", hint: "for reference, changes here are ignored" },
+                { kind: "checkbox", key: "estimated", label: "Still an estimate" },
+            ],
+            empty: { name: "", estimated: true },
+        },
+    ],
+};
 
 /** What the choices in the recipes and meals editors come from. */
 export type LayoutChoices = { categories: Category[]; scales: Scale[]; recipes: Recipe[] };
