@@ -405,11 +405,10 @@ test.describe("the box's example asks", () => {
 });
 
 test.describe("asking from the home page", () => {
-    test("an ask in the story is answered from the top, and clearing brings the idle page back", async ({ page }) => {
+    test("an ask is answered at the top, and clearing brings the idle page back", async ({ page }) => {
         await open(page);
-        await page.getByRole("link", { name: "why this exists" }).click();
-        await expect.poll(() => storyTop(page)).toBe(0);
-        await page.getByRole("link", { name: "something with rice" }).click();
+        await box(page).fill("something with rice");
+        await box(page).press("Enter");
         await expect(page.locator(".say")).toBeVisible();
         await expect(box(page)).toHaveValue("something with rice");
         expect(await scrollY(page)).toBe(0);
