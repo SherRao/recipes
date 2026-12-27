@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { sign, type RevisionsPage, type SectionRead } from "../../../src/lib/admin-contract";
 import { typeset } from "../../../src/content/typeset";
-import type { Recipe } from "../../../src/content/types";
+import type { Recipe, Site } from "../../../src/content/types";
 import { callApi, TEST_API_ENV } from "./content-api";
 
 type Recipes = { recipes: Recipe[] };
@@ -50,6 +50,34 @@ test("a signed save of steak's story through the content API shows on the next p
     await page.goto(STEAK);
     await expect(page.getByText(shown)).toBeVisible();
     await expect(page.getByText(story)).toHaveCount(0);
+});
+
+test("the home page's words, saved through the content API, show on the next page load", async ({
+    page,
+    request,
+    baseURL,
+}) => {
+    const api = (method: "GET" | "PUT", path: string, body?: unknown) =>
+        callApi(request, baseURL!, method, path, { body });
+    const { data, version } = (await (await api("GET", "/sections/site")).json()) as SectionRead & { data: Site };
+    await page.goto("/");
+    await expect(page.locator(".big")).toHaveCount(3);
+
+    const story = `it's a new story, ${Date.now()}.\n\nwith two paragraphs.`;
+    const edited = { ...data, headline: "what's for dinner?", lede: "it's all here.", story, asks: ["mash"] };
+    const saved = await api("PUT", "/sections/site", { data: edited, version });
+    expect(saved.status()).toBe(200);
+    const { version: next } = (await saved.json()) as { version: string };
+    try {
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("what’s for dinner?");
+        await expect(page.locator(".lede")).toContainText("it’s all here.");
+        await expect(page.locator(".big")).toHaveText(story.split("\n\n").map(typeset));
+        await expect(page.locator(".try").getByRole("link")).toHaveText(["mash"]);
+        await expect(page.getByRole("search").getByRole("textbox")).toHaveAttribute("placeholder", "mash");
+    } finally {
+        expect((await api("PUT", "/sections/site", { data, version: next })).status()).toBe(200);
+    }
 });
 
 test("a photo uploaded through the signed content API is served by the site", async ({ request, baseURL }) => {
@@ -168,7 +196,9 @@ test("very long names and words from the content API never make a page scroll si
         const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         for (const width of [390, 1440]) {
             await page.setViewportSize({ width, height: 900 });
-            for (const path of ["/", "/categories/mid"]) {
+            await page.goto("/");
+            expect(await sideways()).toBe(0);
+            for (const path of ["/recipes", "/categories/mid"]) {
                 await page.goto(path);
                 await expect(page.getByText(LONG).first()).toBeVisible();
                 expect(await sideways()).toBe(0);

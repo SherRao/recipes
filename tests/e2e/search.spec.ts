@@ -12,30 +12,30 @@ const ask = async (page: Page, request: string) => {
     await box(page).fill(request);
     await box(page).press("Enter");
 };
-const chips = (page: Page) => page.getByRole("list", { name: "read as" }).getByRole("listitem");
+/** The filters named in the sentence under the answer line. Each link starts with a hidden "drop ". */
+const heard = (page: Page) => page.locator(".heard").getByRole("link", { name: /^drop / });
 const say = (page: Page) => page.locator(".say");
-const pick = (page: Page) => page.locator(".pick h3 a");
-const others = (page: Page) => page.locator(".also .card-name a");
+const pick = (page: Page) => page.locator(".pick .find-name a");
+const others = (page: Page) => page.locator(".find:not(.pick) .find-name a");
 
 test.describe("the home page's search", () => {
-    test("is a labelled box above the idle gallery, with example asks and no answer", async ({ page }) => {
+    test("is a labelled box on the idle page, with no answer", async ({ page }) => {
         await page.goto("/");
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-            "things i cook, sorted by how i actually think about them.",
-        );
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("what are we eating?");
         await expect(box(page)).toBeVisible();
         await expect(box(page)).toHaveValue("");
-        await expect(page.getByRole("list", { name: "example asks" }).getByRole("link")).toHaveCount(5);
         await expect(say(page)).toHaveCount(0);
         await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     });
 
-    test("reads a request into chips, answers with the pick at its matching version, and swaps in the filters' address", async ({
+    test("names a request's filters, answers with the pick at its matching version, and swaps in the filters' address", async ({
         page,
     }) => {
         await page.goto("/");
         await ask(page, "fat-ass steak under 45 min");
-        await expect(chips(page)).toHaveText(["Richness: Fat-ass", "under 45 min", "steak"]);
+        await expect(page.locator(".heard")).toHaveText(
+            "looking for drop fat-ass, drop under 45 min, drop “steak”. tap a dotted bit to drop it.",
+        );
         await expect(say(page)).toHaveText("fat-ass steak, under 45 min? that’s the pan-seared steak.");
         await expect(pick(page)).toHaveText("Pan-seared steak, fat-ass version");
         await expect(pick(page)).toHaveAttribute("href", "/recipes/pan-seared-steak?richness=fat-ass");
@@ -68,7 +68,7 @@ test.describe("the home page's search", () => {
         }
         await expect(page).toHaveURL(/^[^?]+\/\?q=bougie/);
         await expect(box(page)).toHaveValue("bougie recipes that i can make in 30 mins");
-        await expect(chips(page)).toHaveText(["bougie", "under 30 min"]);
+        await expect(heard(page)).toHaveText(["drop bougie", "drop under 30 min"]);
         await expect(pick(page)).toHaveText("Pan-seared steak");
     });
 
@@ -85,7 +85,7 @@ test.describe("the answer", () => {
         await page.goto("/?q=super+expensive+steak+dinner+quick");
         await expect(say(page)).toHaveText("pricey steak, under 30 min? nothing fits all of that.");
         await expect(pick(page)).toHaveCount(0);
-        await expect(page.locator(".also")).toHaveCount(0);
+        await expect(page.locator(".finds")).toHaveCount(0);
         const drop = page.getByRole("link", { name: "drop “under 30 min” 1 fits" });
         await drop.click();
         await expect(pick(page)).toHaveText("Pan-seared steak, fat-ass version");
@@ -94,14 +94,17 @@ test.describe("the answer", () => {
     test("with one result, says nothing else fits and offers everything", async ({ page }) => {
         await page.goto("/?via=kw&time=45&richness=fat-ass&kw=steak");
         await expect(pick(page)).toHaveText("Pan-seared steak, fat-ass version");
-        await expect(page.locator(".also")).toHaveText("nothing else fits that. see all");
-        await expect(page.locator(".also").getByRole("link", { name: "see all" })).toHaveAttribute("href", "/");
+        await expect(others(page)).toHaveCount(0);
+        await expect(page.locator(".also-none")).toHaveText("nothing else fits that. see all recipes");
+        await expect(page.locator(".also-none").getByRole("link", { name: "see all recipes" })).toHaveAttribute(
+            "href",
+            "/recipes",
+        );
     });
 
     test("with two results, shows the pick and the other one as a card", async ({ page }) => {
         await page.goto("/?via=kw&cat=no-cook");
         await expect(pick(page)).toHaveText("Cucumber and tomato salad");
-        await expect(page.locator(".also h2")).toHaveText("this one fits too");
         await expect(others(page)).toHaveText(["Chimichurri"]);
     });
 
@@ -111,7 +114,6 @@ test.describe("the answer", () => {
         await page.goto("/?via=kw&cost=1");
         await expect(say(page)).toHaveText("something cheap? that\u2019s the shin ramyun, but fancy.");
         await expect(pick(page)).toHaveText("Shin ramyun, but fancy");
-        await expect(page.locator(".also h2")).toHaveText("9 more that fit");
         await expect(others(page)).toHaveText([
             "Cucumber and tomato salad",
             "Chimichurri",
@@ -125,6 +127,87 @@ test.describe("the answer", () => {
         ]);
     });
 
+    test("shows the pick large, with its details and what was asked for marked", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto("/?via=kw&cost=1&feeds=2");
+        const [large, small] = [page.locator(".find.pick"), page.locator(".find:not(.pick)").first()];
+        await expect(large).toBeVisible();
+        const [a, b] = [(await large.boundingBox())!, (await small.boundingBox())!];
+        expect(a.width).toBeGreaterThan(b.width * 2);
+        await expect(large.locator(".dl")).toHaveText(/min.*\$.*serves \d/);
+        await expect(large.locator(".hit").first()).toContainText("$");
+        // The whole card is the link.
+        await page.mouse.click(a.x + 20, a.y + 20);
+        await expect(page).toHaveURL(/\/recipes\/[a-z-]+/);
+    });
+
+    test("names every kind of filter in the sentence, each a link that leaves the others", async ({ page }) => {
+        await page.goto(
+            "/?via=kw&kind=recipe&cat=bougie&cat=crowd&time=90&hands=60&cost=1-2&has=butter&without=nuts&feeds=1&travels=1&richness=fat-ass&kw=mash",
+        );
+        const phrases = [
+            "recipes",
+            "bougie",
+            "crowd",
+            "fat-ass",
+            "under 1 hr 30 min",
+            "hands-on under 1 hr",
+            "$ to $$",
+            "feeds 1+",
+            "travels 1 hr",
+            "with butter",
+            "no nuts",
+            "“mash”",
+        ];
+        await expect(heard(page)).toHaveText(phrases.map((p) => `drop ${p}`));
+        for (const [i, link] of (await heard(page).all()).entries()) {
+            const href = await link.getAttribute("href");
+            const left = new URL(href!, "http://x").searchParams;
+            expect([...left].length, phrases[i]).toBe(12);
+        }
+    });
+
+    test("dropping a filter updates the answer, says the new count and keeps the focus in the sentence", async ({
+        page,
+    }) => {
+        await page.goto("/");
+        await ask(page, "bougie recipes that i can make in 30 mins with butter");
+        await expect(heard(page)).toHaveText(["drop bougie", "drop under 30 min", "drop with butter"]);
+        await expect(page).toHaveURL(/time=30/);
+        const live = page.locator(".home > [aria-live]").last();
+
+        // The one that took its place.
+        await heard(page).nth(1).focus();
+        await page.keyboard.press("Enter");
+        await expect(heard(page)).toHaveText(["drop bougie", "drop with butter"]);
+        await expect(heard(page).nth(1)).toBeFocused();
+        await expect(page).not.toHaveURL(/time=/);
+        await expect(live).toContainText("2 recipes fit.");
+
+        // The one before it, since it was last.
+        await page.keyboard.press("Enter");
+        await expect(heard(page)).toHaveText(["drop bougie"]);
+        await expect(heard(page).first()).toBeFocused();
+
+        // None left: the idle page, and the box.
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.locator(".loop")).toBeVisible();
+        await expect(box(page)).toHaveValue("");
+        await expect(box(page)).toBeFocused();
+
+        // Each one replaced the search's own history entry, so there's only the first idle page behind it.
+        await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.locator(".loop")).toBeVisible();
+    });
+
+    test("an address with no filters has no sentence", async ({ page }) => {
+        await page.goto("/?q=anything&via=kw");
+        await expect(say(page)).toBeVisible();
+        await expect(page.locator(".heard")).toHaveCount(0);
+    });
+
     test("shows the template's line on a shared address", async ({ page }) => {
         await page.goto("/?q=bougie+in+30&via=ai&cat=bougie&time=30");
         await expect(say(page)).toHaveText("something bougie, under 30 min? go with the pan-seared steak.");
@@ -136,7 +219,7 @@ test.describe("the answer", () => {
             await expect(say(page)).toBeVisible();
             // Checked once the line has settled in: mid-fade, its colours are lighter than they end up.
             await page.waitForFunction(() =>
-                [...document.querySelectorAll(".say, .pick, .rx")].every((el) =>
+                [...document.querySelectorAll(".say, .heard, .finds, .rx")].every((el) =>
                     el.getAnimations().every((a) => a.playState === "finished"),
                 ),
             );
@@ -150,18 +233,18 @@ test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
 
     // TODO(add-prompt-search 10.4): the answer streams into the home page's Suspense boundary, which only shows with
-    // JavaScript; without it the reader sees the idle gallery. Needs a decision on how a search renders without
+    // JavaScript; without it the reader sees the idle page. Needs a decision on how a search renders without
     // scripts (see the handback report).
-    test.fixme("search shows the line, the pick and the results, and a chip's link removes it", async ({ page }) => {
+    test.fixme("search shows the line, the pick and the results, and a filter's link removes it", async ({ page }) => {
         await page.goto("/");
         await ask(page, "bougie recipes that i can make in 30 mins");
         await expect(page).toHaveURL(/\/\?q=bougie\+recipes/);
         await expect(say(page)).toHaveText("something bougie, under 30 min? that’s the pan-seared steak.");
         await expect(pick(page)).toHaveText("Pan-seared steak");
-        await expect(page.locator(".also")).toHaveText("nothing else fits that. see all");
-        await page.getByRole("link", { name: "Remove filter: under 30 min" }).click();
+        await expect(page.locator(".also-none")).toHaveText("nothing else fits that. see all recipes");
+        await page.getByRole("link", { name: "drop under 30 min" }).click();
         await expect(page).not.toHaveURL(/time=/);
-        await expect(chips(page)).toHaveText(["bougie"]);
+        await expect(heard(page)).toHaveText(["drop bougie"]);
         await expect(pick(page)).toHaveText("Pan-seared steak");
         await expect(others(page)).toHaveText(["Restaurant mash"]);
     });

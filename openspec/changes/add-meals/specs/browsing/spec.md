@@ -4,22 +4,22 @@
 
 ### Requirement: Meals are listed in their categories alongside recipes
 
-A meal SHALL be listed on its main and extra categories' pages, and once on the home page under its main category, after the category's header and before its recipes, in the order of the meals section. A category with meals but no recipes SHALL get a chip, and a header on the home page if it is a meal's main category. A meal with no category SHALL NOT be listed.
+A meal SHALL be listed on its main and extra categories' pages, and once on `/recipes` under its main category, after the category's header and before its recipes, in the order of the meals section. A category with meals but no recipes SHALL get a chip, and a header on `/recipes` if it is a meal's main category. A meal with no category SHALL NOT be listed.
 
 #### Scenario: Steak night under the bougie category
 
 - **WHEN** Steak night's main category is the bougie one
-- **THEN** the bougie category's page and its section on the home page list Steak night before the category's recipes
+- **THEN** the bougie category's page and its section on `/recipes` list Steak night before the category's recipes
 
 #### Scenario: Category with only a meal
 
 - **WHEN** a category is a meal's main category and has no recipes
-- **THEN** the home page shows that category's chip, and its header followed by the meal
+- **THEN** `/recipes` shows that category's chip, and its header followed by the meal
 
 #### Scenario: Meal with no category
 
 - **WHEN** a meal has no category
-- **THEN** it isn't listed on the home page or any category page, and its own page still works
+- **THEN** it isn't listed on `/recipes` or any category page, and its own page still works
 
 ### Requirement: Meal cards are marked as meals
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RESERVED_ADDRESS_WORDS, sectionSchemas, type SectionKey } from "@/content/schema";
 import { fixtures } from "@/content/seed";
+import { paragraphs } from "@/content/select";
 import type { Recipe } from "@/content/types";
 
 /** The field paths a section fails at, as the content API reports them. */
@@ -303,5 +304,22 @@ describe("scales", () => {
 describe("site", () => {
     it("refuses a blank name and a URL that isn't http(s)", () => {
         expect(flagged("site", { ...fixtures.site, name: " ", url: "javascript:alert(1)" })).toEqual(["name", "url"]);
+    });
+
+    it("reads content saved before the home page had words as the seeded words", () => {
+        const { headline, lede, story, asks, ...before } = fixtures.site;
+        expect(sectionSchemas.site.parse(before)).toEqual(fixtures.site);
+        expect(paragraphs(story)).toHaveLength(3);
+        expect([headline, lede, asks.length]).toEqual([
+            "what are we eating?",
+            "everything i cook, some mine, some borrowed.",
+            4,
+        ]);
+    });
+
+    it("refuses blank words and asks, and an ask longer than the box takes, but not a site with no asks", () => {
+        const site = { ...fixtures.site, headline: " ", story: "", asks: ["ramen", "", "x".repeat(201)] };
+        expect(flagged("site", site)).toEqual(["headline", "story", "asks.1", "asks.2"]);
+        expect(flagged("site", { ...fixtures.site, asks: [] })).toEqual([]);
     });
 });

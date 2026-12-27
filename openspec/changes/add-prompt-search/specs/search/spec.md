@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Lets readers ask for food in their own words, like "bougie recipes that i can make in 30 mins", from a search box that is the home page's hero above the Gallery, and get an answer the way the owner would text back: one line in the owner's voice, the top pick, and the gallery narrowed to what else fits, with the request shown as filters they can adjust, share and trust, at a cost the owner controls.
+Lets readers ask for food in their own words, like "bougie recipes that i can make in 30 mins", from the search box on the home page, and get an answer the way the owner would text back: one line in the owner's voice, the top pick, and what else fits, with the request shown as filters they can drop, share and trust, at a cost the owner controls.
 
 ## ADDED Requirements
 
 ### Requirement: The home page's search box takes requests in plain words
 
-The home page SHALL have a labelled search box as its hero, above the Gallery, that accepts a request of up to 200 characters in plain words. Every other page SHALL offer a way to search that opens the home page with the request and its answer. The home page SHALL show the request in the box while its answer is shown.
+The home page SHALL have a labelled search box on its first screen that accepts a request of up to 200 characters in plain words. Every other page SHALL offer a way to search that opens the home page with the request and its answer. The home page SHALL show the request in the box while its answer is shown.
 
 #### Scenario: Searching from a dish page
 
@@ -22,17 +22,17 @@ The home page SHALL have a labelled search box as its hero, above the Gallery, t
 
 ### Requirement: Asking folds the headline away
 
-After a request, the home page's heading and intro SHALL fold away, staying available to screen readers, and the box SHALL move to the top of the page with the answer under it. Clearing the box SHALL bring back the heading, the intro and the whole gallery, at the address `/`.
+After a request, the home page's heading and intro SHALL fold away, staying available to screen readers, and the box SHALL move to the top of the page with the answer under it. Clearing the box SHALL bring back the idle home page at the address `/`.
 
 #### Scenario: Asking
 
 - **WHEN** a reader on the home page asks for "potluck dish i can make in less than 6 hrs and will last a 2hr drive"
-- **THEN** the big heading is gone, the box sits at the top with the request in it, and the filters, the answer line, the pick and what else fits follow below it
+- **THEN** the big heading is gone, the box sits at the top with the request in it, and the answer line, the filters, the pick and what else fits follow below it
 
 #### Scenario: Starting over
 
 - **WHEN** the reader clears the box
-- **THEN** the heading, intro and full gallery come back and the address is `/`
+- **THEN** the idle home page comes back and the address is `/`
 
 ### Requirement: Requests are turned into filters
 
@@ -88,50 +88,50 @@ The answer SHALL start with one line in the owner's casual lowercase voice: a sh
 
 ### Requirement: A template writes the line when the AI can't
 
-When the request was answered without a new AI request (plain words, keyword fallback, the cache) or wasn't typed by the reader, when the reader has edited or removed a chip, or when the AI's restatement is missing, longer than 80 characters, more than one line, or contains a link or an address, the restatement SHALL be built from the filters by a fixed template in the same voice. When the AI was expected but not used, the line SHALL say the results are plain matches.
+When the request was answered without a new AI request (plain words, keyword fallback, the cache) or wasn't typed by the reader, when the reader has removed a filter, or when the AI's restatement is missing, longer than 80 characters, more than one line, or contains a link or an address, the restatement SHALL be built from the filters by a fixed template in the same voice. When the AI was expected but not used, the line SHALL say the results are plain matches.
 
 #### Scenario: Plain word
 
 - **WHEN** a reader searches "mash"
 - **THEN** the line reads like "“mash”? that's the restaurant mash." with no AI request
 
-#### Scenario: Edited chip
+#### Scenario: Dropped filter
 
-- **WHEN** a reader changes the "under 30 min" chip to 45 minutes
-- **THEN** the line's restatement is rebuilt from the filters, like "something bougie, under 45 min? go with the …", with no AI request
+- **WHEN** a reader drops "under 30 min" from a bougie request
+- **THEN** the line's restatement is rebuilt from the filters, like "something bougie? go with the …", with no AI request
 
 #### Scenario: Restatement with a link
 
 - **WHEN** the AI's restatement contains a web address
 - **THEN** it's discarded and the template's restatement is shown
 
-### Requirement: The top pick is one small row
+### Requirement: The top pick is shown large
 
-The first result SHALL be shown under the answer line as one row: a small square thumbnail of its photo, its name, and one line of details (time and cost, plus serves or how long it travels when the request filtered on them, and for a meal that it's a meal and how many dishes it has), linking to its dish page at the version that matched.
+The first result SHALL be shown under the answer line and the filter sentence as the largest result: its photo, its name, and one line of details (time and cost, plus serves or how long it travels when the request filtered on them, and for a meal that it's a meal and how many dishes it has), linking to its dish page at the version that matched. Its presentation is specified in `redesign-home-page` (`home-page`).
 
 #### Scenario: Baked ziti as the pick
 
 - **WHEN** baked ziti is the top result for the potluck request
-- **THEN** under the line there's a small photo of baked ziti, its name, and one line with its time, cost and how long it travels, linking to its dish page
+- **THEN** under the line there's a large photo of baked ziti, its name, and one line with its time, cost and how long it travels, linking to its dish page
 
 #### Scenario: Meal as the pick
 
 - **WHEN** Steak night is the top result
 - **THEN** its details line says it's a meal of 4 dishes
 
-### Requirement: What else fits is the gallery, narrowed
+### Requirement: What else fits follows the pick
 
-Below the pick, the home page's gallery SHALL show only the other results, in rank order, as the gallery's usual cards. When no other result fits, it SHALL say so briefly and offer the whole gallery.
+Beside and below the pick, the answer SHALL show only the other results, in rank order, as cards. When no other result fits, it SHALL say so briefly and offer all recipes at `/recipes`.
 
 #### Scenario: Six results
 
 - **WHEN** six entries fit "something for 4"
-- **THEN** the pick is the first, and the other five follow as gallery cards in rank order
+- **THEN** the pick is the first, and the other five follow as cards in rank order
 
 #### Scenario: Only the pick fits
 
 - **WHEN** only one entry fits a request
-- **THEN** the gallery says nothing else fits that and offers to show everything
+- **THEN** the answer says nothing else fits that and links to `/recipes`
 
 ### Requirement: Results are filtered and ranked by the site's own code
 
@@ -204,19 +204,14 @@ A meal SHALL be matched on its default plate, using the ingredients its dishes s
 - **WHEN** a reader's filters exclude butter and Steak night's default plate uses butter at every level
 - **THEN** Steak night isn't in the results
 
-### Requirement: Filters are shown as chips
+### Requirement: Filters can be dropped
 
-Each filter in use SHALL be shown as a light chip under the search box with a plain-words label, like "under 30 min", "$ only", "with instant ramen", "Richness: Fat-ass" or "meals only". Each chip SHALL be removable, and time, serves, hours and cost chips SHALL be editable, without asking the AI again.
+Each filter in use SHALL be shown in plain words, like "under 30 min", "$ only", "with instant ramen", "Richness: Fat-ass" or "meals only", and SHALL be removable without asking the AI again. They're shown as a sentence under the answer line, specified in `redesign-home-page` (`home-page`). A filter's value can't be edited in place: the reader asks again.
 
-#### Scenario: Removing a chip
+#### Scenario: Dropping a filter
 
-- **WHEN** a reader removes the "under 30 min" chip
+- **WHEN** a reader drops "under 30 min"
 - **THEN** the pick and what else fits update to the remaining filters with no new AI request
-
-#### Scenario: Editing a time chip
-
-- **WHEN** a reader changes the "under 30 min" chip to 45 minutes
-- **THEN** the chip reads "under 45 min" and the answer updates with no new AI request
 
 ### Requirement: Searches can be shared
 
@@ -224,12 +219,12 @@ The home page's address SHALL hold the request and every filter. Scale levels SH
 
 #### Scenario: Sharing a search
 
-- **WHEN** a reader shares the address of a search with chips "bougie" and "under 30 min"
-- **THEN** someone opening it sees the same chips, pick and results with the template's answer line, and no AI request is made
+- **WHEN** a reader shares the address of a search with the filters "bougie" and "under 30 min"
+- **THEN** someone opening it sees the same filters, pick and results with the template's answer line, and no AI request is made
 
 #### Scenario: Level written like a dish page
 
-- **WHEN** a search has the "Richness: Fat-ass" chip
+- **WHEN** a search has the "Richness: Fat-ass" filter
 - **THEN** its address carries `richness=fat-ass`, the same as the address of steak's Fat-ass version
 
 #### Scenario: Bad value in a shared address
@@ -244,7 +239,7 @@ The AI's restatement SHALL be shown only in the answer to a request the reader t
 #### Scenario: Sending an answer to a friend
 
 - **WHEN** a reader gets "potluck that survives a 2hr drive? go with the baked ziti." and sends the page's address to a friend
-- **THEN** the friend sees the same chips, pick and results, and a line whose restatement comes from the template, like "travels 2 hr, under 6 hr? go with the baked ziti."
+- **THEN** the friend sees the same filters, pick and results, and a line whose restatement comes from the template, like "travels 2 hr, under 6 hr? go with the baked ziti."
 
 #### Scenario: Request link opened from elsewhere
 
@@ -296,7 +291,7 @@ When the AI is turned off, not configured, slower than its time limit, failing, 
 #### Scenario: AI turned off
 
 - **WHEN** the site runs with the AI turned off and a reader searches "fat-ass steak under 45 min"
-- **THEN** the chips are "Richness: Fat-ass", "under 45 min" and "steak", from keyword parsing
+- **THEN** the filters are "Richness: Fat-ass", "under 45 min" and "steak", from keyword parsing
 
 ### Requirement: Identical requests are answered from a cache
 
@@ -360,21 +355,21 @@ A home page address that holds a request or filters SHALL ask search engines not
 
 ### Requirement: Search works without JavaScript
 
-Without JavaScript, submitting the search box SHALL show the answer line, the pick, what else fits and the chips, and each chip SHALL be a link to the same search without that filter.
+Without JavaScript, submitting the search box SHALL show the answer line, the filters in use, the pick and what else fits, and each filter SHALL be a link to the same search without it.
 
 #### Scenario: Scripts blocked
 
 - **WHEN** a reader with JavaScript off searches "bougie recipes that i can make in 30 mins"
-- **THEN** they see the line, the pick, the other results and the chips, and following a chip's link removes it
+- **THEN** they see the line, the pick, the other results and the filters, and following a filter's link removes it
 
 ### Requirement: Search is accessible
 
-The search box SHALL be a labelled search landmark usable by keyboard alone. While a request is being interpreted the page SHALL show and announce that it's working. The answer line and result counts and changes SHALL be announced. Each chip's remove control SHALL name its filter. The page SHALL have no automatically detectable accessibility violations.
+The search box SHALL be a labelled search landmark usable by keyboard alone. While a request is being interpreted the page SHALL show and announce that it's working. The answer line and result counts and changes SHALL be announced. Each filter's link SHALL name the filter it removes. The page SHALL have no automatically detectable accessibility violations.
 
-#### Scenario: Removing a chip by keyboard
+#### Scenario: Dropping a filter by keyboard
 
-- **WHEN** a keyboard user tabs to "Remove filter: under 30 min" and presses Enter
-- **THEN** the chip is removed, focus moves to the next chip or the results heading, and a screen reader hears the new result count
+- **WHEN** a keyboard user tabs to "drop under 30 min" and presses Enter
+- **THEN** the filter is removed, focus moves to the filter that took its place, else the one before it, else the search box, and a screen reader hears the new result count
 
 #### Scenario: Automated accessibility check
 

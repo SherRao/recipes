@@ -3,7 +3,7 @@ import type { SectionRead } from "../../../src/lib/admin-contract";
 import type { Category } from "../../../src/content/types";
 import { callApi } from "./content-api";
 
-test("a category with no recipes has no chip or header, and its own page says so", async ({
+test("a category with no recipes has no tile, chip or header, and its own page says so", async ({
     page,
     request,
     baseURL,
@@ -23,6 +23,11 @@ test("a category with no recipes has no chip or header, and its own page says so
 
     try {
         await page.goto("/");
+        await page.getByRole("button", { name: "browse by vibe" }).click();
+        await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(6);
+        await expect(page.getByRole("dialog").getByRole("link", { name: "drinks" })).toHaveCount(0);
+
+        await page.goto("/recipes");
         await expect(page.getByRole("navigation", { name: "browse by vibe" }).getByRole("link")).toHaveCount(6);
         await expect(page.getByRole("heading", { name: "Drinks, mostly." })).toHaveCount(0);
 

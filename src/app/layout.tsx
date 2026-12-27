@@ -2,14 +2,15 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { HeaderSearch } from "@/components/search/SearchBox";
+import { HeaderSearch } from "@/components/search/HeaderSearch";
 import { getSite, getSiteName } from "@/content";
 import { typeset } from "@/content/typeset";
-import { bricolage } from "./fonts";
+import { bricolage, caveat } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
 import "@/styles/dish.css";
 import "@/styles/search.css";
+import "@/styles/home.css";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     try {
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>) => {
     const name = typeset(await getSiteName());
     return (
-        <html lang="en" className={bricolage.variable}>
+        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`}>
             <body>
                 <a className="skip" href="#main">
                     skip to the food

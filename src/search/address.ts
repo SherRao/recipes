@@ -144,17 +144,21 @@ export type ChipType =
     | "exclude"
     | "keyword";
 
-/** One filter in use, as the reader sees it, with the filters left when it's removed. */
-export type Chip = { id: string; type: ChipType; label: string; without: SearchFilters };
+/**
+ * One filter in use, with the filters left when it's removed. `label` stands on its own ("Richness: Fat-ass"), and
+ * `phrase` is how the answer's sentence says it ("fat-ass").
+ */
+export type Chip = { id: string; type: ChipType; label: string; phrase: string; without: SearchFilters };
 
 /** The chips for a search's filters, in a fixed order: what it is, then levels, limits, ingredients and words. */
 export const chipsFor = (f: SearchFilters, vocab: SearchVocab): Chip[] => {
     const chips: Chip[] = [];
-    const add = (id: string, type: ChipType, label: string, without: Partial<SearchFilters>) =>
-        chips.push({ id, type, label, without: { ...f, ...without } });
+    const add = (id: string, type: ChipType, label: string, without: Partial<SearchFilters>, phrase = label) =>
+        chips.push({ id, type, label, phrase, without: { ...f, ...without } });
     const drop = (list: string[], item: string) => list.filter((x) => x !== item);
 
-    if (f.kind) add("kind", "kind", f.kind === "meal" ? "meals only" : "recipes only", { kind: undefined });
+    if (f.kind)
+        add("kind", "kind", f.kind === "meal" ? "meals only" : "recipes only", { kind: undefined }, `${f.kind}s`);
     for (const slug of f.categories) {
         const category = vocab.categories.find((c) => c.slug === slug);
         if (category) add(`cat:${slug}`, "category", category.short, { categories: drop(f.categories, slug) });
@@ -164,7 +168,13 @@ export const chipsFor = (f: SearchFilters, vocab: SearchVocab): Chip[] => {
         const scale = parsed && vocab.scales.find((s) => s.id === parsed.scale);
         const level = scale?.levels.find((l) => l.id === parsed!.level);
         if (scale && level)
-            add(`level:${token}`, "level", `${scale.name}: ${level.name}`, { levels: drop(f.levels, token) });
+            add(
+                `level:${token}`,
+                "level",
+                `${scale.name}: ${level.name}`,
+                { levels: drop(f.levels, token) },
+                level.name.toLowerCase(),
+            );
     }
     if (f.maxTotalMinutes !== undefined) {
         add("time", "time", `under ${chipMinutes(f.maxTotalMinutes)}`, { maxTotalMinutes: undefined });
@@ -180,6 +190,15 @@ export const chipsFor = (f: SearchFilters, vocab: SearchVocab): Chip[] => {
         add("travels", "travels", `travels ${f.travelsHours} hr`, { travelsHours: undefined });
     for (const term of f.include) add(`has:${term}`, "include", `with ${term}`, { include: drop(f.include, term) });
     for (const term of f.exclude) add(`without:${term}`, "exclude", `no ${term}`, { exclude: drop(f.exclude, term) });
-    for (const word of f.keywords) add(`kw:${word}`, "keyword", word, { keywords: drop(f.keywords, word) });
+    for (const word of f.keywords)
+        add(`kw:${word}`, "keyword", word, { keywords: drop(f.keywords, word) }, `“${word}”`);
     return chips;
+};
+
+/** What the filter sentence opens with, so its first phrase reads on from it: "looking for something under 30 min". */
+export const sentenceLead = (chips: Chip[]) => {
+    const first = chips[0]?.type;
+    if (first === "feeds" || first === "travels") return "looking for something that";
+    const names = first === "kind" || first === "category" || first === "level" || first === "keyword";
+    return names ? "looking for" : "looking for something";
 };

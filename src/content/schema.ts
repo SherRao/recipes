@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { MAX_REQUEST } from "@/search/normalize";
+import { HOME_WORDS } from "./home-words";
 
 /**
  * The shape of every piece of site content (design.md Decisions 2 and 3). Saves through the content API are validated
@@ -127,8 +129,16 @@ export const siteSchema = z.object({
     /** The site's name, as the header and the document titles show it. */
     name: text,
     tagline: text,
-    /** The home page's intro, above the gallery. */
+    /** Under the tagline at the top of `/recipes`. */
     intro: text,
+    /** The home page's question, over the search box. */
+    headline: text.default(HOME_WORDS.headline),
+    /** The line under it. */
+    lede: text.default(HOME_WORDS.lede),
+    /** Why the site exists: the home page's second screen. Plain text. Paragraphs are split on blank lines. */
+    story: text.default(HOME_WORDS.story),
+    /** Example asks, for the box's placeholder and under the story. The first is what the placeholder settles on. */
+    asks: z.array(text.max(MAX_REQUEST, `Keep it to ${MAX_REQUEST} characters`)).default(HOME_WORDS.asks),
     /** The description for link previews and search results. */
     description: text,
     /** The public origin, for metadata and the admin panel's "View site". */

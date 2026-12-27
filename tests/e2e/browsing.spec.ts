@@ -16,52 +16,44 @@ const headers = (page: Page) => page.locator(".group-head h2:visible");
  */
 const cardNames = (page: Page) => page.locator(".grid .card :is(h2, h3):visible");
 
-test.describe("the home page", () => {
-    test("shows the intro, the chips, then each category's header and cards in the owner's order", async ({ page }) => {
-        await page.goto("/");
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-            "things i cook, sorted by how i actually think about them.",
-        );
-        // The intro is one short line, and the footer doesn't say the tagline again.
+test.describe("all recipes", () => {
+    const groups = (page: Page) =>
+        page
+            .locator(".group:visible")
+            .evaluateAll((els) =>
+                els.map((el) => [
+                    el.querySelector(".group-head h2")!.textContent,
+                    [...el.querySelectorAll(".card h3")].map((h) => h.textContent),
+                ]),
+            );
+    const GROUPS = [
+        [BOUGIE, ["Pan-seared steak"]],
+        [expect.stringContaining("instant food"), ["Shin ramyun, but fancy"]],
+        [NO_COOK, ["Cucumber and tomato salad", "Chimichurri"]],
+        [expect.stringContaining("mid"), ["Mapo tofu", "Restaurant mash"]],
+        [CROWD, ["Crispy smashed potatoes"]],
+    ];
+
+    test("groups every listed recipe by category under its chips, with all recipes current", async ({ page }) => {
+        await page.goto("/recipes");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("all recipes");
         await expect(page.locator(".intro p")).toHaveText(
-            "by vibe, not cuisine, and every recipe goes from healthy to fat-ass, mild to unhinged.",
+            "things i cook, sorted by how i actually think about them. by vibe, not cuisine, and every recipe goes from healthy to fat-ass, mild to unhinged.",
         );
-        await expect(page.locator(".foot")).toHaveText("recipes");
         await expect(chips(page).getByRole("link")).toHaveText([
-            "everything",
+            "all recipes",
             "bougie",
             "instant",
             "no-cook",
             "mid but slaps",
             "crowd",
         ]);
-        await expect(headers(page)).toHaveText([
-            BOUGIE,
-            "Foods that involve some sort of instant food or ready to make food, but are still bougie and fancy.",
-            NO_COOK,
-            "Foods that low key are kind of mid, but like are comforting and slap.",
-            CROWD,
-        ]);
-        // Each header comes first in its group, then the cards of the recipes whose main category it is (as h3s).
-        const groups = await page
-            .locator(".group")
-            .evaluateAll((els) =>
-                els.map((el) => [
-                    el.querySelector(":scope > .group-head h2")!.textContent,
-                    [...el.querySelectorAll(".card h3")].map((h) => h.textContent),
-                ]),
-            );
-        expect(groups).toEqual([
-            [BOUGIE, ["Pan-seared steak"]],
-            [expect.stringContaining("instant food"), ["Shin ramyun, but fancy"]],
-            [NO_COOK, ["Cucumber and tomato salad", "Chimichurri"]],
-            [expect.stringContaining("mid"), ["Mapo tofu", "Restaurant mash"]],
-            [CROWD, ["Crispy smashed potatoes"]],
-        ]);
+        await expect(chips(page).locator('[aria-current="page"]')).toHaveText(["all recipes"]);
+        expect(await groups(page)).toEqual(GROUPS);
     });
 
     test("lists every recipe once, under its main category, and hides plain steamed rice", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("/recipes");
         await expect(cardNames(page)).toHaveCount(7);
         await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
         await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
@@ -79,38 +71,55 @@ test.describe("the home page", () => {
         await expect(page.getByRole("heading", { level: 1 })).toContainText("Plain steamed rice");
     });
 
-    test("has a title, a description and link preview tags", async ({ page }) => {
-        await page.goto("/");
-        await expect(page).toHaveTitle("recipes");
-        await expect(page.locator('meta[name="description"]')).toHaveAttribute(
-            "content",
-            "Things I cook, sorted by how I actually think about them.",
-        );
-        await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "recipes");
+    test("has its own title, description and link preview, and can be indexed", async ({ page }) => {
+        await page.goto("/recipes");
+        await expect(page).toHaveTitle("all recipes · recipes");
+        const tagline = "things i cook, sorted by how i actually think about them.";
+        await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", tagline);
+        await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "all recipes");
+        await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", tagline);
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /steak\.webp$/);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/recipes$/);
+        await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    });
+
+    test.describe("without JavaScript", () => {
+        test.use({ javaScriptEnabled: false });
+
+        test("lists the same groups, and its chips and cards are plain links", async ({ page }) => {
+            await page.goto("/recipes");
+            expect(await groups(page)).toEqual(GROUPS);
+            await chips(page).getByRole("link", { name: "bougie" }).click();
+            await expect(page).toHaveURL(/\/categories\/bougie$/);
+            await chips(page).getByRole("link", { name: "all recipes" }).click();
+            await expect(page).toHaveURL(/\/recipes$/);
+            await page.getByRole("link", { name: "Mapo tofu" }).click();
+            await expect(page).toHaveURL(/\/recipes\/mapo-tofu$/);
+        });
     });
 });
 
 test.describe("the chips", () => {
-    test("go to a category's address and back to everything", async ({ page }) => {
-        await page.goto("/");
+    test("go to a category's address and back to all recipes", async ({ page }) => {
+        await page.goto("/recipes");
         await chips(page).getByRole("link", { name: "bougie" }).click();
         await expect(page).toHaveURL(/\/categories\/bougie$/);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(BOUGIE);
         await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
         await expect(chips(page).getByRole("link", { name: "bougie" })).toHaveAttribute("aria-current", "page");
-        await expect(chips(page).getByRole("link", { name: "everything" })).not.toHaveAttribute("aria-current");
+        await expect(chips(page).getByRole("link", { name: "all recipes" })).not.toHaveAttribute("aria-current");
 
-        await chips(page).getByRole("link", { name: "everything" }).click();
-        await expect(page).toHaveURL(/\/$/);
+        await chips(page).getByRole("link", { name: "all recipes" }).click();
+        await expect(page).toHaveURL(/\/recipes$/);
         await expect(headers(page)).toHaveCount(5);
-        await expect(chips(page).getByRole("link", { name: "everything" })).toHaveAttribute("aria-current", "page");
+        await expect(chips(page).getByRole("link", { name: "all recipes" })).toHaveAttribute("aria-current", "page");
     });
 
     test.describe("without JavaScript", () => {
         test.use({ javaScriptEnabled: false });
 
         test("are plain links", async ({ page }) => {
-            await page.goto("/");
+            await page.goto("/recipes");
             await chips(page).getByRole("link", { name: "bougie" }).click();
             await expect(page).toHaveURL(/\/categories\/bougie$/);
             await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
@@ -135,8 +144,8 @@ test.describe("the chips", () => {
     });
 
     test("show a focused chip's whole focus ring, though the row scrolls", async ({ page }) => {
-        await page.goto("/");
-        const chip = chips(page).getByRole("link", { name: "everything" });
+        await page.goto("/recipes");
+        const chip = chips(page).getByRole("link", { name: "all recipes" });
         await chip.focus();
         const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
         // The ring is 2px, 3px out from the chip.
@@ -155,12 +164,12 @@ test.describe("the chips", () => {
                 });
         // The row fits a wide screen: no fade.
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto("/");
+        await page.goto("/recipes");
         await expect.poll(fades).toEqual(["0px", "0px"]);
 
         // On a phone it starts with only the far edge faded, and ends with only the near one.
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.goto("/");
+        await page.goto("/recipes");
         await expect.poll(fades).toEqual(["0px", "32px"]);
         await chips(page)
             .locator("ul")
@@ -170,7 +179,7 @@ test.describe("the chips", () => {
         await expect.poll(fades).toEqual(["32px", "0px"]);
 
         // A chip focused from the keyboard scrolls clear of the fade.
-        await page.goto("/");
+        await page.goto("/recipes");
         const chip = chips(page).getByRole("link", { name: "mid but slaps" });
         await chip.focus();
         const [r, c] = await Promise.all([chips(page).locator("ul").boundingBox(), chip.boundingBox()]);
@@ -215,16 +224,18 @@ test.describe("a category page", () => {
             expect(res?.status()).toBe(404);
             await expect(page.getByRole("heading", { name: "nothing cooking here." })).toBeVisible();
         }
+        await page.getByRole("link", { name: "see all recipes" }).click();
+        await expect(page).toHaveURL(/\/recipes$/);
+        await expect(page.getByRole("heading", { level: 1, name: "all recipes" })).toBeVisible();
     });
 });
 
 test.describe("recipe cards", () => {
     test("sink their photo a little while pressed, without moving anything else", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("/recipes");
         const card = page.locator(".grid .card").first();
         const clip = card.locator(".clip");
         const scale = () => clip.evaluate((c) => new DOMMatrix(getComputedStyle(c).transform).a);
-        // The search box above the gallery can push the first row below the fold.
         await clip.scrollIntoViewIfNeeded();
         const before = await card.locator(".card-name").boundingBox();
         const box = (await clip.boundingBox())!;
@@ -238,7 +249,7 @@ test.describe("recipe cards", () => {
 
     test("don't sink with reduced motion", async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
-        await page.goto("/");
+        await page.goto("/recipes");
         const clip = page.locator(".grid .card .clip").first();
         await clip.scrollIntoViewIfNeeded();
         const box = (await clip.boundingBox())!;
@@ -250,7 +261,7 @@ test.describe("recipe cards", () => {
     });
 
     test("load the first row's photos straight away and the rest lazily", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("/recipes");
         const images = page.locator(".grid .card img");
         await expect(images.first()).not.toHaveAttribute("loading", "lazy");
         await expect(images.first()).toHaveAttribute("fetchpriority", "high");
@@ -291,6 +302,7 @@ test("the build prerenders the home, category and dish pages", () => {
     const routes = Object.keys(manifest.routes);
     for (const route of [
         "/",
+        "/recipes",
         "/categories/bougie",
         "/categories/crowd",
         "/recipes/pan-seared-steak",
@@ -301,7 +313,7 @@ test("the build prerenders the home, category and dish pages", () => {
 });
 
 test.describe("accessibility", () => {
-    for (const url of ["/", "/categories/bougie"]) {
+    for (const url of ["/recipes", "/categories/bougie"]) {
         test(`${url} has no axe violations, one main heading and a heading per category`, async ({ page }) => {
             await page.goto(url);
             await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
