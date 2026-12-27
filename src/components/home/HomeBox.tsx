@@ -49,7 +49,7 @@ const usePlaceholder = (asks: string[]) => {
  * (uncontrolled), so typing before the scripts arrive isn't lost.
  */
 export const HomeBox = ({ asks }: { asks: string[] }) => {
-    const { mode, box, type, leave, clear } = useHome();
+    const { mode, box, type, ask, clear } = useHome();
     const placeholder = usePlaceholder(asks);
 
     // Typed before the scripts ran.
@@ -82,7 +82,7 @@ export const HomeBox = ({ asks }: { asks: string[] }) => {
                         box.current?.focus();
                         return;
                     }
-                    leave();
+                    ask();
                     // A touch keyboard would cover the answer.
                     if (window.matchMedia("(pointer: coarse)").matches) box.current.blur();
                 }}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeBox } from "@/components/home/HomeBox";
@@ -24,13 +25,14 @@ import { getTodaysPicks } from "@/home/picks";
 import { vibes } from "@/home/vibes";
 import { getAiSettings } from "@/lib/ai";
 import { decodeAddress, encodeAddress, type QueryParams } from "@/search/address";
-import { answerLine } from "@/search/answer";
+import { answerLine, mayShowRestatement } from "@/search/answer";
 import { buildVocab } from "@/search/filters";
 import { toFind } from "@/search/finds";
-import { interpretRequest, type Interpretation } from "@/search/interpret";
+import { interpretRequest, limitsHold, type Interpretation } from "@/search/interpret";
 import { knownWords } from "@/search/keyword-parser";
 import { relax, search } from "@/search/match";
 import { getSearchIndex } from "@/search/search-index";
+import { visitorHash } from "@/search/store";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -115,19 +117,27 @@ const countLabel = (n: number) => (n === 1 ? "1 fits." : n ? `${n} fit.` : "none
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {
     const [vocab, index] = await Promise.all([vocabulary(), getSearchIndex()]);
     const address = decodeAddress((await searchParams) as QueryParams, vocab);
-    if (address.mode === "idle") return <Settle />;
+    const id = crypto.randomUUID();
+    if (address.mode === "idle") return <Settle id={id} />;
 
     let read: Interpretation & { q: string | undefined };
     if (address.mode === "request") {
-        const settings = getAiSettings();
+        const [{ apiKey, search: settings }, sent] = [getAiSettings(), await headers()];
         const interpretation = await interpretRequest(address.q, {
             vocab,
             known: knownWords(index, vocab),
-            settings: settings.search,
-            apiKey: settings.apiKey,
-            sharedStores: !process.env.VERCEL || Boolean(process.env.DATABASE_URL),
+            settings,
+            apiKey,
+            limited: limitsHold(settings),
+            visitor: visitorHash(sent.get("x-forwarded-for"), settings.ipSalt),
         });
-        read = { ...interpretation, q: address.q };
+        const mayShow = mayShowRestatement({
+            requestOnly: true,
+            via: interpretation.via,
+            secFetchSite: sent.get("sec-fetch-site"),
+            answerSetting: settings.answer,
+        });
+        read = { ...interpretation, restatement: mayShow ? interpretation.restatement : null, q: address.q };
     } else {
         read = { filters: address.filters, via: address.via ?? "kw", q: address.q };
     }
@@ -147,7 +157,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
 
     return (
         <div className="search-view">
-            <Settle q={read.q} announce={`${line.ask} ${line.reply} ${countLabel(results.length)}`} />
+            <Settle id={id} q={read.q} announce={`${line.ask} ${line.reply} ${countLabel(results.length)}`} />
             <Say line={line} />
             <Heard search={current} vocab={vocab} />
             {pick ? (
@@ -163,7 +173,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
                     </Link>
                 </p>
             )}
-            {address.mode === "request" && <ReplaceAddress search={`?${encodeAddress(current)}`} />}
+            {address.mode === "request" && <ReplaceAddress id={id} search={`?${encodeAddress(current)}`} />}
         </div>
     );
 };

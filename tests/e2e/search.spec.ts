@@ -193,7 +193,7 @@ test.describe("the answer", () => {
         await ask(page, "bougie recipes that i can make in 30 mins with butter");
         await expect(heard(page)).toHaveText(["drop bougie", "drop under 30 min", "drop with butter"]);
         await expect(page).toHaveURL(/time=30/);
-        const live = page.locator(".home > [aria-live]").last();
+        const live = page.locator("[data-says=answer]");
 
         // The one that took its place.
         await heard(page).nth(1).focus();

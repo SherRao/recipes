@@ -4,6 +4,7 @@ import { IconChevronDown, IconX } from "@tabler/icons-react";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef } from "react";
 import { useHydrated } from "@/components/dish/browser";
+import { Reading } from "./HomeShell";
 
 /**
  * "browse by vibe": a link to `/recipes` that, once the page's scripts run, opens a sheet of vibes instead (a native
@@ -31,23 +32,26 @@ export const VibeSheet = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <>
-            <Link
-                className="browse"
-                href="/recipes"
-                {...(hydrated && { role: "button", "aria-haspopup": "dialog" })}
-                onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                    e.preventDefault();
-                    open();
-                }}
-                onKeyDown={(e) => {
-                    if (e.key !== " ") return;
-                    e.preventDefault();
-                    open();
-                }}
-            >
-                browse by vibe <IconChevronDown aria-hidden="true" size={16} stroke={1.5} />
-            </Link>
+            <span className="browse-slot">
+                <Link
+                    className="browse"
+                    href="/recipes"
+                    {...(hydrated && { role: "button", "aria-haspopup": "dialog" })}
+                    onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                        e.preventDefault();
+                        open();
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key !== " ") return;
+                        e.preventDefault();
+                        open();
+                    }}
+                >
+                    browse by vibe <IconChevronDown aria-hidden="true" size={16} stroke={1.5} />
+                </Link>
+                <Reading />
+            </span>
             <dialog
                 ref={sheet}
                 className="sheet"

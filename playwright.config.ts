@@ -37,11 +37,19 @@ export default defineConfig({
             // A recipes save here fills blank details with fixed values, with no key and no call.
             env: { ...env, ESTIMATES_AI: "fake" },
         },
+        {
+            // Search read by the canned parser: no call is made, whatever the key.
+            command: "pnpm start --port 3220",
+            url: "http://localhost:3220",
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+            env: { ...env, SEARCH_AI: "fake", ANTHROPIC_API_KEY: "sk-dummy-not-real" },
+        },
     ],
     projects: [
         {
             name: "chromium",
-            testIgnore: "api/**",
+            testIgnore: ["api/**", "ai/**"],
             use: {
                 ...devices["Desktop Chrome"],
                 viewport: { width: 1440, height: 900 },
@@ -50,8 +58,22 @@ export default defineConfig({
         },
         {
             name: "mobile",
-            testIgnore: "api/**",
+            testIgnore: ["api/**", "ai/**"],
             use: { ...devices["Pixel 7"], baseURL: "http://localhost:3200" },
+        },
+        {
+            name: "ai",
+            testMatch: "ai/**/*.spec.ts",
+            use: {
+                ...devices["Desktop Chrome"],
+                viewport: { width: 1440, height: 900 },
+                baseURL: "http://localhost:3220",
+            },
+        },
+        {
+            name: "ai-mobile",
+            testMatch: "ai/**/*.spec.ts",
+            use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, baseURL: "http://localhost:3220" },
         },
         {
             name: "api",
