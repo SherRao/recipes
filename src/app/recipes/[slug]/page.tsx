@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DishView } from "@/components/dish/DishView";
-import { getCategories, getRecipes, getScales } from "@/content";
+import { getCategories, getMeals, getRecipes, getScales } from "@/content";
+import { partOf } from "@/content/meals";
 import { scalesOf } from "@/content/scales";
 import { excerpt, findRecipe, mainCategory } from "@/content/select";
 import { typeset } from "@/content/typeset";
@@ -41,7 +42,12 @@ export const generateMetadata = async ({ params }: PageProps<"/recipes/[slug]">)
  */
 const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
     const { slug } = await params;
-    const [recipes, categories, scales] = await Promise.all([getRecipes(), getCategories(), getScales()]);
+    const [recipes, categories, scales, meals] = await Promise.all([
+        getRecipes(),
+        getCategories(),
+        getScales(),
+        getMeals(),
+    ]);
     const recipe = findRecipe(slug, recipes);
     if (!recipe) notFound();
     const category = mainCategory(recipe, categories);
@@ -51,6 +57,7 @@ const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
                 recipe={recipe}
                 scales={scalesOf(recipe, scales)}
                 category={category ? { slug: category.slug, short: category.short } : null}
+                partOf={partOf(slug, meals, recipes)}
             />
         </main>
     );

@@ -9,6 +9,7 @@ import { bricolage, caveat } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
 import "@/styles/dish.css";
+import "@/styles/meal.css";
 import "@/styles/search.css";
 import "@/styles/home.css";
 
