@@ -50,7 +50,13 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                     </header>
                     {children}
                     <footer className="foot">
-                        <p>{name}</p>
+                        <p className="credit">
+                            built by{" "}
+                            <a className="dotted credit-name" href="https://github.com/SherRao">
+                                nausher rao
+                            </a>
+                            , © 2026
+                        </p>
                     </footer>
                 </div>
                 <SpeedInsights />

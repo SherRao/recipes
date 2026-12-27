@@ -123,7 +123,7 @@ export const HomeShell = ({ children }: { children: React.ReactNode }) => {
     const settled = answer !== undefined || bare;
     const mode = settled ? modeFor(typed, answer) : undefined;
 
-    // An answer opened from further down the page (an ask in the story) starts at the top.
+    // An answer opened from further down the page starts at the top.
     useLayoutEffect(() => {
         if (!answer || !toTop.current) return;
         toTop.current = false;

@@ -328,21 +328,13 @@
     display: none;
 }
 
-/* In the corner the loop's own corner leaves free, on the hint's row. */
-.loop-pause {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    z-index: 3;
-}
-
 /* ---------- the hint ---------- */
 .hint {
     position: absolute;
     bottom: 8px;
     left: 50%;
     z-index: 3;
-    /* No line box round the link, so it sits level with the pause button. */
+    /* No line box round the link. */
     display: flex;
     margin: 0;
     translate: -50% 0;
@@ -395,16 +387,6 @@
 
 .big + .big {
     margin-top: 32px;
-}
-
-.try {
-    margin: 32px 0 0;
-    color: var(--mute);
-    font-size: 16px;
-}
-
-.try .dotted {
-    padding: 4px 0;
 }
 
 .to-top {
@@ -583,7 +565,7 @@
         margin-top: 0;
     }
 
-    & :is(.lede, .picks-note, .loop, .loop-pause, .hint),
+    & :is(.lede, .picks-note, .loop, .hint),
     & > .about {
         display: none;
     }
@@ -640,12 +622,9 @@
         text-decoration: underline;
         text-underline-offset: 0.2em;
     }
-}
 
-/* In line with the header's wordmark, which sits wider than the first screen. */
-@media (min-width: 861px) {
-    .loop-pause {
-        left: calc(-12px - max(0px, (min(100vw, 1360px) - 1280px) / 2));
+    .to-top:hover {
+        background: var(--tile);
     }
 }
 
@@ -783,12 +762,6 @@
         text-wrap: balance;
     }
 
-    .loop-pause {
-        position: static;
-        align-self: center;
-        margin-top: 8px;
-    }
-
     .about {
         padding: 48px 0 88px;
     }
@@ -873,12 +846,6 @@
         margin: 2px 0;
         font-size: 15px;
     }
-
-    /* No room under the circle: in the corner, on the hint's row. */
-    .loop-pause {
-        position: absolute;
-        margin: 0 0 0 -12px;
-    }
 }
 
 /* The narrowest phones: the longest example ask still fits the box, at a size that doesn't make iPhones zoom. */
@@ -928,6 +895,21 @@
 
     .loop:not([data-dragging]) .plate a:active img {
         scale: 0.98;
+    }
+
+    /* The hint's arrow bobs, to say there's more below. */
+    .hint-a svg {
+        animation: bob 1.6s ease-in-out infinite;
+    }
+
+    .to-top svg {
+        transition: translate 200ms var(--ease-out);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .to-top:hover svg {
+            translate: 0 -4px;
+        }
     }
 }
 
@@ -985,6 +967,12 @@
     from {
         opacity: 0;
         scale: 0.92;
+    }
+}
+
+@keyframes bob {
+    50% {
+        transform: translateY(4px);
     }
 }
 

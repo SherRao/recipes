@@ -100,8 +100,8 @@ const FirstScreen = async () => {
 };
 
 const WhyThisExists = async () => {
-    const { story, asks } = await getSite();
-    return <Story story={story} asks={asks} />;
+    const { story } = await getSite();
+    return <Story story={story} />;
 };
 
 const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);

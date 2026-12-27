@@ -156,6 +156,19 @@ main[tabindex="-1"]:focus {
     margin: 0;
 }
 
+.credit {
+    text-align: center;
+}
+
+/* The name in the handwriting the page keeps for asides, so the footer's one line is the sign-off. */
+.credit-name {
+    font:
+        500 24px/1 var(--font-hand),
+        cursive;
+    padding: 4px 2px;
+    color: var(--ink);
+}
+
 /* The not-found page. */
 .lost {
     padding: 64px 0 0;
