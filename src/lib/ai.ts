@@ -7,7 +7,9 @@ import { z } from "zod";
  * and logs its name (never its value), so a typo can't mean unlimited spend or a broken page.
  */
 
-export const DEFAULT_MODEL = "claude-opus-5-5";
+/** The owner's choice: a fast, cheap model reads requests, and a stronger one makes the estimates. */
+export const DEFAULT_SEARCH_MODEL = "claude-haiku-5-5";
+export const DEFAULT_ESTIMATES_MODEL = "claude-opus-5-5";
 
 /** `on` calls Claude, `off` never does, `fake` answers from canned tables (tests only; refused in production). */
 export type AiMode = "on" | "off" | "fake";
@@ -50,8 +52,8 @@ const dollars = z.coerce.number().min(0);
 
 /** Every variable of a path with its schema and default (Decision 12's table). */
 const SEARCH = {
-    SEARCH_AI: [mode, "on"],
-    SEARCH_AI_MODEL: [model, DEFAULT_MODEL],
+    SEARCH_AI: [mode, "off"],
+    SEARCH_AI_MODEL: [model, DEFAULT_SEARCH_MODEL],
     SEARCH_AI_EFFORT: [effort, "low"],
     SEARCH_AI_TIMEOUT_MS: [positive, "5000"],
     SEARCH_AI_ANSWER: [onOff, "on"],
@@ -62,8 +64,8 @@ const SEARCH = {
 } as const;
 
 const ESTIMATES = {
-    ESTIMATES_AI: [mode, "on"],
-    ESTIMATES_AI_MODEL: [model, DEFAULT_MODEL],
+    ESTIMATES_AI: [mode, "off"],
+    ESTIMATES_AI_MODEL: [model, DEFAULT_ESTIMATES_MODEL],
     ESTIMATES_AI_EFFORT: [effort, "low"],
     ESTIMATES_AI_TIMEOUT_MS: [positive, "30000"],
     ESTIMATES_DAILY_BUDGET_USD: [dollars, "1"],
@@ -154,14 +156,21 @@ export const setAiClient = (fake: AiClient | null | undefined) => {
     client = fake;
 };
 
+type Price = { input: number; cacheWrite: number; cacheRead: number; output: number };
+
 /**
  * Prices in US dollars per million tokens, which is the same number as micro-dollars per token. Check against the
  * pricing page when a model or price changes (README, "AI use"). Cache writes are the 5-minute rate.
  */
-export const PRICES: Record<string, { input: number; cacheWrite: number; cacheRead: number; output: number }> = {
+export const PRICES: Record<string, Price> = {
+    "claude-opus-5-6": { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
     "claude-opus-5-5": { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
+    "claude-sonnet-5-6": { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
     "claude-haiku-5-5": { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 },
 };
+
+/** The highest rates of any current model, for one that isn't in the table. */
+const UNKNOWN_PRICE: Price = { input: 10, cacheWrite: 12.5, cacheRead: 0.25, output: 50 };
 
 export type TokenUsage = Pick<
     Anthropic.Usage,
@@ -169,14 +178,14 @@ export type TokenUsage = Pick<
 >;
 
 /**
- * What a call cost in micro-dollars, rounded up. An unknown model is costed at Opus rates with a warning, so a typo in
- * a model name can't make spend look free.
+ * What a call cost in micro-dollars, rounded up. An unknown model is costed at the highest rates of any
+ * current model, with a warning, so naming one the table lacks can't under-count spend.
  */
 export const costOf = (modelId: string, usage: TokenUsage) => {
     let price = PRICES[modelId];
     if (!price) {
-        console.warn(`ai cost: no price for model "${modelId}", costing it at ${DEFAULT_MODEL} rates`);
-        price = PRICES[DEFAULT_MODEL];
+        console.warn(`ai cost: no price for model "${modelId}", costing it at the highest rates`);
+        price = UNKNOWN_PRICE;
     }
     const total =
         usage.input_tokens * price.input +

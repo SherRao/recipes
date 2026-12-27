@@ -4,13 +4,13 @@ Each numbered group is one PR, using the repo's conventions. `add-recipe-site`, 
 
 ## 0. Fixes to finished work
 
-- [ ] 0.1 In `src/lib/ai.ts`, add `claude-opus-5-6` and `claude-sonnet-5-6` to `PRICES` (design.md Decision 7), and cost an unknown model at $10 / $12.50 / $0.25 / $50 instead of Opus rates, which under-counts a dearer model such as `claude-fable-5-2` by half. Update the README's price line. Verify with unit tests for both new models and an unknown one.
+- [x] 0.1 In `src/lib/ai.ts`, add `claude-opus-5-6` and `claude-sonnet-5-6` to `PRICES` (design.md Decision 7), and cost an unknown model at $10 / $12.50 / $0.25 / $50 instead of Opus rates, which under-counts a dearer model such as `claude-fable-5-2` by half. Update the README's price line. Verify with unit tests for both new models and an unknown one.
 - [ ] 0.2 Set `ANTHROPIC_API_KEY: ""` in `playwright.config.ts`'s server env: the servers inherit the shell, so a developer's exported key would reach the real API once the parser lands (`SEARCH_AI` defaults to `on`). Verify that `pnpm test:e2e` passes with a dummy key exported.
-- [ ] 0.3 Cut `q` to 200 characters in `decodeAddress` (today only parsing does, so a long hand-made address fills the box and the canonical address with all of it). Verify with a unit test.
-- [ ] 0.4 Make the keyword parser add hours and minutes written together: "1 hr 30 min" reads as 60 today, with the 30 lost. Verify with unit tests for that and "1 hr 15 min".
-- [ ] 0.5 Make `stems` in `src/search/match.ts` handle "-ies" plurals: `without=anchovy` doesn't exclude "anchovies", nor "cherry" "cherries". Verify with unit tests in both directions, keeping "chili"/"chilies".
-- [ ] 0.6 In `src/search/answer.ts`, reject a bare `name.tld` of any ending in `checkRestatement` ("evil.info" passes today), keeping "1.5 hr", and give `answerLine`'s `fallback` two reasons, down and busy (design.md Decisions 7 and 14; only the down line exists). Verify with unit tests.
-- [ ] 0.7 Make `claude-haiku-5-5` the default `SEARCH_AI_MODEL`; `ESTIMATES_AI_MODEL` stays `claude-opus-5-5`, so `src/lib/ai.ts`'s one `DEFAULT_MODEL` splits in two. Update `.env.example`, the README and `tests/unit/ai-settings.test.ts`. Verify with unit tests for both defaults.
+- [x] 0.3 Cut `q` to 200 characters in `decodeAddress` (today only parsing does, so a long hand-made address fills the box and the canonical address with all of it). Verify with a unit test.
+- [x] 0.4 Make the keyword parser add hours and minutes written together: "1 hr 30 min" reads as 60 today, with the 30 lost. Verify with unit tests for that and "1 hr 15 min".
+- [x] 0.5 Make `stems` in `src/search/match.ts` handle "-ies" plurals: `without=anchovy` doesn't exclude "anchovies", nor "cherry" "cherries". Verify with unit tests in both directions, keeping "chili"/"chilies".
+- [x] 0.6 In `src/search/answer.ts`, reject a bare `name.tld` of any ending in `checkRestatement` ("evil.info" passes today), keeping "1.5 hr", and give `answerLine`'s `fallback` two reasons, down and busy (design.md Decisions 7 and 14; only the down line exists). Verify with unit tests.
+- [x] 0.7 Make `claude-haiku-5-5` the default `SEARCH_AI_MODEL`; `ESTIMATES_AI_MODEL` stays `claude-opus-5-5`, so `src/lib/ai.ts`'s one `DEFAULT_MODEL` splits in two. Update `.env.example`, the README and `tests/unit/ai-settings.test.ts`. Verify with unit tests for both defaults.
 
 ## 1. AI settings, client and spend accounting
 

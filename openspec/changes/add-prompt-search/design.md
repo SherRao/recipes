@@ -186,7 +186,7 @@ Normalization everywhere: NFKD, strip accents, lowercase, collapse spaces, drop 
 | Variable                     | Default            | Meaning                                                                                                            |
 | ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `ANTHROPIC_API_KEY`          | none               | Claude API key. Without it, search is keyword-only and nothing is estimated.                                       |
-| `SEARCH_AI`                  | `on`               | `on`, `off`, or `fake` (canned parser for tests; refused on `VERCEL_ENV=production`, which falls back to `off`).   |
+| `SEARCH_AI`                  | `off`              | `on`, `off`, or `fake` (canned parser for tests; refused on `VERCEL_ENV=production`, which falls back to `off`).   |
 | `SEARCH_AI_MODEL`            | `claude-haiku-5-5` | Model for request parsing.                                                                                         |
 | `SEARCH_AI_EFFORT`           | `low`              | `output_config.effort` for parsing.                                                                                |
 | `SEARCH_AI_TIMEOUT_MS`       | `5000`             | Time limit for one parse, after which keywords are used.                                                           |
@@ -196,7 +196,7 @@ Normalization everywhere: NFKD, strip accents, lowercase, collapse spaces, drop 
 | `SEARCH_RATE_PER_MINUTE`     | `6`                | AI parses per visitor per minute.                                                                                  |
 | `SEARCH_RATE_PER_DAY`        | `60`               | AI parses per visitor per UTC day.                                                                                 |
 | `SEARCH_IP_SALT`             | none               | Secret for hashing visitor addresses. Required for AI search in production.                                        |
-| `ESTIMATES_AI`               | `on`               | `on`, `off`, or `fake` (fixed values for tests; refused in production).                                            |
+| `ESTIMATES_AI`               | `off`              | `on`, `off`, or `fake` (fixed values for tests; refused in production).                                            |
 | `ESTIMATES_AI_MODEL`         | `claude-opus-5-5`  | Model for estimates.                                                                                               |
 | `ESTIMATES_AI_EFFORT`        | `low`              | `output_config.effort` for estimates.                                                                              |
 | `ESTIMATES_AI_TIMEOUT_MS`    | `30000`            | Time limit for one estimate.                                                                                       |

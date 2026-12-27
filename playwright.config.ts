@@ -2,11 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 import { TEST_API_ENV } from "./tests/e2e/api/content-api";
 
 // Content comes from src/content/seed, so the tests need no database or Blob store. The content API tests sign their
-// requests with a test secret (see tests/e2e/api/content-api.ts).
+// requests with a test secret (see tests/e2e/api/content-api.ts). The key is blanked because the servers inherit the
+// shell's environment, and a test must never reach the real Claude API.
 const env = {
     CONTENT_SOURCE: "fixtures",
     DATABASE_URL: "",
     BLOB_READ_WRITE_TOKEN: "",
+    ANTHROPIC_API_KEY: "",
     ...TEST_API_ENV,
 };
 
