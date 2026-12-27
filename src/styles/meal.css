@@ -1,0 +1,460 @@
+/*
+ * What a meal adds to the dish page (prototypes/dish-plate, variant Hotspots): the plate line and nudge under the
+ * title, the meal's photo with its spots and insets, the stacked dishes and the shopping list.
+ */
+
+/* ---------- under the title ---------- */
+.plate-line {
+    margin: 20px 0 0;
+    max-width: 60ch;
+    color: var(--mute);
+    font-size: 19px;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+}
+
+.plate-line .tok {
+    color: var(--ink);
+    font-weight: 550;
+}
+
+.plate-line .tok[aria-expanded="true"] {
+    color: var(--bg);
+}
+
+/* The one accent: a dot by the dish the nudge is about, and in front of the nudge. */
+.tok-flag {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 0.14em;
+    border-radius: 50%;
+    background: var(--acc);
+    vertical-align: super;
+}
+
+.nudge,
+.clash {
+    margin: 18px 0 0;
+    max-width: 60ch;
+    font-size: 16.5px;
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+.nudge {
+    padding-left: 17px;
+    text-indent: -17px;
+}
+
+.nudge .tok-flag {
+    margin: 0 9px 0 0;
+    vertical-align: 1px;
+}
+
+.clash {
+    color: var(--mute);
+}
+
+.nudge + .clash,
+.clash + .clash {
+    margin-top: 6px;
+}
+
+/* Under a nudge, in line with its words rather than its dot. */
+.nudge ~ .clash {
+    padding-left: 17px;
+}
+
+/* A one-tap pick: a solid underline, since it doesn't open a menu like the dotted words. */
+.nudge-pick {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 650;
+    text-align: inherit;
+    text-indent: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nudge-pick::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+}
+
+.nudge-pick:active {
+    color: var(--mute);
+}
+
+.mi-line {
+    display: block;
+}
+
+.mi-line + .mi-line {
+    margin-top: 4px;
+}
+
+/* ---------- the photo and its spots ---------- */
+
+/* Uncropped, so a spot lands where the owner put it. Lengths inside are in its width (cqw). */
+.shot {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: var(--r);
+    background: var(--tile);
+    isolation: isolate;
+}
+
+.shot-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.spot {
+    position: absolute;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button.spot {
+    cursor: pointer;
+}
+
+/* Its ring or inset shows the focus instead; forced colours drop those shadows and draw this outline. */
+.spot:focus-visible {
+    outline: 2px solid transparent;
+}
+
+/* Its name shows over its neighbours while it's pointed at, focused or open. */
+.spot:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    z-index: 3;
+}
+
+.spot.is-swapped {
+    z-index: 2;
+}
+
+/* A quiet white ring you'd only notice if you were looking for it. */
+.ring {
+    position: absolute;
+    inset: 13px;
+    border: 2px solid rgb(255 255 255 / 0.95);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.2);
+    box-shadow:
+        0 1px 6px rgb(0 0 0 / 0.4),
+        inset 0 0 4px rgb(0 0 0 / 0.25);
+    transition: transform 200ms var(--ease-out);
+}
+
+/* A dish with nothing to change: a small mark, not a ring asking to be pressed. */
+.spot[data-fixed] .ring {
+    inset: 20px;
+    border: 0;
+    background: rgb(255 255 255 / 0.85);
+}
+
+.spot:is(:focus-visible, [aria-expanded="true"]) .ring {
+    background: rgb(255 255 255 / 0.5);
+    box-shadow:
+        0 0 0 3px rgb(24 24 26 / 0.6),
+        0 1px 6px rgb(0 0 0 / 0.4);
+    transform: scale(1.25);
+}
+
+button.spot:active .ring {
+    transform: scale(0.9);
+}
+
+/* The swapped dish's own photo, on top of the old one. Its place is set in units of the photo's width. */
+.inset {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+.inset-pic {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--tile);
+    box-shadow:
+        0 0 0 0.6cqw #fff,
+        0 1.4cqw 3cqw -0.4cqw rgb(0 0 0 / 0.55);
+    transition: transform 160ms var(--ease-out);
+}
+
+button.spot:active .inset-pic {
+    transform: scale(0.97);
+}
+
+.spot:is(:focus-visible, [aria-expanded="true"]) .inset-pic {
+    box-shadow:
+        0 0 0 0.6cqw #fff,
+        0 0 0 calc(0.6cqw + 3px) rgb(24 24 26 / 0.7);
+}
+
+.leader {
+    position: absolute;
+    top: calc(50% - 0.5px);
+    left: 50%;
+    height: 1px;
+    background: #fff;
+    box-shadow: 0 0 3px rgb(0 0 0 / 0.6);
+    transform-origin: 0 50%;
+}
+
+.spot-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 4px rgb(0 0 0 / 0.6);
+}
+
+/* A point on the photo, from the spot's centre, that a label or the nudge's dot hangs from. */
+.spot-at {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.spot-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 4px 10px 5px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.96);
+    box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.4);
+    color: #18181a;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.1;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 14px);
+    transition:
+        opacity 150ms ease,
+        transform 200ms var(--ease-out);
+}
+
+.spot:is(:focus-visible, [aria-expanded="true"]) .spot-tag {
+    opacity: 1;
+    transform: translate(-50%, 20px);
+}
+
+/* Under an inset the name always shows, inside its lower edge. */
+.spot.is-swapped .spot-tag {
+    opacity: 1;
+    transform: translate(-50%, -70%);
+}
+
+.spot.is-swapped .spot-at[data-align="start"] .spot-tag {
+    transform: translate(-40%, -70%);
+}
+
+.spot.is-swapped .spot-at[data-align="end"] .spot-tag {
+    transform: translate(-60%, -70%);
+}
+
+/* The light accent in both themes: it sits on the photo, not the page. */
+.spot-flag {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: #b8321c;
+    box-shadow: 0 0 0 3px #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .nudge-pick:hover {
+        text-decoration-thickness: 2.5px;
+    }
+
+    button.spot:hover:not([aria-expanded="true"], :active) .ring {
+        transform: scale(1.15);
+    }
+
+    .spot:not(.is-swapped):hover .spot-tag {
+        opacity: 1;
+        transform: translate(-50%, 20px);
+    }
+}
+
+/* It keeps its line once it's gone, so nothing under it moves. */
+.spot-hint {
+    margin: 12px 0 0;
+    color: var(--mute);
+    font-size: 15px;
+    transition:
+        opacity 200ms ease,
+        visibility 200ms;
+}
+
+.spot-hint[data-gone] {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.shot-thumb {
+    position: absolute;
+    container-type: inline-size;
+}
+
+/* ---------- the dishes, stacked: space and a hairline, no tiles ---------- */
+.dish {
+    padding: 36px 0 40px;
+    border-top: 1px solid var(--line);
+}
+
+.dish-slot {
+    margin: 0;
+    color: var(--mute);
+    font-size: 15.5px;
+}
+
+.dish-name {
+    margin: 2px 0 20px;
+    font-size: 23px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+.dish-name a {
+    text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.dish .lvl-notes {
+    margin: 0 0 12px;
+}
+
+.in-meal {
+    margin: 0 0 24px;
+    max-width: 62ch;
+    text-wrap: pretty;
+}
+
+.dish-h {
+    margin: 0 0 8px;
+    font-size: 16.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.dish .steps li {
+    font-size: 16.5px;
+}
+
+/* The first ingredient lines up with the first step beside it. */
+.dish .ing {
+    margin-top: -6px;
+}
+
+.dish .steps li:last-child {
+    padding-bottom: 0;
+}
+
+.dish-others {
+    margin: 24px 0 0;
+    color: var(--mute);
+}
+
+/* What the meal leaves out is struck through; what it adds has a plus. Both are said in words to screen readers. */
+.ing [data-change="skipped"] {
+    color: var(--mute);
+}
+
+.ing [data-change="skipped"] .q {
+    text-decoration: line-through;
+}
+
+.ing ins {
+    text-decoration: none;
+}
+
+.ing [data-change="added"] .q::before {
+    content: "+ " / "";
+    color: var(--mute);
+    font-weight: 500;
+}
+
+.shopping .ing {
+    columns: 2;
+    column-gap: 72px;
+}
+
+.shopping .ing li {
+    break-inside: avoid;
+}
+
+.part-of {
+    color: var(--mute);
+    font-size: 16.5px;
+}
+
+.part-of a {
+    color: var(--ink);
+}
+
+@media (max-width: 900px) {
+    .dish .recipe-cols {
+        gap: 28px;
+    }
+
+    .plate-line {
+        margin-top: 16px;
+        font-size: 18px;
+    }
+
+    .shopping .ing {
+        columns: 1;
+    }
+}
+
+@media (max-width: 767px) {
+    .spot-tag {
+        padding: 3px 8px 4px;
+        font-size: 11.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ring,
+    .inset-pic,
+    .spot-tag {
+        transition: none;
+    }
+}

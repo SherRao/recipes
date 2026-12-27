@@ -345,7 +345,7 @@ describe("checkContent: meals", () => {
     });
 });
 
-describe("warnContent: meal spots closer than an inset", () => {
+describe("warnContent: meal spots too close for their insets", () => {
     const STEAK_NIGHT_PHOTO = { width: 1600, height: 1067 };
     const sized = () => STEAK_NIGHT_PHOTO;
 
@@ -364,6 +364,15 @@ describe("warnContent: meal spots closer than an inset", () => {
         expect(warnContent(c, sized)).toEqual([]);
     });
 
+    it("gives a small inset less room: 22% of the width apart is fine with one, and too close at full size", () => {
+        const c = content();
+        c.meals.meals[0].slots[1].spot = { x: 42, y: 20 };
+        c.meals.meals[0].slots[3].spot = { x: 20, y: 20 };
+        expect(warnContent(c, sized)).toEqual([]);
+        c.meals.meals[0].slots[3].smallInset = false;
+        expect(warnContent(c, sized)).toHaveLength(1);
+    });
+
     it("says nothing about a slot with no spot", () => {
         const c = content();
         delete c.meals.meals[0].slots[3].spot;
@@ -371,7 +380,7 @@ describe("warnContent: meal spots closer than an inset", () => {
     });
 
     it("measures down the photo in its own proportions", () => {
-        // Spots 20% of the height apart: on a wide 3:1 photo that's under an inset; on a 1:2 portrait, far over.
+        // Spots 20% of the height apart: on a wide 3:1 photo that's too close; on a 1:2 portrait, far over.
         const c = content();
         delete c.meals.meals[0].slots[0].spot;
         delete c.meals.meals[0].slots[2].spot;

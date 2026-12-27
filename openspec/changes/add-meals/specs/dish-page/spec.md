@@ -148,7 +148,7 @@ The page SHALL show the meal's own photo with one spot for each slot that has a 
 
 ### Requirement: A swapped dish shows as an inset on its spot
 
-When a slot's pick differs from its default, its spot SHALL show the picked recipe's photo as a round inset, cropped around that photo's focal point. Spots of default picks SHALL leave the meal's photo as it is. Swapping back to the default SHALL remove the inset. Changing a level SHALL NOT change any photo.
+When a slot's pick differs from its default, its spot SHALL show the picked recipe's photo as a round inset, cropped around that photo's focal point, smaller for a slot with a small inset. Spots of default picks SHALL leave the meal's photo as it is. Swapping back to the default SHALL remove the inset. Changing a level SHALL NOT change any photo.
 
 #### Scenario: Rice on the photo
 
@@ -164,6 +164,11 @@ When a slot's pick differs from its default, its spot SHALL show the picked reci
 
 - **WHEN** the reader sets Richness to Fat-ass
 - **THEN** the photo and any insets stay as they were
+
+#### Scenario: Sauce inset is smaller
+
+- **WHEN** a reader swaps Steak night's starch to steamed rice and its sauce to gochujang glaze
+- **THEN** the glaze inset is smaller than the rice inset
 
 ### Requirement: Insets never cover each other
 
@@ -218,7 +223,7 @@ Ingredients the meal adds to a dish SHALL be listed with that dish's ingredients
 #### Scenario: Dijon and worcestershire added
 
 - **WHEN** a reader looks at the veg on Steak night
-- **THEN** "1 tsp dijon" and "1 tsp worcestershire" are listed after the veg's own ingredients, each marked as added for Steak night and in the shopping list, and the steak drippings are only in the veg's note
+- **THEN** "1 tsp dijon mustard" and "1 tsp worcestershire sauce" are listed after the veg's own ingredients, each marked as added for Steak night and in the shopping list, and the steak drippings are only in the veg's note
 
 ### Requirement: The meal's note is shown with its dish
 
@@ -240,13 +245,13 @@ The title's servings word SHALL offer a whole number from 1 up to four times the
 
 #### Scenario: Steak night for four
 
-- **WHEN** Steak night serves 2, steak serves 2 with 2 tbsp oil, mash serves 4 with 1 kg potatoes, and the reader picks 4 servings
-- **THEN** steak shows 4 tbsp oil and mash shows 1 kg potatoes
+- **WHEN** Steak night serves 2, steak serves 2 with 2 tbsp oil, mash serves 4 with 900 g potatoes, and the reader picks 4 servings
+- **THEN** steak shows 4 tbsp oil and mash shows 900 g potatoes
 
 #### Scenario: Steak night for two
 
 - **WHEN** the reader keeps Steak night at 2 servings
-- **THEN** mash, which serves 4, shows 500 g of its 1 kg potatoes
+- **THEN** mash, which serves 4, shows 450 g of its 900 g potatoes
 
 ### Requirement: The page has a combined shopping list
 
@@ -295,6 +300,11 @@ The page SHALL show the meal's details for the current plate and levels, using t
 - **WHEN** the reader swaps mash for steamed rice, which has no total time, and the owner hasn't set Steak night's time
 - **THEN** the meal's total time is no longer shown
 
+#### Scenario: Times added up
+
+- **WHEN** a reader opens Steak night and the owner hasn't set its times
+- **THEN** it shows 1 hr 40 min total and 1 hr hands-on
+
 #### Scenario: Fat-ass cost
 
 - **WHEN** the reader sets Richness to Fat-ass and steak's cost goes to $$$
@@ -322,6 +332,15 @@ Without JavaScript, the page SHALL show the default plate at every scale's defau
 
 - **WHEN** a reader opens Steak night with JavaScript off
 - **THEN** they see "Steak night, normal, for 2.", the photo, steak, mash, veg and dijon sauce at Normal for 2, the skipped and added veg lines, the shopping list, and links to the steamed rice, soy-butter and gochujang recipes
+
+### Requirement: A pick never loses the reader's place
+
+After a pick, focus SHALL return to the control that opened the menu. When the pick removes that control (a title or bar dish word going back to its default, or a nudge's pick), focus SHALL move to that slot's word in the plate line, or to the bar's first control when the pick was made from the bar, without scrolling.
+
+#### Scenario: Back to the default from the title
+
+- **WHEN** a keyboard reader on a rice plate opens "rice" in the title and picks restaurant mash
+- **THEN** "rice" leaves the title and focus is on "mash" in the plate line
 
 ### Requirement: Meal controls work by keyboard and screen reader
 
@@ -352,7 +371,7 @@ Each meal's dish page SHALL have the meal's name as its document title, a descri
 
 ### Requirement: A recipe's dish page links to the meals it's part of
 
-A recipe's dish page SHALL list every meal that offers the recipe in any slot, as default or alternative, in the order of the meals section, under "Part of", each linking to that meal's dish page with this recipe picked. A recipe in no meal SHALL show no "Part of" list.
+A recipe's dish page SHALL list every meal that offers the recipe in any slot, as default or alternative, in the order of the meals section, on a quiet "Part of" line under its story, each linking to that meal's dish page with this recipe picked. A recipe in no meal SHALL show no "Part of" list.
 
 #### Scenario: Steak is part of Steak night
 

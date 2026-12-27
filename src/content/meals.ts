@@ -1,9 +1,10 @@
 import { listOf } from "./consistency";
+import { NBSP } from "./format";
 import { formatAmount } from "./quantities";
 import { defaultLevels, resolveDetails, shownLines } from "./scales";
 import { titleParts, type TitlePart } from "./title";
 import type { Chosen, Details, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
-import { readVersion, writeVersion } from "./version";
+import { readVersion, versionAnnouncement, writeVersion } from "./version";
 
 /*
  * Meals (add-meals design.md Decisions 5 to 7): which dish is on the plate, the address that shares it, and everything
@@ -395,9 +396,9 @@ export const shoppingList = (lines: DishLine[]): ShoppingItem[] => {
     }));
 };
 
-/** A shopping list entry's amounts: "7 tbsp", "2 tbsp + 100 g", "1 to 2 cups", or "" for none. */
+/** A shopping list entry's amounts: "7 tbsp", "2 tbsp + 100 g", "1 to 2 cups", or "" for none. Units don't wrap. */
 export const formatShoppingAmounts = (entry: ShoppingItem) =>
-    entry.amounts.map((a) => [formatAmount(a, 1, 1), a.unit].filter(Boolean).join(" ")).join(" + ");
+    entry.amounts.map((a) => [formatAmount(a, 1, 1), a.unit].filter(Boolean).join(NBSP)).join(" + ");
 
 /* Details (design.md Decision 7) -------------------------------------------------------------------------------- */
 
@@ -414,21 +415,18 @@ export type MealPlateDetails = Partial<Details>;
 
 /**
  * A meal's details for a plate at the chosen levels: each dish's details after its level overrides, then serves =
- * the smallest, hands-on = the sum, total = the larger of the longest dish and the hands-on sum, cost = the highest
- * tier, travels well = all do, holds = the shortest. Any dish blank makes that detail blank. The owner's values
- * replace the worked-out ones for every plate. Blank details are left out.
+ * the smallest, total and hands-on = the sums, cost = the highest tier, travels well = all do, holds = the shortest.
+ * Any dish blank makes that detail blank. The owner's values replace the worked-out ones for every plate. Blank
+ * details are left out.
  */
 export const mealDetails = (meal: Meal, plate: Plate, chosen: Chosen, dishes: Dishes): MealPlateDetails => {
     const each = plateRecipes(meal, plate, dishes).map((r) => resolveDetails(r, chosen));
     const of = <K extends keyof Details>(key: K) => each.map((d) => d[key]);
-    const handsOn = sumOf(of("handsOnMinutes"));
-    const longest = extreme(of("totalMinutes"), Math.max);
     const travels = of("travelsWell");
     const details: MealPlateDetails = {
         serves: meal.details.serves ?? extreme(of("serves"), Math.min),
-        totalMinutes:
-            meal.details.totalMinutes ?? (longest === undefined ? undefined : Math.max(longest, handsOn ?? 0)),
-        handsOnMinutes: meal.details.handsOnMinutes ?? handsOn,
+        totalMinutes: meal.details.totalMinutes ?? sumOf(of("totalMinutes")),
+        handsOnMinutes: meal.details.handsOnMinutes ?? sumOf(of("handsOnMinutes")),
         cost: meal.details.cost ?? (extreme(of("cost"), Math.max) as Details["cost"]),
         travelsWell: !travels.length || travels.some((t) => t === undefined) ? undefined : travels.every(Boolean),
         holdsHours: extreme(of("holdsHours"), Math.min),
@@ -514,3 +512,39 @@ export const planSteps = (meal: Meal, plate: Plate): PlanStepShown[] =>
             return [...bySlot].every(([slot, tags]) => tags.has(plate[slot]));
         })
         .map((step, i) => ({ number: i + 1, text: step.text }));
+
+/* Around the meal's page ---------------------------------------------------------------------------------------- */
+
+/** A meal a recipe is part of, and the address that opens it with the recipe picked. */
+export type MealLink = { name: string; href: string };
+
+/** Every meal that offers a recipe in any slot, in the meals section's order (design.md Decision 8). */
+export const partOf = (recipe: string, meals: Meal[], recipes: Recipe[]): MealLink[] =>
+    meals.flatMap((stored) => {
+        const meal = usableMeal(stored, recipes);
+        const slot = slotOf(meal, recipe);
+        if (!slot) return [];
+        const picked = defaultOption(slot).recipe === recipe ? "" : `?with=${recipe}`;
+        return [{ name: meal.name, href: `/meals/${meal.slug}${picked}` }];
+    });
+
+/**
+ * What a screen reader hears after a change: each dish that was swapped and where it now shows, then the levels and
+ * servings. "Starch is now Plain steamed rice, shown on top of the photo. Showing Normal, 2 servings."
+ */
+export const mealAnnouncement = (
+    meal: Meal,
+    dishes: Dishes,
+    scales: Scale[],
+    before: MealVersion,
+    after: MealVersion,
+) => {
+    const swaps = meal.slots
+        .filter((slot) => after.plate[slot.id] !== before.plate[slot.id])
+        .map((slot) => {
+            const recipe = after.plate[slot.id];
+            const where = defaultOption(slot).recipe === recipe ? ", in the photo" : ", shown on top of the photo";
+            return `${slot.name} is now ${dishes.get(recipe)?.name ?? recipe}${slot.spot ? where : ""}.`;
+        });
+    return [...swaps, versionAnnouncement(plateScales(meal, after.plate, dishes, scales), after)].join(" ");
+};

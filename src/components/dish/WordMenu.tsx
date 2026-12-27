@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { matches, REDUCED_MOTION } from "./browser";
 
-export type MenuItem = { value: string; name: string; note?: string };
+export type MenuItem = { value: string; name: string; note?: ReactNode };
 
 export type MenuSpec = { key: string; id: string; label: string; items: MenuItem[]; current: string };
 

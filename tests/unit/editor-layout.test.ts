@@ -251,6 +251,22 @@ describe("the meals layout", () => {
         ).toBe("/fixtures/steak-night.webp");
     });
 
+    it("has a small inset checkbox after each slot's spot, unticked in a new slot", () => {
+        const slots = fieldAt(meals(), "meals.slots") as Extract<Field, { kind: "list" }>;
+        const keys = slots.fields.map((f) => f.key);
+        expect(keys.slice(keys.indexOf("spot"))).toEqual(["spot", "smallInset", "options"]);
+        expect(fieldAt(meals(), "meals.slots.smallInset")).toMatchObject({ kind: "checkbox", label: "Small inset" });
+        expect(slots.empty).toMatchObject({ smallInset: false });
+    });
+
+    it("says both times are set together, and are added up when blank", () => {
+        for (const key of ["totalMinutes", "handsOnMinutes"]) {
+            expect(fieldAt(meals(), `meals.details.${key}`)).toMatchObject({
+                hint: "Minutes. Set both times or neither. blank: added up from the dishes",
+            });
+        }
+    });
+
     it("hints the added lines, the game plan tags and the recipes' short name", () => {
         expect(fieldAt(meals(), "meals.slots.options.add.item")).toMatchObject({
             hint: "things you buy for this meal, like dijon; pan drippings go in the note",

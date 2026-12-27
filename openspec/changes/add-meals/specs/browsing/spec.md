@@ -29,3 +29,26 @@ A meal's card SHALL show the meal's own photo, cropped around its focal point, i
 
 - **WHEN** a reader sees Steak night's card on the bougie category page
 - **THEN** the card shows Steak night's photo, is marked as a meal, names pan-seared steak, restaurant mash, seared mixed veg and dijon-worcestershire pan sauce, shows the default plate's worked-out time and cost, and links to `/meals/steak-night`
+
+### Requirement: A category with only meals isn't empty
+
+A category page that lists a meal SHALL NOT say the category is empty, even when it lists no recipes.
+
+#### Scenario: Meal-only category page
+
+- **WHEN** a reader opens the page of a category that has a meal and no recipes
+- **THEN** they see the meal's card and no "nothing here yet" line
+
+### Requirement: Browsing by vibe includes meals
+
+The home page's "browse by vibe" sheet SHALL count meals in each category's tile and in "all recipes", and SHALL give a tile to a category that lists only meals. A tile's photo MAY be a meal's. The home page's top picks SHALL remain recipes only.
+
+#### Scenario: Bougie tile with Steak night
+
+- **WHEN** the bougie category lists Steak night and two recipes
+- **THEN** its tile counts 3
+
+#### Scenario: Meal-only category tile
+
+- **WHEN** a category lists a meal and no recipes
+- **THEN** the sheet has a tile for it

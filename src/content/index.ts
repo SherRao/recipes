@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { photoSize } from "./photo-size";
 import { getRepository } from "./repository";
 import { sectionSchemas, type SectionData, type SectionKey } from "./schema";
 
@@ -74,6 +75,18 @@ export const getScales = () => read("scales").then((s) => s.scales);
 export const getRecipes = () => read("recipes").then((s) => s.recipes);
 /** Every meal, in the owner's order. A meals section that was never saved reads as none. */
 export const getMeals = () => read("meals").then((s) => s.meals);
+
+/**
+ * A photo's size as displayed, through the Next.js cache, for a page that shows it uncropped. A photo is never
+ * replaced at its address, so a size is kept for good; one that couldn't be read (null) is tried again within minutes.
+ */
+export const getPhotoSize = async (src: string) => {
+    "use cache";
+    const size = await photoSize(src);
+    if (size) cacheLife("max");
+    else cacheLife({ stale: 300, revalidate: 300, expire: 86_400 });
+    return size;
+};
 
 /** The site's name for pages that have to open even if the site section can't be read, like the 404. */
 export const FALLBACK_NAME = "recipes";

@@ -1,4 +1,4 @@
-import type { Meal, Point } from "./types";
+import type { Meal, MealSlot, Point } from "./types";
 
 /*
  * Measuring on a meal's photo (add-meals design.md Decision 11), in units of the photo's width so a measure holds at
@@ -8,6 +8,12 @@ import type { Meal, Point } from "./types";
 
 /** An inset's diameter, as a fraction of the photo's width (the Hotspots prototype's size). */
 export const INSET = 0.23;
+
+/** The diameter of an inset in a slot marked as small, like a sauce's. */
+export const SMALL_INSET = 0.18;
+
+/** The diameter of a slot's inset. */
+export const insetDiameter = (slot: Pick<MealSlot, "smallInset">) => (slot.smallInset ? SMALL_INSET : INSET);
 
 /** The space kept between two insets, as a fraction of the photo's width. */
 export const INSET_GAP = 0.01;
@@ -31,20 +37,20 @@ export const spotDistance = (a: Point, b: Point, aspect: number) => {
     return Math.hypot(p.x - q.x, p.y - q.y);
 };
 
-/** A pair of spots on one meal closer than an inset: both insets would overlap if both dishes were swapped. */
+/** A pair of spots on one meal too close for both insets: if both dishes were swapped, the page would move one aside. */
 export type CloseSpots = { slot: number; earlier: number };
 
 /**
- * Every pair of a meal's spots closer together than an inset's width (design.md Decision 11, A), measured on the photo
- * in its own proportions, as the later slot's index and the earlier one's, in slot order.
+ * Every pair of a meal's spots closer together than their two insets' radii plus the gap, the page's own test for an
+ * overlap (design.md Decision 11, A), measured on the photo in its own proportions, as the later slot's index and the
+ * earlier one's, in slot order.
  */
 export const closeSpots = (meal: Pick<Meal, "slots">, aspect: number): CloseSpots[] =>
     meal.slots.flatMap((slot, s) => {
         const spot = slot.spot;
         if (!spot) return [];
-        return meal.slots
-            .slice(0, s)
-            .flatMap((other, earlier) =>
-                other.spot && spotDistance(spot, other.spot, aspect) < INSET ? [{ slot: s, earlier }] : [],
-            );
+        return meal.slots.slice(0, s).flatMap((other, earlier) => {
+            const room = (insetDiameter(slot) + insetDiameter(other)) / 2 + INSET_GAP;
+            return other.spot && spotDistance(spot, other.spot, aspect) < room ? [{ slot: s, earlier }] : [];
+        });
     });

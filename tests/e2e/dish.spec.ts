@@ -123,6 +123,31 @@ test.describe("a recipe's dish page", () => {
     });
 });
 
+test.describe("part of", () => {
+    test("steak links to Steak night, on a quiet line under its story", async ({ page }) => {
+        await page.goto(STEAK);
+        await expect(page.locator(".part-of")).toHaveText("Part of: Steak night");
+        await expect(page.locator(".part-of a")).toHaveAttribute("href", "/meals/steak-night");
+    });
+
+    test("rice, an alternative, opens Steak night with rice picked", async ({ page }) => {
+        await page.goto(RICE);
+        await expect(page.locator(".part-of a")).toHaveAttribute("href", "/meals/steak-night?with=plain-steamed-rice");
+        await page.locator(".part-of a").click();
+        await expect(page).toHaveURL(/\/meals\/steak-night\?with=plain-steamed-rice$/);
+        await expect(title(page).filter({ visible: true })).toHaveText("Steak night with rice, normal, for 2.");
+    });
+
+    test("mapo tofu is part of nothing, and the veg's own page doesn't have Steak night's note", async ({ page }) => {
+        await page.goto(MAPO);
+        await expect(page.locator(".part-of")).toHaveCount(0);
+        await page.goto("/recipes/seared-mixed-veg");
+        await expect(page.locator(".part-of")).toHaveText("Part of: Steak night");
+        await expect(page.getByText(/In Steak night/)).toHaveCount(0);
+        await expect(page.locator(".ing del, .ing ins")).toHaveCount(0);
+    });
+});
+
 test.describe("the title's words", () => {
     test("steak at Healthy: sirloin, 1 tsp of oil, a basic sear, no butter, $$", async ({ page }) => {
         await page.goto(STEAK);
