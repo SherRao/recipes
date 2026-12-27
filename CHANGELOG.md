@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/SherRao/recipes/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* **home:** add an entrance where today's dishes fan out into the loop ([#60](https://github.com/SherRao/recipes/issues/60)) ([1af90ab](https://github.com/SherRao/recipes/commit/1af90ab0914eeafb60c1dfa7505f3ce8f4a5ec72))
+* **home:** tidy the home page and footer ([#57](https://github.com/SherRao/recipes/issues/57)) ([3686c48](https://github.com/SherRao/recipes/commit/3686c488e64be5a81c11812aa4da46b18ec0b8f1))
+* **meals:** add the meal page, meals in browsing and Part of links ([#58](https://github.com/SherRao/recipes/issues/58)) ([3f443ba](https://github.com/SherRao/recipes/commit/3f443ba7448c70ea464664fdad9ef53bceb7c79e))
+
 ## [0.3.0](https://github.com/SherRao/recipes/compare/v0.2.3...v0.3.0) (2026-12-26)
 
 
