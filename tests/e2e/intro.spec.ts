@@ -310,6 +310,21 @@ test.describe("on a narrow window", () => {
 });
 
 test.describe("it plays once, on the plain home page", () => {
+    // A login or a redirect in front of the site, like a Vercel preview's, can name the home page as the referrer.
+    test("it plays when the referrer is the home page itself", async ({ page, baseURL }) => {
+        await watch(page);
+        await page.goto("/", { referer: `${baseURL}/` });
+        await inState(page, "done");
+        expect((await log(page)).map((entry) => entry.state)).toEqual(["gather", "fan", "done"]);
+    });
+
+    test("not when arriving from another page of the site", async ({ page, baseURL }) => {
+        await watch(page);
+        await page.goto("/", { referer: `${baseURL}/recipes` });
+        await ready(page);
+        expect(await log(page)).toEqual([]);
+    });
+
     test("leaving the page part way ends it", async ({ page }) => {
         await holdPhoto(page);
         await open(page, WIDE);

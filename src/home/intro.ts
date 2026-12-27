@@ -28,8 +28,10 @@ export const INTRO_SCRIPT = `(() => {
     const root = document.documentElement;
     try {
         if (location.search || location.hash || scrollY || performance.now() > ${INTRO_LATEST}) return;
-        // From another page of the site, by a link pressed before that page's scripts ran.
-        if (document.referrer.startsWith(location.origin + "/")) return;
+        // From another page of the site, by a link pressed before that page's scripts ran. The home page as its own
+        // referrer is no such thing: a login or redirect in front of the site, like a Vercel preview's, leaves that.
+        const from = document.referrer;
+        if (from.startsWith(location.origin + "/") && new URL(from).pathname !== "/") return;
         if (matchMedia("(prefers-reduced-motion: reduce)").matches || sessionStorage.getItem("${INTRO_SEEN}")) return;
         sessionStorage.setItem("${INTRO_SEEN}", "1");
     } catch {
