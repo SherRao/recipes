@@ -25,20 +25,25 @@ const INGREDIENT_WORDS: Record<string, "include" | "exclude"> = { with: "include
 /** The most words an ingredient after "with" or "no" can have. */
 const MAX_INGREDIENT_WORDS = 3;
 
-const UNIT = String.raw`(min|mins|minute|minutes|m|hr|hrs|hour|hours|h)\b`;
+const MINUTE = String.raw`(?:min|mins|minute|minutes|m)\b`;
 const NUMBER = String.raw`(\d+(?:\.\d+)?)\s*-?\s*`;
 const HOURS = String.raw`(?:hr|hrs|hour|hours|h)\b`;
+/** The minutes written after hours: "1 hr 30 min", "1 hour and 15 minutes". */
+const AND_MINUTES = String.raw`(?:\s*(?:and\s+)?(\d+)\s*-?\s*${MINUTE})?`;
 
 /** "will last a 2hr drive", "survives 3 hours", "a 2 hr drive": how long it has to travel, in hours. */
 const TRAVEL = [
-    new RegExp(String.raw`\b(?:last|lasts|survive|survives|hold|holds|travel|travels)\b\D{0,24}?${NUMBER}${HOURS}`),
-    new RegExp(String.raw`${NUMBER}${HOURS}\s*(?:drive|car ride|ride|road trip|trip|commute)\b`),
+    new RegExp(
+        String.raw`\b(?:last|lasts|survive|survives|hold|holds|travel|travels)\b\D{0,24}?${NUMBER}${HOURS}${AND_MINUTES}`,
+    ),
+    new RegExp(String.raw`${NUMBER}${HOURS}${AND_MINUTES}\s*(?:drive|car ride|ride|road trip|trip|commute)\b`),
 ];
 
-/** "under 45 min", "in less than 6 hrs", "30 mins": the most total time, in minutes. */
-const TIME = new RegExp(String.raw`(?:\b(?:under|in|within|less than|in less than)\s+)?\b${NUMBER}${UNIT}`);
+const LIMIT = String.raw`(?:\b(?:under|in|within|less than|in less than)\s+)?\b`;
 
-const toMinutes = (n: string, unit: string) => Math.round(Number(n) * (unit.startsWith("h") ? 60 : 1));
+/** "under 45 min", "in less than 6 hrs", "1 hr 30 min": the most total time, in minutes. */
+const HOURS_AND_MINUTES = new RegExp(`${LIMIT}${NUMBER}${HOURS}${AND_MINUTES}`);
+const MINUTES = new RegExp(`${LIMIT}${NUMBER}${MINUTE}`);
 
 /** A phrase's words, for matching against the request's words. */
 const phrase = (text: string) => words(normalizeText(text));
@@ -82,14 +87,19 @@ export const parseKeywords = (request: string, vocab: SearchVocab): SearchFilter
     for (const pattern of TRAVEL) {
         const m = pattern.exec(text);
         if (m) {
-            raw.travelsHours = Number(m[1]);
+            raw.travelsHours = Math.round((Number(m[1]) + Number(m[2] ?? 0) / 60) * 100) / 100;
             text = text.replace(m[0], " ");
             break;
         }
     }
-    const time = TIME.exec(text);
+    const hours = HOURS_AND_MINUTES.exec(text);
+    const minutes = MINUTES.exec(text);
+    // Whichever comes first; "1 hr 30 min" is one time, found from its hours.
+    const time = hours && (!minutes || hours.index <= minutes.index) ? hours : minutes;
     if (time) {
-        raw.maxTotalMinutes = toMinutes(time[1], time[2]);
+        raw.maxTotalMinutes = Math.round(
+            time === hours ? Number(time[1]) * 60 + Number(time[2] ?? 0) : Number(time[1]),
+        );
         text = text.replace(time[0], " ");
     }
     // Dollar signs, on their own: "$" is $ only, "$$" $$ only, "$$$" $$$.

@@ -1,5 +1,6 @@
 import type { SearchSettings } from "@/lib/ai";
 import type { Via } from "./address";
+import type { FallbackReason } from "./answer";
 import { emptyFilters, type SearchFilters, type SearchVocab } from "./filters";
 import { isPlainWords, parseKeywords } from "./keyword-parser";
 import { normalizeRequest } from "./normalize";
@@ -15,7 +16,7 @@ export type Interpretation = {
     /** Set for a plain-word search, which the answer quotes back. */
     plainWords?: string;
     /** Set when the AI was expected but not used: the answer says these are plain matches. */
-    fallback?: boolean;
+    fallback?: FallbackReason;
     /** The AI's checked restatement, for this response only. Never set yet. */
     restatement?: string | null;
 };

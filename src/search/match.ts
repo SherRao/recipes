@@ -10,11 +10,15 @@ import type { Combination, DetailField, IndexEntry } from "./search-index";
  * filters on the same content always give the same results in the same order.
  */
 
-/** A word's forms with a trailing "s" or "es" taken off, so "egg" matches "eggs" and "tomato" "tomatoes". */
+/**
+ * A word's forms with a trailing "s" or "es" taken off, or "ies" turned back into "y", so "egg" matches "eggs", "tomato"
+ * "tomatoes" and "anchovy" "anchovies".
+ */
 export const stems = (word: string) => {
     const out = [word];
     if (word.length > 3 && word.endsWith("s")) out.push(word.slice(0, -1));
     if (word.length > 4 && word.endsWith("es")) out.push(word.slice(0, -2));
+    if (word.length > 4 && word.endsWith("ies")) out.push(`${word.slice(0, -3)}y`);
     return out;
 };
 

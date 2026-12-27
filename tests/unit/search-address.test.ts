@@ -36,6 +36,16 @@ describe("search addresses", () => {
         });
     });
 
+    it("cut a long request to 200 characters", () => {
+        const long = "steak ".repeat(100);
+        expect(decodeAddress(new URLSearchParams({ q: long }), vocab)).toEqual({
+            mode: "request",
+            q: long.slice(0, 200).trim(),
+        });
+        const filtered = decodeAddress(new URLSearchParams({ q: long, time: "30" }), vocab);
+        expect(filtered.mode === "filters" && filtered.q?.length).toBeLessThanOrEqual(200);
+    });
+
     it("round-trip every filter at once", () => {
         const all = filters({
             kind: "recipe",

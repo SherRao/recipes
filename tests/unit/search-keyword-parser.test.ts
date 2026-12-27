@@ -59,6 +59,13 @@ describe("parseKeywords", () => {
         expect(parseKeywords("45 min dinner", vocab).maxTotalMinutes).toBe(45);
     });
 
+    it("adds hours and minutes written together", () => {
+        expect(parseKeywords("steak in 1 hr 30 min", vocab)).toEqual(f({ maxTotalMinutes: 90, keywords: ["steak"] }));
+        expect(parseKeywords("under 1 hr 15 min", vocab)).toEqual(f({ maxTotalMinutes: 75 }));
+        expect(parseKeywords("2 hours and 5 minutes", vocab)).toEqual(f({ maxTotalMinutes: 125 }));
+        expect(parseKeywords("survives a 1 hr 30 min drive", vocab)).toEqual(f({ travelsHours: 1.5 }));
+    });
+
     it("reads dollar signs and cost words", () => {
         expect(parseKeywords("$ dinner", vocab)).toEqual(f({ costMax: 1 }));
         expect(parseKeywords("$$ dinner", vocab)).toEqual(f({ costMin: 2, costMax: 2 }));

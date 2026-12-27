@@ -12,7 +12,8 @@ import { normalizeRequest } from "./normalize";
 /** The longest restatement shown. */
 export const MAX_RESTATEMENT = 80;
 
-const URLISH = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|io|ca|co|app|dev|ai|ly|me|xyz|gg)\b/i;
+/** A web address, or a bare `name.tld` of any ending. "1.5 hr" isn't one: its dot is followed by a digit. */
+const URLISH = /https?:|www\.|[\p{L}\p{N}]\.\p{L}{2,}/iu;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 
 /**
@@ -79,6 +80,14 @@ export const templateAsk = (f: SearchFilters, vocab: SearchVocab) => {
     return `${[head, ...tail].filter(Boolean).join(", ") || "anything"}?`;
 };
 
+/** Why the AI was expected but not used: it failed or hit a daily cap, or this visitor asked too often. */
+export type FallbackReason = "down" | "busy";
+
+const FALLBACK_LINES: Record<FallbackReason, string> = {
+    down: "smart search is down right now.",
+    busy: "smart search is taking a breather, try again shortly.",
+};
+
 export type AnswerLine = { ask: string; reply: string };
 
 /**
@@ -93,12 +102,12 @@ export const answerLine = (input: {
     via: Via | undefined;
     restatement?: string | null;
     plainWords?: string;
-    fallback?: boolean;
+    fallback?: FallbackReason;
 }): AnswerLine => {
     const name = input.pick?.name.toLowerCase();
     if (input.fallback) {
         return {
-            ask: "smart search is down right now.",
+            ask: FALLBACK_LINES[input.fallback],
             reply: name ? `plain word match: the ${name}.` : "and nothing has those words in it.",
         };
     }
