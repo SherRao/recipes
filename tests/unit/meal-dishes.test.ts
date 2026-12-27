@@ -38,7 +38,8 @@ const line = (item: string, extra: Partial<DishLine> = {}): DishLine => ({
     item,
     ...extra,
 });
-const listed = (lines: DishLine[]) => shoppingList(lines).map((e) => [e.item, formatShoppingAmounts(e)]);
+const listed = (lines: DishLine[]) =>
+    shoppingList(lines).map((e) => [e.item, formatShoppingAmounts(e).replaceAll("\u00a0", " ")]);
 
 describe("dishLines", () => {
     it("keeps the veg's olive oil in its list, marked skipped, and adds dijon and worcestershire after its own lines", () => {

@@ -4,7 +4,7 @@ import type { Category } from "@/content/types";
 import { CurrentChipInView } from "./CurrentChipInView";
 
 /**
- * The chip row: "all recipes", then one chip per category that has recipes, labelled by its short label. Chips are
+ * The chip row: "all recipes", then one chip per category that has recipes or meals, labelled by its short label. Chips are
  * links between `/recipes` and the category pages, so they work without JavaScript and every view has its own address.
  * With JavaScript, the current chip is scrolled into view if the row starts with it off screen.
  */

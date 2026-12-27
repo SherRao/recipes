@@ -254,6 +254,19 @@
     outline-offset: 4px;
 }
 
+/* A meal's card names the dishes on its plate, and says it's a meal. */
+.card-plate {
+    margin: 6px 0 0;
+    font-size: 15px;
+    line-height: 1.35;
+    text-wrap: pretty;
+}
+
+.card-kind {
+    color: var(--ink);
+    font-weight: 600;
+}
+
 .meta {
     display: flex;
     flex-wrap: wrap;

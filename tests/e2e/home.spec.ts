@@ -616,8 +616,10 @@ test.describe("browsing by vibe", () => {
             "crowd",
         ]);
         await expect(sheet(page).locator(".tile").first()).toHaveAccessibleName(
-            "all recipes 7 recipes every vibe at once.",
+            "all recipes 8 recipes every vibe at once.",
         );
+        // Steak night and two recipes.
+        await expect(sheet(page).locator(".tile").nth(1)).toHaveAccessibleName(/^bougie 3 recipes/);
         await expect(sheet(page).locator(".tile").nth(2)).toHaveAccessibleName(/^instant 1 recipe a packet/);
         const photos = await sheet(page)
             .locator("img")

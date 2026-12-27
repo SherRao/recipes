@@ -13,7 +13,7 @@ import { VibeTiles } from "@/components/home/VibeTiles";
 import { Heard, Relax, Say } from "@/components/search/Answer";
 import { Finds } from "@/components/search/Finds";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
-import { getCategories, getRecipes, getScales, getSite } from "@/content";
+import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
 import { formatCost, formatMinutes } from "@/content/format";
 import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
 import type { Details } from "@/content/types";
@@ -58,11 +58,12 @@ const formatDetails = (d: Details) =>
  * something's asked only the box and "browse by vibe" stay, at the top (home.css); the heading is still the page's h1.
  */
 const FirstScreen = async () => {
-    const [site, categories, scales, recipes, picks] = await Promise.all([
+    const [site, categories, scales, recipes, meals, picks] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
+        getMeals(),
         getTodaysPicks(),
     ]);
     const dishes = picks.map((r) => ({
@@ -84,7 +85,7 @@ const FirstScreen = async () => {
                 <div className="controls">
                     <HomeBox asks={site.asks} />
                     <VibeSheet>
-                        <VibeTiles vibes={vibes(categories, recipes)} />
+                        <VibeTiles vibes={vibes(categories, recipes, meals)} />
                     </VibeSheet>
                 </div>
                 {dishes.length > 0 && (

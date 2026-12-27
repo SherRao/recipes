@@ -1,7 +1,7 @@
-import { listedCategories, mainCategory, recipesIn } from "@/content/select";
-import type { Category, Photo, Recipe } from "@/content/types";
+import { listedCategories, listedIn, mainCategory } from "@/content/select";
+import type { Category, Meal, Photo, Recipe } from "@/content/types";
 
-/** One tile of the vibe sheet: a category, or all recipes. */
+/** One tile of the vibe sheet: a category, or all recipes. Its count and photo take in meals too. */
 export type Vibe = { href: string; name: string; blurb: string; count: number; cover: Photo };
 
 /**
@@ -26,21 +26,26 @@ const covers = (lists: Photo[][]): Photo[] => {
     return chosen;
 };
 
-/** The sheet's tiles: all recipes, then each listed category in the owner's order. None when nothing is listed. */
-export const vibes = (categories: Category[], recipes: Recipe[]): Vibe[] => {
-    const listed = recipes.filter((r) => mainCategory(r, categories));
+/**
+ * The sheet's tiles: all recipes, then each category with a recipe or a meal in it, in the owner's order. None when
+ * nothing is listed.
+ */
+export const vibes = (categories: Category[], recipes: Recipe[], meals: Meal[]): Vibe[] => {
+    // Meals first, as their pages list them.
+    const items = [...meals, ...recipes];
+    const listed = items.filter((r) => mainCategory(r, categories));
     if (!listed.length) return [];
     const tiles = [
-        ...listedCategories(categories, recipes).map((c) => ({
+        ...listedCategories(categories, items).map((c) => ({
             href: `/categories/${c.slug}`,
             name: c.short,
             blurb: c.blurb,
-            recipes: recipesIn(c.slug, recipes, categories),
+            items: listedIn(c.slug, items, categories),
         })),
         // Last to pick its photo, since any will do.
-        { href: "/recipes", name: "all recipes", blurb: "every vibe at once.", recipes: listed },
+        { href: "/recipes", name: "all recipes", blurb: "every vibe at once.", items: listed },
     ];
-    const photos = covers(tiles.map((t) => t.recipes.map((r) => r.photo)));
-    const done = tiles.map(({ recipes: own, ...t }, i) => ({ ...t, count: own.length, cover: photos[i] }));
+    const photos = covers(tiles.map((t) => t.items.map((r) => r.photo)));
+    const done = tiles.map(({ items: own, ...t }, i) => ({ ...t, count: own.length, cover: photos[i] }));
     return [done[done.length - 1], ...done.slice(0, -1)];
 };

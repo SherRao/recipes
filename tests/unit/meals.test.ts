@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
     clashedWith,
     clashLines,
+    defaultMealVersion,
     defaultPlate,
     dishesOf,
+    mealAnnouncement,
     mealScales,
     nudge,
     nudgeParts,
     pairedWith,
+    partOf,
     plateScales,
     readMealVersion,
     resolvePlate,
@@ -299,5 +302,48 @@ describe("the plate's level words", () => {
 
     it("a plate with no scales names no levels", () => {
         expect(plateScales(meal, defaultPlate(meal), dishes, [])).toEqual([]);
+    });
+});
+
+describe("partOf", () => {
+    const [steakNight] = fixtures.meals.meals;
+
+    it("links a default to the meal, and an alternative to the meal with it picked", () => {
+        expect(partOf("pan-seared-steak", [steakNight], recipes)).toEqual([
+            { name: "Steak night", href: "/meals/steak-night" },
+        ]);
+        expect(partOf("plain-steamed-rice", [steakNight], recipes)).toEqual([
+            { name: "Steak night", href: "/meals/steak-night?with=plain-steamed-rice" },
+        ]);
+    });
+
+    it("lists every meal that offers it in the section's order, uncategorized ones too, and none for mapo tofu", () => {
+        const second = { ...steakNight, slug: "second", name: "Second", category: "" };
+        expect(partOf("restaurant-mash", [second, steakNight], recipes).map((m) => m.name)).toEqual([
+            "Second",
+            "Steak night",
+        ]);
+        expect(partOf("mapo-tofu", [second, steakNight], recipes)).toEqual([]);
+    });
+});
+
+describe("mealAnnouncement", () => {
+    const start = defaultMealVersion(meal, SCALES, 2);
+    const says = (after: Partial<typeof start>, before = start) =>
+        mealAnnouncement(meal, dishes, scales, before, { ...before, ...after });
+    const rice = withPick(meal, start.plate, "plain-steamed-rice");
+
+    it("says which dish a slot changed to and where it shows, then the levels and servings", () => {
+        expect(says({ plate: rice })).toBe(
+            "Starch is now Plain steamed rice, shown on top of the photo. Showing Normal, 2 servings.",
+        );
+        expect(says({ plate: start.plate }, { ...start, plate: rice })).toBe(
+            "Starch is now Restaurant mash, in the photo. Showing Normal, 2 servings.",
+        );
+    });
+
+    it("names the plate's levels only, and no dish when only a level or the servings changed", () => {
+        expect(says({ plate: withPick(meal, start.plate, "gochujang-glaze") })).toContain("Showing Normal and Mild,");
+        expect(says({ serves: 4 })).toBe("Showing Normal, 4 servings.");
     });
 });
