@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HomeBox } from "@/components/home/HomeBox";
 import { HomeShell, Settle } from "@/components/home/HomeShell";
+import { Intro } from "@/components/home/Intro";
 import { Loop } from "@/components/home/Loop";
 import { ScreenLink, Snapping } from "@/components/home/Screens";
 import { ScrollHint } from "@/components/home/ScrollHint";
@@ -13,7 +14,7 @@ import { VibeTiles } from "@/components/home/VibeTiles";
 import { Heard, Relax, Say } from "@/components/search/Answer";
 import { Finds } from "@/components/search/Finds";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
-import { getCategories, getRecipes, getScales, getSite } from "@/content";
+import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
 import { formatCost, formatMinutes } from "@/content/format";
 import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
 import type { Details } from "@/content/types";
@@ -58,11 +59,12 @@ const formatDetails = (d: Details) =>
  * something's asked only the box and "browse by vibe" stay, at the top (home.css); the heading is still the page's h1.
  */
 const FirstScreen = async () => {
-    const [site, categories, scales, recipes, picks] = await Promise.all([
+    const [site, categories, scales, recipes, meals, picks] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
+        getMeals(),
         getTodaysPicks(),
     ]);
     const dishes = picks.map((r) => ({
@@ -73,6 +75,7 @@ const FirstScreen = async () => {
     }));
     return (
         <section className="first" aria-labelledby="home-h">
+            {dishes.length > 0 && <Intro />}
             <div className="ask-col">
                 <h1 id="home-h">{typeset(site.headline)}</h1>
                 <p className="lede">
@@ -84,7 +87,7 @@ const FirstScreen = async () => {
                 <div className="controls">
                     <HomeBox asks={site.asks} />
                     <VibeSheet>
-                        <VibeTiles vibes={vibes(categories, recipes)} />
+                        <VibeTiles vibes={vibes(categories, recipes, meals)} />
                     </VibeSheet>
                 </div>
                 {dishes.length > 0 && (
@@ -100,8 +103,8 @@ const FirstScreen = async () => {
 };
 
 const WhyThisExists = async () => {
-    const { story, asks } = await getSite();
-    return <Story story={story} asks={asks} />;
+    const { story } = await getSite();
+    return <Story story={story} />;
 };
 
 const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);

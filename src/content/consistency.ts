@@ -277,7 +277,7 @@ export type SizeOf = (src: string) => { width: number; height: number } | undefi
  * Things to point out about content that's accepted anyway (design.md Decision 6c). A warning never refuses, delays
  * or changes a save.
  *
- * Meal spots closer together than one inset (add-meals design.md Decision 11, A): if both dishes are swapped, the page
+ * Meal spots too close for both their insets (add-meals design.md Decision 11, A): if both dishes are swapped, the page
  * moves the later one's inset aside. Flagged at the later slot's spot, once per close pair. Distances are measured on
  * the meal's photo in its own proportions, from `sizeOf` (3:2 when its size can't be read).
  */

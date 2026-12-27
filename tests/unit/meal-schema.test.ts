@@ -100,6 +100,13 @@ describe("meals: accepted saves", () => {
         expect(flagged((m) => delete m.slots[3].spot)).toEqual([]);
     });
 
+    it("a slot with a small inset, a full-size one, or nothing said about it", () => {
+        expect(steakNight().slots.map((s) => s.smallInset)).toEqual([undefined, undefined, undefined, undefined]);
+        expect(flagged((m) => (m.slots[3].smallInset = true))).toEqual([]);
+        expect(flagged((m) => (m.slots[1].smallInset = false))).toEqual([]);
+        expect(mealsSchema.parse(fixtures.meals).meals[0].slots[3].smallInset).toBe(true);
+    });
+
     it("no category, and owner details left blank or sent as empty strings", () => {
         expect(flagged((m) => (m.category = ""))).toEqual([]);
         const meal = steakNight() as unknown as Record<string, unknown>;
@@ -322,6 +329,23 @@ describe("meals: rejected saves flag the field at fault", () => {
     it("60 minutes hands-on and 50 minutes total flags the hands-on time", () => {
         expect(flagged((m) => (m.details = { totalMinutes: 50, handsOnMinutes: 60 }))).toEqual([
             "meals.0.details.handsOnMinutes",
+        ]);
+    });
+
+    it("one time without the other flags the blank one, sent as nothing or as an empty string", () => {
+        for (const blank of [undefined, ""] as unknown as undefined[]) {
+            expect(flagged((m) => (m.details = { totalMinutes: 50, handsOnMinutes: blank }))).toEqual([
+                "meals.0.details.handsOnMinutes",
+            ]);
+            expect(flagged((m) => (m.details = { totalMinutes: blank, handsOnMinutes: 40 }))).toEqual([
+                "meals.0.details.totalMinutes",
+            ]);
+        }
+    });
+
+    it("a small inset that isn't yes or no", () => {
+        expect(flagged((m) => ((m.slots[3] as Record<string, unknown>).smallInset = "yes"))).toEqual([
+            "meals.0.slots.3.smallInset",
         ]);
     });
 

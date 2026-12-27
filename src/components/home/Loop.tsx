@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMotion } from "@/components/dish/browser";
 import { PhotoCrop } from "@/components/dish/PhotoCrop";
 import type { Photo } from "@/content/types";
+import { introPlaying, subscribeIntro } from "@/home/intro";
 import { pointAt, topDish, turnsToward, type LoopBox } from "@/home/loop-path";
 import { useHome } from "./HomeShell";
 
@@ -19,18 +20,17 @@ const DRAG_FROM = 6;
 /**
  * Today's picks, evenly spaced on one loop that turns slowly: round the search on wide screens, a circle under it on
  * narrow ones, with the dish at the top named in the middle. home.css places them; the script takes over from there,
- * writing only transforms (redesign-home-page design.md Decision 5). It stops under a pointer or keyboard focus, can be
- * paused, and turns when dragged.
+ * writing only transforms (redesign-home-page design.md Decision 5). It stops under a pointer or keyboard focus, and
+ * turns when dragged. It waits for the intro, which leaves the dishes where home.css puts them.
  */
 export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
     const { mode } = useHome();
     const motion = useMotion();
-    const running = motion && mode === "idle";
-    const [paused, setPaused] = useState(false);
+    const waiting = useSyncExternalStore(subscribeIntro, introPlaying, () => true);
+    const running = motion && !waiting && mode === "idle";
     const [top, setTop] = useState(0);
     const loop = useRef<HTMLElement>(null);
     const track = useRef<HTMLUListElement>(null);
-    const isPaused = useRef(false);
     // A press that turned the loop: the click it ends with shouldn't open a dish.
     const dragged = useRef(false);
 
@@ -64,7 +64,6 @@ export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
         };
 
         const held = () =>
-            isPaused.current ||
             hovered ||
             drag !== null ||
             list.querySelector("a:focus-visible") !== null ||
@@ -154,47 +153,32 @@ export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
     }, [running, dishes]);
 
     return (
-        <>
-            <section ref={loop} className="loop" aria-label="today’s picks">
-                <ul
-                    ref={track}
-                    className="track"
-                    data-even={dishes.length % 2 === 0 || undefined}
-                    style={{ "--n": dishes.length } as React.CSSProperties}
-                    onDragStart={(e) => e.preventDefault()}
-                    onClickCapture={(e) => {
-                        // A click from the keyboard has no detail.
-                        if (dragged.current && e.detail) e.preventDefault();
-                    }}
-                >
-                    {dishes.map((dish, i) => (
-                        <li key={dish.slug} className="plate" style={{ "--i": i } as React.CSSProperties}>
-                            <Link href={`/recipes/${dish.slug}`} draggable={false}>
-                                <PhotoCrop photo={dish.photo} sizes="148px" load="eager" decorative />
-                                <b>{dish.name}</b>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-                <p className="front" aria-hidden="true">
-                    <span className="hand">top picks</span>
-                    <b>{dishes[top].name}</b>
-                    <span>{dishes[top].details}</span>
-                </p>
-            </section>
-            {motion && (
-                <button
-                    type="button"
-                    className="loop-pause quiet"
-                    aria-label={paused ? "play the moving dishes" : "pause the moving dishes"}
-                    onClick={() => {
-                        isPaused.current = !paused;
-                        setPaused(!paused);
-                    }}
-                >
-                    {paused ? "play" : "pause"}
-                </button>
-            )}
-        </>
+        <section ref={loop} className="loop" aria-label="today’s picks">
+            <ul
+                ref={track}
+                className="track"
+                data-even={dishes.length % 2 === 0 || undefined}
+                style={{ "--n": dishes.length } as React.CSSProperties}
+                onDragStart={(e) => e.preventDefault()}
+                onClickCapture={(e) => {
+                    // A click from the keyboard has no detail.
+                    if (dragged.current && e.detail) e.preventDefault();
+                }}
+            >
+                {dishes.map((dish, i) => (
+                    <li key={dish.slug} className="plate" style={{ "--i": i } as React.CSSProperties}>
+                        <Link href={`/recipes/${dish.slug}`} draggable={false}>
+                            <PhotoCrop photo={dish.photo} sizes="148px" load="eager" decorative />
+                            <b>{dish.name}</b>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            <p className="front" aria-hidden="true">
+                <span className="hand">top picks</span>
+                <b>{dishes[top].name}</b>
+                <span>{dishes[top].details}</span>
+            </p>
+        </section>
     );
 };

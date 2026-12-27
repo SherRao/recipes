@@ -137,7 +137,7 @@ export const siteSchema = z.object({
     lede: text.default(HOME_WORDS.lede),
     /** Why the site exists: the home page's second screen. Plain text. Paragraphs are split on blank lines. */
     story: text.default(HOME_WORDS.story),
-    /** Example asks, for the box's placeholder and under the story. The first is what the placeholder settles on. */
+    /** Example asks, for the box's placeholder (the story no longer lists them). The first is what the placeholder settles on. */
     asks: z.array(text.max(MAX_REQUEST, `Keep it to ${MAX_REQUEST} characters`)).default(HOME_WORDS.asks),
     /** The description for link previews and search results. */
     description: text,
@@ -360,6 +360,8 @@ export const mealSlotSchema = z.object({
     name: text,
     /** Where this slot's dish sits on the meal's photo. Left out for no spot. */
     spot: pointSchema.optional(),
+    /** A smaller inset for this slot's swapped dish, like a sauce. Left out: full size. */
+    smallInset: z.boolean().optional(),
     options: z
         .array(mealOptionSchema)
         .min(1, "Add at least one option")
@@ -376,6 +378,13 @@ export const planStepSchema = z.object({
     when: choices(slug, "A recipe is tagged twice"),
 });
 
+/** Flags the blank one when only one of a meal's times is set, so an owner time never shows beside a worked-out one. */
+const bothTimesOrNeither = (d: { totalMinutes?: number; handsOnMinutes?: number }, ctx: z.RefinementCtx) => {
+    if ((d.totalMinutes === undefined) === (d.handsOnMinutes === undefined)) return;
+    const blank = d.totalMinutes === undefined ? "totalMinutes" : "handsOnMinutes";
+    ctx.addIssue({ code: "custom", message: "Set both times, or leave both blank", path: [blank] });
+};
+
 /** The owner's values. Each one left out is worked out from the dishes. */
 export const mealDetailsSchema = z
     .object({
@@ -384,7 +393,8 @@ export const mealDetailsSchema = z
         handsOnMinutes: blankable(minutes),
         cost: blankable(cost),
     })
-    .superRefine(handsOnWithinTotal);
+    .superRefine(handsOnWithinTotal)
+    .superRefine(bothTimesOrNeither);
 
 export const mealSchema = z
     .object({

@@ -7,7 +7,7 @@ export const box = (page: Page) =>
 export const plates = (page: Page) => page.locator(".plate");
 
 /** The site's first screen's words and controls that a dish must never cover, by selector. */
-const CLEAR = [".home h1", ".lede", ".ask", ".browse", ".picks-note", ".front > *", ".hint-a", ".loop-pause"];
+const CLEAR = [".home h1", ".lede", ".ask", ".browse", ".picks-note", ".front > *", ".hint-a"];
 
 /**
  * The dishes, and their names when shown, that touch any of the first screen's words or controls, as "dish 3 on .ask".

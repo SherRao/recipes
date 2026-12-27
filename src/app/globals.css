@@ -8,6 +8,8 @@
     --tile-2: #e6e6e2;
     --line: #e4e4e0;
     --elev: #ffffff;
+    /* The one accent: the dot by the dish a meal's nudge is about. */
+    --acc: #b8321c;
     --bar: rgb(255 255 255 / 0.95);
     --scrim: rgb(24 24 26 / 0.32);
     --shadow: 0 18px 40px -16px rgb(24 24 26 / 0.28), 0 2px 8px rgb(24 24 26 / 0.08);
@@ -27,6 +29,7 @@
         --tile-2: #2a2a2d;
         --line: #2e2e31;
         --elev: #1c1c1e;
+        --acc: #ff8b6e;
         --bar: rgb(19 19 20 / 0.94);
         --scrim: rgb(0 0 0 / 0.55);
         --shadow: 0 18px 40px -16px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
@@ -154,6 +157,19 @@ main[tabindex="-1"]:focus {
 
 .foot p {
     margin: 0;
+}
+
+.credit {
+    text-align: center;
+}
+
+/* The name in the handwriting the page keeps for asides, so the footer's one line is the sign-off. */
+.credit-name {
+    font:
+        500 24px/1 var(--font-hand),
+        cursive;
+    padding: 4px 2px;
+    color: var(--ink);
 }
 
 /* The not-found page. */

@@ -6,6 +6,7 @@ import {
     INSET_GAP,
     placeInsets,
     plateSpots,
+    SMALL_INSET,
     spotDistance,
     toPercent,
     type InsetSpot,
@@ -70,6 +71,10 @@ describe("plateSpots", () => {
         expect(spots(resolvePlate(meal, [GOCHU])).find((s) => s.inset)?.inset?.focus).toEqual({ x: 52, y: 52 });
     });
 
+    it("gives each spot its inset's size: 18% of the width for the sauce, 23% for the rest", () => {
+        expect(spots(resolvePlate(meal)).map((s) => s.diameter)).toEqual([0.23, 0.23, 0.23, 0.18]);
+    });
+
     it("leaves out a slot with no spot", () => {
         const m = structuredClone(meal);
         delete m.slots[3].spot;
@@ -95,11 +100,12 @@ describe("placeInsets", () => {
         expect(rice.leader).toBe(false);
         expect(glaze.slot).toBe("sauce");
         expect(glaze.leader).toBe(true);
+        expect([rice.diameter, glaze.diameter]).toEqual([INSET, SMALL_INSET]);
         expect(overlapping(rice, glaze)).toBe(false);
         expect([rice, glaze].every((p) => insidePhoto(p, ASPECT))).toBe(true);
         // Moved away from the rice (to its left), by the nearest candidate: a quarter of its diameter.
         expect(toPercent(glaze, ASPECT).x).toBeLessThan(20);
-        expect(Math.hypot(glaze.x - 0.2, glaze.y - 0.22 / ASPECT)).toBeCloseTo(INSET / 4);
+        expect(Math.hypot(glaze.x - 0.2, glaze.y - 0.22 / ASPECT)).toBeCloseTo(SMALL_INSET / 4);
     });
 
     it("places a single swap on its spot with no leader", () => {
@@ -158,6 +164,22 @@ describe("closeSpots", () => {
     it("finds Steak night's starch and sauce, about 21% of the width apart, and no other pair", () => {
         expect(spotDistance({ x: 41, y: 18 }, { x: 20, y: 22 }, ASPECT)).toBeCloseTo(0.2117, 3);
         expect(closeSpots(meal, ASPECT)).toEqual([{ slot: 3, earlier: 1 }]);
+    });
+
+    it("asks for both radii and the gap: 24% of the width, 21.5% with one small inset, 19% with two", () => {
+        /** Whether two spots this far apart are too close. */
+        const close = (apart: number, small: [boolean, boolean]) => {
+            const m = structuredClone(meal);
+            m.slots = [m.slots[1], m.slots[3]];
+            m.slots.forEach((s, i) => {
+                s.spot = { x: 20 + i * apart, y: 50 };
+                s.smallInset = small[i];
+            });
+            return closeSpots(m, ASPECT).length === 1;
+        };
+        expect([close(23.9, [false, false]), close(24.1, [false, false])]).toEqual([true, false]);
+        expect([close(21.4, [false, true]), close(21.6, [true, false])]).toEqual([true, false]);
+        expect([close(18.9, [true, true]), close(19.1, [true, true])]).toEqual([true, false]);
     });
 
     it("finds none for spots far apart", () => {

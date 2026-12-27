@@ -9,6 +9,7 @@ import { bricolage, caveat } from "./fonts";
 import "./globals.css";
 import "@/styles/gallery.css";
 import "@/styles/dish.css";
+import "@/styles/meal.css";
 import "@/styles/search.css";
 import "@/styles/home.css";
 
@@ -36,7 +37,8 @@ export const viewport: Viewport = {
 const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>) => {
     const name = typeset(await getSiteName());
     return (
-        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`}>
+        // The home page's intro sets an attribute here before hydration.
+        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`} suppressHydrationWarning>
             <body>
                 <a className="skip" href="#main">
                     skip to the food
@@ -50,7 +52,13 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                     </header>
                     {children}
                     <footer className="foot">
-                        <p>{name}</p>
+                        <p className="credit">
+                            built by{" "}
+                            <a className="dotted credit-name" href="https://github.com/SherRao">
+                                nausher rao
+                            </a>
+                            , © 2026
+                        </p>
                     </footer>
                 </div>
                 <SpeedInsights />

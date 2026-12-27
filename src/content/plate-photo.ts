@@ -1,6 +1,6 @@
 import { defaultOption, type Dishes, type Plate } from "./meals";
 import { scalesOf } from "./scales";
-import { fromPercent, INSET, INSET_GAP } from "./spots";
+import { fromPercent, INSET, INSET_GAP, insetDiameter } from "./spots";
 import type { Meal, Point, Scale } from "./types";
 
 export * from "./spots";
@@ -25,6 +25,8 @@ export type PlateSpot = {
     /** Percent across and down the photo. */
     x: number;
     y: number;
+    /** The slot's inset size, as a fraction of the photo's width. */
+    diameter: number;
     /** The recipe picked in this slot. */
     recipe: string;
     opens: SpotOpens;
@@ -51,6 +53,7 @@ export const plateSpots = (meal: Meal, plate: Plate, dishes: Dishes, scales: Sca
                 name: slot.name,
                 x: slot.spot.x,
                 y: slot.spot.y,
+                diameter: insetDiameter(slot),
                 recipe: recipe.slug,
                 opens,
                 inset: swapped

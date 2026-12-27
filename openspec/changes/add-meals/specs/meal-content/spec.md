@@ -82,9 +82,18 @@ Each slot MAY have a spot: where its dish sits on the meal's photo, set by click
 - **WHEN** a meal's sauce slot is saved with no spot
 - **THEN** the save is accepted
 
-### Requirement: Spots closer than an inset get a warning
+### Requirement: A slot can have a smaller inset
 
-When two spots on one meal are closer together on the meal's photo than the width of a swapped dish's inset, so that both insets would overlap if both dishes were swapped, the save SHALL be accepted with a warning at the later slot's spot naming the earlier slot. Distance SHALL be measured on the photo in its own proportions. Spots far enough apart SHALL get no warning.
+Each slot MAY be marked as having a small inset, for a sauce or anything else small on the plate. A meal saved without the mark SHALL be valid and use the full size.
+
+#### Scenario: Steak night's sauce
+
+- **WHEN** Steak night's sauce slot has "Small inset" ticked
+- **THEN** the save is accepted and a swapped sauce shows as a smaller inset than a swapped starch
+
+### Requirement: Spots too close for their insets get a warning
+
+When two spots on one meal are so close on the meal's photo that the two slots' insets, at their own sizes with the gap the page keeps between them, couldn't both sit on their spots, the save SHALL be accepted with a warning at the later slot's spot naming the earlier slot. Distance SHALL be measured on the photo in its own proportions. Spots far enough apart SHALL get no warning.
 
 #### Scenario: Starch and sauce close together
 
@@ -95,6 +104,11 @@ When two spots on one meal are closer together on the meal's photo than the widt
 
 - **WHEN** Steak night is saved with its main spot at 30% across and 66% down and its veg spot at 73% and 42%
 - **THEN** there is no warning about those two spots
+
+#### Scenario: A small inset needs less room
+
+- **WHEN** a meal's starch and sauce spots are 22% of the photo's width apart and the sauce slot has a small inset
+- **THEN** there is no warning, and the same spots with the sauce at full size get one
 
 ### Requirement: Recipes have a short name for sentences
 
@@ -273,12 +287,12 @@ A meal MAY have a game plan: an ordered list of short steps, in the owner's word
 
 ### Requirement: Meal time, cost and serves are worked out from its dishes
 
-For a given plate and levels, a meal's serves SHALL be the smallest among its dishes, its hands-on time the sum of theirs, its total time the larger of the longest dish and that sum, and its cost tier the highest among them, after each dish's level overrides. A detail SHALL be blank when any dish has it blank.
+For a given plate and levels, a meal's serves SHALL be the smallest among its dishes, its total time the sum of theirs, its hands-on time the sum of theirs, and its cost tier the highest among them, after each dish's level overrides. A detail SHALL be blank when any dish has it blank.
 
 #### Scenario: Steak night by default
 
 - **WHEN** steak serves 2 and takes 30 minutes with 20 hands-on at $$, mash serves 4 and takes 45 minutes with 15 hands-on at $, the veg serves 2 and takes 15 minutes all hands-on at $, and the sauce serves 2 and takes 10 minutes all hands-on at $
-- **THEN** Steak night serves 2, takes 60 minutes total with 60 hands-on, and costs $$
+- **THEN** Steak night serves 2, takes 100 minutes total with 60 hands-on, and costs $$
 
 #### Scenario: Fat-ass steak night
 
@@ -289,6 +303,11 @@ For a given plate and levels, a meal's serves SHALL be the smallest among its di
 
 - **WHEN** plain steamed rice has no total time and is picked as the starch
 - **THEN** Steak night's total time is blank
+
+#### Scenario: Fat-ass times
+
+- **WHEN** Richness is Fat-ass, steak's Fat-ass level overrides its times to 45 minutes with 30 hands-on, and the other dishes are as by default
+- **THEN** Steak night takes 115 minutes total with 70 hands-on
 
 ### Requirement: A meal travels well only if every dish does
 
@@ -301,12 +320,22 @@ For a given plate, a meal SHALL travel well only when every dish travels well, a
 
 ### Requirement: The owner's details win over worked-out ones
 
-The owner MAY set a meal's serves, total time, hands-on time and cost tier. A value the owner sets SHALL be used for every plate and level instead of the worked-out one. Serves SHALL be a positive whole number, and hands-on time SHALL NOT exceed total time.
+The owner MAY set a meal's serves, total time, hands-on time and cost tier. A value the owner sets SHALL be used for every plate and level instead of the worked-out one. Total time and hands-on time SHALL be set together or both left blank. Serves SHALL be a positive whole number, and hands-on time SHALL NOT exceed total time.
 
-#### Scenario: Owner sets the time
+#### Scenario: Owner sets the times
 
-- **WHEN** the owner sets Steak night's total time to 50 minutes, because the mash boils while the steak sears
-- **THEN** Steak night takes 50 minutes whatever is picked
+- **WHEN** the owner sets Steak night to 50 minutes total and 40 hands-on, because the mash boils while the steak sears
+- **THEN** Steak night shows 50 minutes total and 40 hands-on whatever is picked
+
+#### Scenario: Only one time set
+
+- **WHEN** a meal is saved with a total time of 50 minutes and no hands-on time
+- **THEN** the save is rejected and the hands-on time is flagged
+
+#### Scenario: Only hands-on set
+
+- **WHEN** a meal is saved with 40 minutes hands-on and no total time
+- **THEN** the save is rejected and the total time is flagged
 
 #### Scenario: Hands-on longer than total
 

@@ -41,12 +41,21 @@ The meals layout SHALL describe the meal photo's focal point and each slot's spo
 
 ### Requirement: Close spots are warned about, not refused
 
-A signed save or restore of the meals section that puts two spots of a meal closer than an inset SHALL be accepted, and its response SHALL carry a warning at the later slot's spot.
+A signed save or restore of the meals section that puts two spots of a meal too close for their insets SHALL be accepted, and its response SHALL carry a warning at the later slot's spot.
 
 #### Scenario: Saving Steak night's spots
 
 - **WHEN** a signed save of the meals section has Steak night's starch spot at 41% across and 18% down and its sauce spot at 20% and 22%
 - **THEN** the save is accepted, the next load of `/meals/steak-night` uses the new spots, and the response warns at the sauce slot's spot
+
+### Requirement: Meal slot and time fields are edited in the panel
+
+The meals layout SHALL offer a "Small inset" checkbox on each slot. A signed save of a meal with only one of total time and hands-on time SHALL be rejected with the blank one flagged.
+
+#### Scenario: One time through the API
+
+- **WHEN** a signed save of the meals section gives Steak night a total time and no hands-on time
+- **THEN** the save is rejected, `meals.0.details.handsOnMinutes` is flagged and the meals are unchanged
 
 ### Requirement: Meal references are checked on save
 

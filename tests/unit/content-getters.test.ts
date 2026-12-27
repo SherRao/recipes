@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCategories, getMeals, getRecipes, getScales, getSite, getSiteName, loadSectionForEditing } from "@/content";
 import { createFixturesRepository, setRepository, type ContentRepository } from "@/content/repository";
 import { fixtures } from "@/content/seed";
-import { gallery, listedCategories, mainCategory, recipesIn } from "@/content/select";
+import { gallery, listedCategories, mainCategory, listedIn } from "@/content/select";
 
 const empty: ContentRepository = {
     get: async () => null,
@@ -98,11 +98,11 @@ describe("lenient selection for pages", () => {
     it("reads an unknown category as none, and lists the recipe nowhere", () => {
         const stray = { ...recipes[0], slug: "stray", category: "gone", alsoIn: ["crowd"] };
         expect(mainCategory(stray, categories)).toBeUndefined();
-        expect(recipesIn("crowd", [...recipes, stray], categories).map((r) => r.slug)).not.toContain("stray");
+        expect(listedIn("crowd", [...recipes, stray], categories).map((r) => r.slug)).not.toContain("stray");
     });
 
     it("lists a category's main and extra recipes once each, in the recipes section's order", () => {
-        expect(recipesIn("crowd", recipes, categories).map((r) => r.slug)).toEqual([
+        expect(listedIn("crowd", recipes, categories).map((r) => r.slug)).toEqual([
             "pan-seared-steak",
             "mapo-tofu",
             "crispy-smashed-potatoes",
@@ -123,6 +123,23 @@ describe("lenient selection for pages", () => {
         expect(groups.flatMap((g) => g.recipes.map((r) => r.slug))).not.toContain("plain-steamed-rice");
     });
 
+    it("lists a meal in its categories and groups, and gives one with only a meal a group and a chip", () => {
+        const drinks = { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." };
+        const [steakNight] = fixtures.meals.meals;
+        const party = { ...steakNight, slug: "party", category: "drinks", alsoIn: ["mid"] };
+        const hidden = { ...steakNight, slug: "hidden", category: "" };
+        const meals = [party, steakNight, hidden];
+        const groups = gallery([...categories, drinks], recipes, meals);
+        expect(groups.filter((g) => g.meals.length).map((g) => [g.category.slug, g.meals.map((m) => m.slug)])).toEqual([
+            ["bougie", ["steak-night"]],
+            ["drinks", ["party"]],
+        ]);
+        expect(listedIn("mid", meals, categories.concat(drinks)).map((m) => m.slug)).toEqual(["party"]);
+        expect(listedCategories([...categories, drinks], [...meals, ...recipes]).at(-1)?.slug).toBe("drinks");
+        // Without meals there are none, so today's picks stay recipes.
+        expect(gallery(categories, recipes).every((g) => g.meals.length === 0)).toBe(true);
+    });
+
     it("gives a chip to every category with a main or extra recipe, but none to an empty one", () => {
         const withEmpty = [...categories, { slug: "drinks", name: "Drinks.", short: "drinks", blurb: "soon." }];
         expect(listedCategories(withEmpty, recipes).map((c) => c.slug)).toEqual([
@@ -136,7 +153,7 @@ describe("lenient selection for pages", () => {
 
     it("keeps a category with only extra recipes in the chips but not in the home page's groups", () => {
         const onlyExtras = recipes.map((r) => (r.category === "crowd" ? { ...r, category: "mid" } : r));
-        expect(recipesIn("crowd", onlyExtras, categories).length).toBeGreaterThan(0);
+        expect(listedIn("crowd", onlyExtras, categories).length).toBeGreaterThan(0);
         expect(listedCategories(categories, onlyExtras).map((c) => c.slug)).toContain("crowd");
         expect(gallery(categories, onlyExtras).map((g) => g.category.slug)).not.toContain("crowd");
     });

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CategoryChips } from "@/components/gallery/CategoryChips";
 import { CategoryCards } from "@/components/gallery/Gallery";
-import { getCategories, getRecipes, getScales } from "@/content";
-import { findCategory, listedCategories, recipesIn } from "@/content/select";
+import { getCategories, getMeals, getRecipes, getScales } from "@/content";
+import { findCategory, listedCategories, listedIn } from "@/content/select";
 import { typeset } from "@/content/typeset";
 
 /**
@@ -17,10 +17,10 @@ export const generateStaticParams = async () => {
 
 export const generateMetadata = async ({ params }: PageProps<"/categories/[slug]">): Promise<Metadata> => {
     const { slug } = await params;
-    const [categories, recipes] = await Promise.all([getCategories(), getRecipes()]);
+    const [categories, recipes, meals] = await Promise.all([getCategories(), getRecipes(), getMeals()]);
     const category = findCategory(slug, categories);
     if (!category) return {};
-    const first = recipesIn(slug, recipes, categories)[0];
+    const first = listedIn(slug, recipes, categories)[0] ?? listedIn(slug, meals, categories)[0];
     return {
         title: typeset(category.short),
         description: typeset(category.blurb),
@@ -37,11 +37,15 @@ export const generateMetadata = async ({ params }: PageProps<"/categories/[slug]
 /** The Gallery narrowed to one category, at its own address. */
 const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
     const { slug } = await params;
-    const [categories, scales, recipes] = await Promise.all([getCategories(), getScales(), getRecipes()]);
+    const [categories, scales, recipes, meals] = await Promise.all([
+        getCategories(),
+        getScales(),
+        getRecipes(),
+        getMeals(),
+    ]);
     const category = findCategory(slug, categories);
     if (!category) notFound();
-    const listed = recipesIn(slug, recipes, categories);
-    const shown = listedCategories(categories, recipes);
+    const shown = listedCategories(categories, [...meals, ...recipes]);
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro is-category">
@@ -49,8 +53,8 @@ const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
                 <p>{typeset(category.blurb)}</p>
             </section>
             <CategoryChips categories={shown} current={slug} />
-            {listed.length ? (
-                <CategoryCards listed={listed} categories={categories} scales={scales} />
+            {shown.includes(category) ? (
+                <CategoryCards slug={slug} categories={categories} recipes={recipes} meals={meals} scales={scales} />
             ) : (
                 <p className="empty">nothing here yet. give it a week.</p>
             )}

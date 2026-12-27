@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { box, covered, gaps, moved, plates, ready, sideways, spots, swipe } from "./home";
 
 const SIZES = [
@@ -18,7 +18,7 @@ const open = async (page: Page, size: readonly [number, number] = [1440, 900]) =
 const storyTop = (page: Page) => page.locator("#story").evaluate((el) => Math.round(el.getBoundingClientRect().top));
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** Drags the paused loop right round, a little at a time, checking no dish ever touches the words or controls. */
+/** Drags the loop right round, a little at a time, checking no dish ever touches the words or controls. */
 const pageClear = async (page: Page) => {
     const start = await spots(page);
     await page.mouse.move(start[0][0], start[0][1]);
@@ -58,15 +58,10 @@ test.describe("the idle page", () => {
 
         const story = page.getByRole("region", { name: "why this exists" });
         await expect(story.locator(".big")).toHaveCount(3);
-        await expect(story.locator(".try").getByRole("link")).toHaveText([
-            "bougie in 30 mins",
-            "something with mushrooms",
-            "cheap instant",
-            "something with rice",
-        ]);
+        await expect(story.locator(".try")).toHaveCount(0);
         // No gallery or chips: they're at /recipes.
         await expect(page.locator(".group, .chips")).toHaveCount(0);
-        await expect(page.locator(".foot")).toHaveText("recipes");
+        await expect(page.locator(".foot")).toContainText("built by nausher rao, © 2026");
     });
 
     for (const javaScriptEnabled of [true, false]) {
@@ -174,7 +169,6 @@ test.describe("the idle page", () => {
 });
 
 test.describe("the loop", () => {
-    const pause = (page: Page) => page.getByRole("button", { name: "pause" });
     const still = (page: Page) => expect.poll(() => moved(page, 200)).toBeLessThan(0.1);
 
     test("moves from where the page was drawn, clear of the words all the way round", async ({ page, browser }) => {
@@ -183,9 +177,6 @@ test.describe("the loop", () => {
             await open(unscripted, size);
             await open(page, size);
             await ready(page);
-            await pause(page).click();
-            // On the smallest phone the button is below the fold, and clicking it scrolled there.
-            await page.evaluate(() => window.scrollTo(0, 0));
             // A second or so at a lap per 80 seconds: no jump when the script took over.
             const [drawn, now] = [await spots(unscripted), await spots(page)];
             for (const [i, [x, y]] of now.entries())
@@ -193,16 +184,6 @@ test.describe("the loop", () => {
             await pageClear(page);
         }
         await unscripted.close();
-    });
-
-    test("keeps moving until it's paused, and plays again", async ({ page }) => {
-        await open(page);
-        expect(await moved(page)).toBeGreaterThan(5);
-        await pause(page).click();
-        await still(page);
-        await page.getByRole("button", { name: "play" }).click();
-        await page.mouse.move(0, 0);
-        await expect.poll(() => moved(page)).toBeGreaterThan(5);
     });
 
     test("stops while a dish has the pointer or keyboard focus, or the sheet is open", async ({ page, isMobile }) => {
@@ -226,8 +207,6 @@ test.describe("the loop", () => {
 
     test("turns when dragged, without opening the dish it's let go on", async ({ page }) => {
         await open(page);
-        await pause(page).click();
-        await still(page);
         const before = await spots(page);
         const [from, to] = [before[1], before[2]];
         await page.mouse.move(from[0], from[1]);
@@ -245,7 +224,6 @@ test.describe("the loop", () => {
 
     test("names each dish as it reaches the top of the circle on a phone", async ({ page }) => {
         await open(page, [390, 844]);
-        await pause(page).click();
         const front = page.locator(".front b");
         const first = await front.textContent();
         const at = await spots(page);
@@ -260,8 +238,6 @@ test.describe("the loop", () => {
     test("swiping up on a dish scrolls the page, and swiping across turns the loop", async ({ page, isMobile }) => {
         test.skip(!isMobile, "touch only");
         await open(page, [390, 844]);
-        await pause(page).tap();
-        await still(page);
         const before = await spots(page);
         await swipe(page, before[0], [80, 5]);
         const after = await spots(page);
@@ -292,7 +268,7 @@ test.describe("the loop", () => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await open(page);
         await ready(page);
-        await expect(pause(page)).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "pause" })).toHaveCount(0);
         expect(await moved(page)).toBe(0);
     });
 });
@@ -429,11 +405,10 @@ test.describe("the box's example asks", () => {
 });
 
 test.describe("asking from the home page", () => {
-    test("an ask in the story is answered from the top, and clearing brings the idle page back", async ({ page }) => {
+    test("an ask is answered at the top, and clearing brings the idle page back", async ({ page }) => {
         await open(page);
-        await page.getByRole("link", { name: "why this exists" }).click();
-        await expect.poll(() => storyTop(page)).toBe(0);
-        await page.getByRole("link", { name: "something with rice" }).click();
+        await box(page).fill("something with rice");
+        await box(page).press("Enter");
         await expect(page.locator(".say")).toBeVisible();
         await expect(box(page)).toHaveValue("something with rice");
         expect(await scrollY(page)).toBe(0);
@@ -497,7 +472,7 @@ test.describe("matches while typing", () => {
         await expect(found(page)).toHaveText(["Seared mixed veg", "Mapo tofu, healthy version"]);
         await expect(page.locator(".typing-n")).toHaveText("2 matches");
         await expect(page.locator("[aria-live]", { hasText: "2 matches" })).toBeAttached();
-        await expect(page.locator(".loop, .about, .hint, .loop-pause").filter({ visible: true })).toHaveCount(0);
+        await expect(page.locator(".loop, .about, .hint").filter({ visible: true })).toHaveCount(0);
         await expect(box(page)).toBeFocused();
         await expect(page).toHaveURL(/\/$/);
         await page.waitForTimeout(500);
@@ -616,8 +591,10 @@ test.describe("browsing by vibe", () => {
             "crowd",
         ]);
         await expect(sheet(page).locator(".tile").first()).toHaveAccessibleName(
-            "all recipes 7 recipes every vibe at once.",
+            "all recipes 8 recipes every vibe at once.",
         );
+        // Steak night and two recipes.
+        await expect(sheet(page).locator(".tile").nth(1)).toHaveAccessibleName(/^bougie 3 recipes/);
         await expect(sheet(page).locator(".tile").nth(2)).toHaveAccessibleName(/^instant 1 recipe a packet/);
         const photos = await sheet(page)
             .locator("img")

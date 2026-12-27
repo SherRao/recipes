@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -27,14 +27,16 @@ test.describe("all recipes", () => {
                 ]),
             );
     const GROUPS = [
-        [BOUGIE, ["Pan-seared steak"]],
+        [BOUGIE, ["Steak night", "Pan-seared steak"]],
         [expect.stringContaining("instant food"), ["Shin ramyun, but fancy"]],
         [NO_COOK, ["Cucumber and tomato salad", "Chimichurri"]],
         [expect.stringContaining("mid"), ["Mapo tofu", "Restaurant mash"]],
         [CROWD, ["Crispy smashed potatoes"]],
     ];
 
-    test("groups every listed recipe by category under its chips, with all recipes current", async ({ page }) => {
+    test("groups every listed recipe and meal by category under its chips, with all recipes current", async ({
+        page,
+    }) => {
         await page.goto("/recipes");
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("all recipes");
         await expect(page.locator(".intro p")).toHaveText(
@@ -52,9 +54,11 @@ test.describe("all recipes", () => {
         expect(await groups(page)).toEqual(GROUPS);
     });
 
-    test("lists every recipe once, under its main category, and hides plain steamed rice", async ({ page }) => {
+    test("lists every recipe and meal once, under its main category, and hides plain steamed rice", async ({
+        page,
+    }) => {
         await page.goto("/recipes");
-        await expect(cardNames(page)).toHaveCount(7);
+        await expect(cardNames(page)).toHaveCount(8);
         await expect(cardNames(page).filter({ hasText: "Pan-seared steak" })).toHaveCount(1);
         await expect(page.getByText("Plain steamed rice")).toHaveCount(0);
         // Category pages still list their extra recipes: steak is bougie's and also crowd's.
@@ -105,7 +109,7 @@ test.describe("the chips", () => {
         await chips(page).getByRole("link", { name: "bougie" }).click();
         await expect(page).toHaveURL(/\/categories\/bougie$/);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(BOUGIE);
-        await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+        await expect(cardNames(page)).toHaveText(["Steak night", "Pan-seared steak", "Restaurant mash"]);
         await expect(chips(page).getByRole("link", { name: "bougie" })).toHaveAttribute("aria-current", "page");
         await expect(chips(page).getByRole("link", { name: "all recipes" })).not.toHaveAttribute("aria-current");
 
@@ -122,7 +126,7 @@ test.describe("the chips", () => {
             await page.goto("/recipes");
             await chips(page).getByRole("link", { name: "bougie" }).click();
             await expect(page).toHaveURL(/\/categories\/bougie$/);
-            await expect(cardNames(page)).toHaveText(["Pan-seared steak", "Restaurant mash"]);
+            await expect(cardNames(page)).toHaveText(["Steak night", "Pan-seared steak", "Restaurant mash"]);
         });
     });
 
@@ -294,6 +298,28 @@ test.describe("recipe cards", () => {
                 .getByRole("img");
         await expect(img("Mapo tofu")).toHaveCSS("object-position", "42% 46%");
         await expect(img("Restaurant mash")).toHaveCSS("object-position", "50% 50%");
+    });
+});
+
+test.describe("meal cards", () => {
+    test("Steak night's: marked as a meal, its own photo, its dishes, time and cost, and its page", async ({
+        page,
+    }) => {
+        await page.goto("/categories/bougie");
+        const card = page.locator(".card:visible").first();
+        await expect(card.getByRole("heading", { level: 2 })).toHaveText("Steak night");
+        await expect(card.getByRole("img")).toHaveAttribute("alt", /^Steak night as I plate it/);
+        await expect(card.getByRole("img")).toHaveAttribute("src", /steak-night\.webp/);
+        await expect(card.locator(".card-plate")).toHaveText(
+            "pan-seared steak, restaurant mash, seared mixed veg and dijon-worcestershire pan sauce",
+        );
+        await expect(card.locator(".meta > *")).toHaveText(["meal", "bougie", "1 hr 40 min", "$$mid-priced"]);
+        await expect(card.getByRole("link")).toHaveAttribute("href", "/meals/steak-night");
+    });
+
+    test("only meals are marked as meals", async ({ page }) => {
+        await page.goto("/recipes");
+        await expect(page.locator(".card-kind")).toHaveCount(1);
     });
 });
 
