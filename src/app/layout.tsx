@@ -37,7 +37,8 @@ export const viewport: Viewport = {
 const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>) => {
     const name = typeset(await getSiteName());
     return (
-        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`}>
+        // The home page's intro sets an attribute here before hydration.
+        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`} suppressHydrationWarning>
             <body>
                 <a className="skip" href="#main">
                     skip to the food

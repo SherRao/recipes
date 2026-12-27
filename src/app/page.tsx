@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HomeBox } from "@/components/home/HomeBox";
 import { HomeShell, Settle } from "@/components/home/HomeShell";
+import { Intro } from "@/components/home/Intro";
 import { Loop } from "@/components/home/Loop";
 import { ScreenLink, Snapping } from "@/components/home/Screens";
 import { ScrollHint } from "@/components/home/ScrollHint";
@@ -74,6 +75,7 @@ const FirstScreen = async () => {
     }));
     return (
         <section className="first" aria-labelledby="home-h">
+            {dishes.length > 0 && <Intro />}
             <div className="ask-col">
                 <h1 id="home-h">{typeset(site.headline)}</h1>
                 <p className="lede">

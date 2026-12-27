@@ -720,7 +720,8 @@
         --turn: 0 !important;
     }
 
-    .plate {
+    .plate,
+    .track::before {
         --d: calc(23 / 77 * 100cqi);
     }
 
@@ -863,6 +864,114 @@
 @media (max-width: 699px) {
     .home {
         --top: 64px;
+    }
+}
+
+/*
+ * ---------- the intro (add-home-intro) ----------
+ * data-intro on <html> is gather, fan, then done (home/intro.ts, Intro.tsx): the dishes stack in the middle as their
+ * photos arrive, then the ring unwinds into the loop. .plate's transform only ever goes from the middle to its place,
+ * so the loop can take it over: size, offset and turn use the separate properties, on the link inside and the track.
+ */
+[data-intro] {
+    --stack: 1.15;
+    /* The same as in Intro.tsx. */
+    --land: 180ms var(--ease-out);
+    --fan: 680ms cubic-bezier(0.4, 0, 0.1, 1);
+}
+
+/* Off at the end too, or it would play then. */
+[data-intro] .plate a {
+    animation: none;
+}
+
+[data-intro="gather"] .track {
+    rotate: -150deg;
+}
+
+[data-intro="gather"] .plate {
+    transform: translate(0, 0);
+}
+
+/* Fanned a little, like a hand of plates, so the stack shows it's several. */
+[data-intro="gather"] .plate a {
+    opacity: 0;
+    scale: calc(var(--stack) * 0.92);
+    translate: calc(sin(var(--i) * 45deg) * var(--d) * 0.12) calc(cos(var(--i) * 45deg) * var(--d) * -0.12);
+}
+
+[data-intro="gather"] .plate[data-landed] a {
+    opacity: 1;
+    scale: var(--stack);
+    transition:
+        opacity var(--land),
+        scale var(--land);
+}
+
+/* The empty dish, until the first photo has faded in over it. */
+[data-intro="gather"] .track::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: var(--tile);
+    box-shadow: 0 0 0 1px var(--line);
+    translate: -50% -50%;
+    scale: var(--stack);
+}
+
+[data-intro="gather"] .track:has([data-landed])::before {
+    opacity: 0;
+    transition: opacity 0s 180ms;
+}
+
+/* A dish that swings past the window's edge doesn't widen the page. */
+[data-intro="fan"] {
+    overflow-x: hidden;
+}
+
+[data-intro="fan"] .track {
+    transition: rotate var(--fan);
+}
+
+[data-intro="fan"] .plate {
+    transition: transform var(--fan);
+}
+
+[data-intro="fan"] .plate a {
+    transition:
+        scale var(--fan),
+        translate var(--fan),
+        opacity 120ms linear;
+}
+
+/* A press ends the intro; it doesn't open a moving dish. */
+:is([data-intro="gather"], [data-intro="fan"]) .plate {
+    pointer-events: none;
+}
+
+/* On narrow screens only the name inside the circle makes way, as the stack sits on it. */
+[data-intro="gather"] .front {
+    opacity: 0;
+}
+
+[data-intro="fan"] .front {
+    transition: opacity 260ms ease 340ms;
+}
+
+/* Opacity, so nothing moves and screen readers still read it all. */
+@media (min-width: 861px) {
+    [data-intro="gather"] :is(.top, .ask-col, .hint, .about, .foot) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    [data-intro="fan"] :is(.top, .ask-col, .hint, .about, .foot) {
+        pointer-events: none;
+        transition: opacity 260ms ease 340ms;
     }
 }
 
