@@ -66,7 +66,7 @@ export const DishCard = ({
     const { details } = dish;
     const category = mainCategory(dish, categories);
     return (
-        <article className="item card" data-kind={dish.kind}>
+        <article className="item card">
             <div className="clip">
                 <PhotoCrop photo={dish.photo} sizes={CARD_SIZES} load={eager ? "eager" : "lazy"} />
             </div>

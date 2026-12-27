@@ -85,7 +85,7 @@ const Inset = ({ inset, moves }: { inset: Shown | null; moves: boolean }) => {
     return (
         <>
             {leaving && (
-                <span className="inset" style={place(leaving)} data-leaving="">
+                <span className="inset" style={place(leaving)}>
                     <span ref={ghost} className="inset-pic">
                         <PhotoCrop photo={leaving.photo} sizes={INSET_SIZES} load="eager" decorative />
                     </span>

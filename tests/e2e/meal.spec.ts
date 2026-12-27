@@ -187,7 +187,6 @@ test.describe("swapping", () => {
     test("the fixed steak and veg offer no choice of dish", async ({ page }) => {
         await openMeal(page);
         await expect(plateLine(page).getByRole("button")).toHaveText(["mash", "dijon sauce"]);
-        await expect(menu(page, "Main")).toHaveCount(0);
         await expect(page.locator('.menu[aria-label="Main"], .menu[aria-label="Veg"]')).toHaveCount(0);
     });
 
@@ -326,7 +325,7 @@ test.describe("the dishes", () => {
         // After the recipe's own lines, and no drippings line.
         await expect(lines.nth(-2)).toHaveText(/^1\stsp dijon mustard, added for Steak night$/);
         await expect(lines.nth(-1)).toHaveText(/^1\stsp worcestershire sauce, added for Steak night$/);
-        await expect(page.locator(".ing")).not.toContainText(["drippings"]);
+        await expect(page.locator(".ing li").filter({ hasText: "drippings" })).toHaveCount(0);
         await expect(shopping(page).filter({ hasText: "dijon mustard" })).toHaveCount(1);
         await expect(shopping(page).filter({ hasText: "worcestershire sauce" })).toContainText("3 tsp");
     });
@@ -351,7 +350,9 @@ test("the servings word offers 1 to 8 and scales each dish from its own serves",
     await item(page, "Servings", "4").click();
     await expect(potatoes).toContainText("900 g");
     await expect(oil).toContainText("4 tbsp");
-    await expect(dish(page, "Seared mixed veg").locator("ins").locator("xpath=../..").first()).toContainText("2 tsp");
+    await expect(dish(page, "Seared mixed veg").locator(".ing li").filter({ hasText: "dijon mustard" })).toContainText(
+        "2 tsp",
+    );
     await expect(live(page)).toHaveText("Showing Normal, 4 servings.");
 });
 
@@ -536,7 +537,8 @@ test.describe("the photo", () => {
         // And one moved aside by another swap doesn't glide.
         await openMeal(page, `${MEAL}?with=gochujang-glaze`);
         await spot(page, "starch").click();
-        for (const a of await animated(page, "Starch", "Plain steamed rice")) expect(a.properties).toEqual(["opacity"]);
+        const fades = { on: "photo", duration: 160, properties: ["opacity"] };
+        expect(await animated(page, "Starch", "Plain steamed rice")).toEqual([fades, fades]);
     });
 
     test("a shared address shows its insets without animating them", async ({ page }) => {
