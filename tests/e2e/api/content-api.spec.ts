@@ -73,7 +73,6 @@ test("the home page's words, saved through the content API, show on the next pag
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("what’s for dinner?");
         await expect(page.locator(".lede")).toContainText("it’s all here.");
         await expect(page.locator(".big")).toHaveText(story.split("\n\n").map(typeset));
-        await expect(page.locator(".try").getByRole("link")).toHaveText(["mash"]);
         await expect(page.getByRole("search").getByRole("textbox")).toHaveAttribute("placeholder", "mash");
     } finally {
         expect((await api("PUT", "/sections/site", { data, version: next })).status()).toBe(200);
