@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { sign, type RevisionsPage, type SectionRead } from "../../../src/lib/admin-contract";
 import { typeset } from "../../../src/content/typeset";
 import type { Recipe, Site } from "../../../src/content/types";

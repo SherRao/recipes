@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMotion } from "@/components/dish/browser";
 import { PhotoCrop } from "@/components/dish/PhotoCrop";
 import type { Photo } from "@/content/types";
+import { introPlaying, subscribeIntro } from "@/home/intro";
 import { pointAt, topDish, turnsToward, type LoopBox } from "@/home/loop-path";
 import { useHome } from "./HomeShell";
 
@@ -20,12 +21,13 @@ const DRAG_FROM = 6;
  * Today's picks, evenly spaced on one loop that turns slowly: round the search on wide screens, a circle under it on
  * narrow ones, with the dish at the top named in the middle. home.css places them; the script takes over from there,
  * writing only transforms (redesign-home-page design.md Decision 5). It stops under a pointer or keyboard focus, and
- * turns when dragged.
+ * turns when dragged. It waits for the intro, which leaves the dishes where home.css puts them.
  */
 export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
     const { mode } = useHome();
     const motion = useMotion();
-    const running = motion && mode === "idle";
+    const waiting = useSyncExternalStore(subscribeIntro, introPlaying, () => true);
+    const running = motion && !waiting && mode === "idle";
     const [top, setTop] = useState(0);
     const loop = useRef<HTMLElement>(null);
     const track = useRef<HTMLUListElement>(null);

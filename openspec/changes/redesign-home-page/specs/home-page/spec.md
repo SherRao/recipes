@@ -55,7 +55,7 @@ The first screen SHALL show a small "scroll for the story" link that goes away o
 
 ### Requirement: Today's picks float around the search
 
-The first screen SHALL show up to eight recipes' photos, each linking to its dish page, moving slowly in one evenly spaced loop, captioned "top picks". The picks and their order SHALL follow the date in the site's timezone, so readers see the same ones on a given day; after midnight the new day's SHALL appear within about an hour. They SHALL be taken only from recipes listed in a category, without repeats. Dishes SHALL NOT cover the headline, the box or the controls, before or after scripts run.
+The first screen SHALL show up to eight recipes' photos, each linking to its dish page, moving slowly in one evenly spaced loop, captioned "top picks". The picks and their order SHALL follow the date in the site's timezone, so readers see the same ones on a given day; after midnight the new day's SHALL appear within about an hour. They SHALL be taken only from recipes listed in a category, without repeats. Dishes SHALL NOT cover the headline, the box or the controls, before or after scripts run, except while the arrival intro (`home-intro`, in `add-home-intro`) plays on a wide window, when the dishes pass behind them.
 
 #### Scenario: Next day
 

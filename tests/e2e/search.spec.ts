@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 /*
  * Search on the home page (add-prompt-search, groups 10.1, 10.3 and 10.4), on fixtures with no API key, so every

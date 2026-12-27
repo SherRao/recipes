@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { type APIRequestContext } from "@playwright/test";
+import { expect, test } from "../test";
 import type { SectionRead } from "../../../src/lib/admin-contract";
 import type { Category, Meal } from "../../../src/content/types";
 import { callApi } from "./content-api";
