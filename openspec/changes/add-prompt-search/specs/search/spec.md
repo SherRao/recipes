@@ -276,7 +276,7 @@ A request of one or two words that all match a recipe or meal name, a category n
 
 ### Requirement: Keyword search is the fallback
 
-When the AI is turned off, not configured, slower than its time limit, failing, refuses, gives an unusable answer, or is over a limit, the site SHALL answer with keyword search over names, category names and ingredients, recognize level names, category names, cost words and times written as numbers. When the AI was expected but not used, the answer SHALL say the results are plain matches.
+When the AI is turned off, not configured, slower than its time limit, failing, refuses, gives an unusable answer, is over a limit, or the stores that enforce the limits can't be reached, the site SHALL answer with keyword search over names, category names and ingredients, recognize level names, category names, cost words and times written as numbers. When the AI was expected but not used, the answer SHALL say the results are plain matches.
 
 #### Scenario: AI times out
 
@@ -316,6 +316,11 @@ Each visitor SHALL be limited to a set number of AI-interpreted searches per min
 - **WHEN** a visitor makes more AI-interpreted searches in a minute than the limit allows
 - **THEN** the extra searches get keyword results with a note to try again shortly
 
+#### Scenario: Not about food
+
+- **WHEN** the AI answers that a request isn't about food and gives no filters
+- **THEN** the reader gets keyword results with no note that smart search was unavailable
+
 ### Requirement: Daily AI use is capped
 
 Search SHALL stop making AI requests for the rest of the day (UTC) once the day's AI requests or estimated spend reach their configured caps, and SHALL use keyword search until then. Spend SHALL be counted from each response's reported token usage.
@@ -353,14 +358,14 @@ A home page address that holds a request or filters SHALL ask search engines not
 - **WHEN** a crawler reads `/`
 - **THEN** it may index it
 
-### Requirement: Search works without JavaScript
+### Requirement: Without JavaScript, search points to all recipes
 
-Without JavaScript, submitting the search box SHALL show the answer line, the filters in use, the pick and what else fits, and each filter SHALL be a link to the same search without it.
+Without JavaScript, the home page SHALL say that search needs it and link to `/recipes`, on `/` and on search addresses alike. No answer is required without JavaScript.
 
 #### Scenario: Scripts blocked
 
-- **WHEN** a reader with JavaScript off searches "bougie recipes that i can make in 30 mins"
-- **THEN** they see the line, the pick, the other results and the filters, and following a filter's link removes it
+- **WHEN** a reader with JavaScript off opens the home page or submits a search
+- **THEN** they see a link to all recipes at `/recipes`
 
 ### Requirement: Search is accessible
 

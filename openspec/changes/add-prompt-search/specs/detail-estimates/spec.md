@@ -40,12 +40,17 @@ Estimates SHALL be stored outside the content sections, so making or replacing t
 
 ### Requirement: Estimates follow the recipe they were made for
 
-Each estimate SHALL be tied to a fingerprint of what it was made from. When a recipe's text or owner-entered details change, its old estimates SHALL stop being shown and new ones SHALL be made. Estimates for removed recipes SHALL NOT be shown.
+Each estimate SHALL be tied to a fingerprint of what it was made from. When a recipe's text or owner-entered details change (other than by confirming one of its estimates), its old estimates SHALL stop being shown and new ones SHALL be made. Estimates for removed recipes SHALL NOT be shown.
 
 #### Scenario: Recipe rewritten
 
 - **WHEN** the owner changes mapo tofu's steps and saves
 - **THEN** its old estimates are no longer shown, and new ones are made from the new steps
+
+#### Scenario: Confirming one of several
+
+- **WHEN** rice has estimated total time and cost and the owner confirms only the time
+- **THEN** the cost stays shown as the same estimate, and no new estimate is requested for it
 
 #### Scenario: Unrelated edit
 
@@ -100,7 +105,7 @@ Wherever a detail is shown (dish pages, recipe and meal cards, and the answer's 
 
 ### Requirement: New estimates go live without a deploy
 
-After estimates are stored, the next load of every page and search that shows those details SHALL show them, without a build or deploy.
+After the run that follows a save or confirmation stores estimates, the next load of every page and search that shows those details SHALL show them, without a build or deploy. Estimates stored by the one-off backfill script MAY first appear with the next deployment.
 
 #### Scenario: Estimate lands
 
