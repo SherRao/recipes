@@ -1,9 +1,10 @@
 import { parseToken } from "@/content/schema";
 import type { Chosen } from "@/content/types";
+import type { DetailField } from "@/estimates/effective";
 import { chipMinutes, costChip } from "./address";
 import type { SearchFilters, SearchVocab } from "./filters";
 import { normalizeText, words } from "./normalize";
-import type { Combination, DetailField, IndexEntry } from "./search-index";
+import type { Combination, IndexEntry } from "./search-index";
 
 /*
  * Matching, ranking and relaxing (add-prompt-search design.md Decisions 5 and 6). Pure code over the index: the same

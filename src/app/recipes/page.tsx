@@ -4,6 +4,7 @@ import { Gallery } from "@/components/gallery/Gallery";
 import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
 import { gallery, listedCategories } from "@/content/select";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
 
 const TITLE = "all recipes";
 
@@ -32,12 +33,13 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
 /** Everything listed in a category, grouped by the owner's categories (redesign-home-page). */
 const AllRecipesPage = async () => {
-    const [site, categories, scales, recipes, meals] = await Promise.all([
+    const [site, categories, scales, recipes, meals, estimates] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
         getMeals(),
+        getEstimates(),
     ]);
     return (
         <main id="main" tabIndex={-1}>
@@ -48,7 +50,7 @@ const AllRecipesPage = async () => {
                 </p>
             </section>
             <CategoryChips categories={listedCategories(categories, [...meals, ...recipes])} />
-            <Gallery categories={categories} recipes={recipes} meals={meals} scales={scales} />
+            <Gallery categories={categories} recipes={recipes} meals={meals} scales={scales} estimates={estimates} />
         </main>
     );
 };

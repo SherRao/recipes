@@ -1,17 +1,25 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { contentTag, getCategories, getRecipes, getScales } from "@/content";
-import { defaultLevels, everyCombination, resolveDetails, scalesOf, shownLines } from "@/content/scales";
-import type { Category, Chosen, Details, Photo, Recipe, Scale } from "@/content/types";
+import { contentTag, getCategories, getMeals, getRecipes, getScales } from "@/content";
+import {
+    defaultPlate,
+    dishesOf,
+    mealServes,
+    plateDishes,
+    plateRecipes,
+    plateScales,
+    usableMeal,
+} from "@/content/meals";
+import { defaultLevels, everyCombination, scalesOf, shownLines } from "@/content/scales";
+import type { Category, Chosen, Details, Meal, Photo, Recipe, Scale } from "@/content/types";
+import { ESTIMATES_TAG, getEstimates } from "@/estimates";
+import { effectiveDetails, effectiveMealDetails, type DetailField, type Estimates } from "@/estimates/effective";
 import { normalizeText } from "./normalize";
 
 /*
- * The search index (add-prompt-search design.md Decision 5): one entry per recipe (and, once add-meals lands, per
- * meal), with every level combination's shown ingredients and details worked out ahead, so matching a search is a
+ * The search index (add-prompt-search design.md Decision 5): one entry per recipe and per meal (its default plate),
+ * with every level combination's shown ingredients and details worked out ahead, so matching a search is a
  * pure pass over plain data.
  */
-
-/** The details search filters on, besides serves. */
-export type DetailField = "totalMinutes" | "handsOnMinutes" | "cost" | "travelsWell" | "holdsHours";
 
 /** One version of an entry: its levels, the ingredients it shows and its details at those levels. */
 export type Combination = {
@@ -70,52 +78,108 @@ const categoryNames = (slugs: string[], categories: Category[]) =>
         return c ? [normalizeText(c.name), normalizeText(c.short)] : [];
     });
 
-const recipeEntry = (recipe: Recipe, position: number, categories: Category[], scales: Scale[]): IndexEntry => {
-    const used = scalesOf(recipe, scales);
+/** What a recipe and a meal share: their words, and their place among the categories. */
+const listing = (item: Recipe | Meal, position: number, categories: Category[]) => {
     // Lenient like the pages: a main category that doesn't exist reads as none.
-    const main = categories.findIndex((c) => c.slug === recipe.category);
+    const main = categories.findIndex((c) => c.slug === item.category);
     const slugs =
-        main === -1 ? [] : [recipe.category, ...recipe.alsoIn.filter((s) => categories.some((c) => c.slug === s))];
-    const combinations = combinationsOf(used).map((levels, i) => ({
-        levels,
-        isDefault: i === 0,
-        ingredients: shownLines(recipe.ingredients, levels).map((line) => normalizeText(line.item)),
-        details: resolveDetails(recipe, levels),
-        // TODO(add-prompt-search 2.2, 2.3): fill blank details from current estimates through `effectiveDetails`,
-        // marking them here, and tag the index `estimates`.
-        estimated: [],
-    }));
+        main === -1 ? [] : [item.category, ...item.alsoIn.filter((s) => categories.some((c) => c.slug === s))];
     return {
-        kind: "recipe",
-        slug: recipe.slug,
-        name: recipe.name,
-        photo: recipe.photo,
-        category: main === -1 ? undefined : recipe.category,
+        slug: item.slug,
+        name: item.name,
+        photo: item.photo,
+        category: main === -1 ? undefined : item.category,
         categories: slugs,
-        nameText: normalizeText(recipe.name),
+        nameText: normalizeText(item.name),
         categoryText: categoryNames(slugs, categories),
         categoryRank: main === -1 ? Number.MAX_SAFE_INTEGER : main,
         position,
-        scales: used.map((s) => s.id),
-        combinations,
     };
 };
 
-export type IndexContent = { categories: Category[]; scales: Scale[]; recipes: Recipe[] };
+export type IndexContent = {
+    categories: Category[];
+    scales: Scale[];
+    recipes: Recipe[];
+    meals?: Meal[];
+    /** Current estimates, for the details the owner left blank. */
+    estimates?: Estimates;
+};
+
+const recipeEntry = (
+    recipe: Recipe,
+    position: number,
+    { categories, scales, estimates = {} }: IndexContent,
+): IndexEntry => {
+    const used = scalesOf(recipe, scales);
+    return {
+        kind: "recipe",
+        ...listing(recipe, position, categories),
+        scales: used.map((s) => s.id),
+        combinations: combinationsOf(used).map((levels, i) => ({
+            levels,
+            isDefault: i === 0,
+            ingredients: shownLines(recipe.ingredients, levels).map((line) => normalizeText(line.item)),
+            ...effectiveDetails(recipe, levels, estimates[recipe.slug]),
+        })),
+    };
+};
+
+/**
+ * A meal's default plate. Its scales are those of the dishes on that plate, not of every option, so a level filter
+ * can't match a meal that doesn't show it. Null for a meal with no dishes left.
+ */
+const mealEntry = (
+    stored: Meal,
+    position: number,
+    { categories, scales, recipes, estimates = {} }: IndexContent,
+): IndexEntry | null => {
+    const meal = usableMeal(stored, recipes);
+    const dishes = dishesOf(meal, recipes);
+    const plate = defaultPlate(meal);
+    const count = plateRecipes(meal, plate, dishes).length;
+    if (!count) return null;
+    const used = plateScales(meal, plate, dishes, scales);
+    const serves = mealServes(meal, dishes);
+    return {
+        kind: "meal",
+        ...listing(meal, position, categories),
+        scales: used.map((s) => s.id),
+        combinations: combinationsOf(used).map((levels, i) => {
+            const { details, estimated } = effectiveMealDetails(meal, plate, levels, dishes, estimates);
+            return {
+                levels,
+                isDefault: i === 0,
+                ingredients: plateDishes(meal, plate, dishes, levels, serves).flatMap((dish) =>
+                    dish.lines.filter((line) => !line.skipped).map((line) => normalizeText(line.item)),
+                ),
+                details: { ...details, serves },
+                estimated,
+            };
+        }),
+        dishes: count,
+    };
+};
 
 /** Builds the index from content. Pure, for the tests; pages use `getSearchIndex`. */
-export const buildSearchIndex = ({ categories, scales, recipes }: IndexContent): IndexEntry[] => [
-    ...recipes.map((r, i) => recipeEntry(r, i, categories, scales)),
-    // TODO(add-meals): add each meal's default plate (add-prompt-search 6.1): scales the union of its dishes',
-    // ingredients each dish's shown lines with the meal's skips and adds, and details from add-meals' worked-out
-    // meal details, reusing add-meals' functions. Tag the index `content:meals` too.
+export const buildSearchIndex = (content: IndexContent): IndexEntry[] => [
+    ...content.recipes.map((r, i) => recipeEntry(r, i, content)),
+    ...(content.meals ?? []).flatMap((m, i) => mealEntry(m, i, content) ?? []),
 ];
 
-/** The index through the Next.js cache, kept until a save to any section it reads expires it. */
-export const getSearchIndex = async (): Promise<IndexEntry[]> => {
+/** The estimates are passed in, so an index made while they couldn't be read is never the one kept for later. */
+const build = async (estimates: Estimates): Promise<IndexEntry[]> => {
     "use cache";
-    cacheTag(contentTag("recipes"), contentTag("categories"), contentTag("scales"));
+    cacheTag(contentTag("recipes"), contentTag("meals"), contentTag("categories"), contentTag("scales"), ESTIMATES_TAG);
     cacheLife("max");
-    const [categories, scales, recipes] = await Promise.all([getCategories(), getScales(), getRecipes()]);
-    return buildSearchIndex({ categories, scales, recipes });
+    const [categories, scales, recipes, meals] = await Promise.all([
+        getCategories(),
+        getScales(),
+        getRecipes(),
+        getMeals(),
+    ]);
+    return buildSearchIndex({ categories, scales, recipes, meals, estimates });
 };
+
+/** The index through the Next.js cache, kept until a save to any section it reads, or a new estimate, expires it. */
+export const getSearchIndex = async () => build(await getEstimates());

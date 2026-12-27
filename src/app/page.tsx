@@ -15,10 +15,11 @@ import { Heard, Relax, Say } from "@/components/search/Answer";
 import { Finds } from "@/components/search/Finds";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
 import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
-import { formatCost, formatMinutes } from "@/content/format";
-import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
-import type { Details } from "@/content/types";
+import { defaultLevels, scalesOf } from "@/content/scales";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
+import { detailText } from "@/estimates/detail-text";
+import { effectiveDetails } from "@/estimates/effective";
 import { getTodaysPicks } from "@/home/picks";
 import { vibes } from "@/home/vibes";
 import { getAiSettings } from "@/lib/ai";
@@ -49,30 +50,25 @@ export const generateMetadata = async ({ searchParams }: { searchParams: Params 
     };
 };
 
-const formatDetails = (d: Details) =>
-    [d.totalMinutes !== undefined && formatMinutes(d.totalMinutes), d.cost !== undefined && formatCost(d.cost)]
-        .filter(Boolean)
-        .join(" · ");
-
 /**
  * The first screen (redesign-home-page): the question, the box, "browse by vibe" and today's picks round them. Once
  * something's asked only the box and "browse by vibe" stay, at the top (home.css); the heading is still the page's h1.
  */
 const FirstScreen = async () => {
-    const [site, categories, scales, recipes, meals, picks] = await Promise.all([
+    const [site, categories, scales, recipes, meals, picks, estimates] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
         getMeals(),
         getTodaysPicks(),
+        getEstimates(),
     ]);
-    const dishes = picks.map((r) => ({
-        slug: r.slug,
-        name: typeset(r.name),
-        details: formatDetails(resolveDetails(r, defaultLevels(scalesOf(r, scales)))),
-        photo: r.photo,
-    }));
+    const dishes = picks.map((r) => {
+        const shown = effectiveDetails(r, defaultLevels(scalesOf(r, scales)), estimates[r.slug]);
+        const details = [detailText("totalMinutes", shown), detailText("cost", shown)].flatMap((d) => d?.text ?? []);
+        return { slug: r.slug, name: typeset(r.name), details: details.join(" · "), photo: r.photo };
+    });
     return (
         <section className="first" aria-labelledby="home-h">
             {dishes.length > 0 && <Intro />}
@@ -86,6 +82,11 @@ const FirstScreen = async () => {
                 </p>
                 <div className="controls">
                     <HomeBox asks={site.asks} />
+                    <noscript>
+                        <p className="no-js">
+                            search needs javascript. <Link href="/recipes">see all recipes</Link>
+                        </p>
+                    </noscript>
                     <VibeSheet>
                         <VibeTiles vibes={vibes(categories, recipes, meals)} />
                     </VibeSheet>
@@ -107,7 +108,8 @@ const WhyThisExists = async () => {
     return <Story story={story} />;
 };
 
-const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);
+/** Results include meals, so it doesn't say recipes. */
+const countLabel = (n: number) => (n === 1 ? "1 fits." : n ? `${n} fit.` : "none fit.");
 
 /** The answer (add-prompt-search Decision 14): the line, how the request was read, the pick, then what else fits. */
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {

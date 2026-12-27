@@ -9,7 +9,6 @@ import {
     dishesOf,
     formatShoppingAmounts,
     mealAnnouncement,
-    mealDetails,
     mealServes,
     mealTitleParts,
     nudge,
@@ -35,6 +34,7 @@ import { noteFor, scalesOf, shownLines } from "@/content/scales";
 import { typeset } from "@/content/typeset";
 import type { Category, Meal, Recipe, Scale } from "@/content/types";
 import { servingsRange, writeVersion } from "@/content/version";
+import { effectiveMealDetails, type Estimates } from "@/estimates/effective";
 import { replaceSearch, useHydrated, useSearch } from "./browser";
 import { Bar, MenuButton, useMenus } from "./menus";
 import { DetailsLine, Ingredients, Kicker, LevelNotes, Steps, StoryText, type ShownLine } from "./parts";
@@ -53,6 +53,8 @@ type Props = {
     category: Pick<Category, "slug" | "short"> | null;
     /** Its photo's size, or null if it couldn't be read. */
     photoSize: PhotoSize | null;
+    /** Its recipes' current estimated details. */
+    estimates: Estimates;
 };
 
 /** A sentence with the owner's words typeset. */
@@ -66,7 +68,7 @@ const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * menu. The address holds the whole choice, so everything on screen is worked out from it: the default plate first
  * (the prerendered page), then the address's once hydrated.
  */
-export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) => {
+export const MealView = ({ meal, recipes, scales, category, photoSize, estimates }: Props) => {
     const hydrated = useHydrated();
     const search = useSearch();
     const dishes = useMemo(() => dishesOf(meal, recipes), [meal, recipes]);
@@ -85,7 +87,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
     const title = typesetParts(mealTitleParts(meal, plate, dishes, used, chosen, serves));
     const line = typesetParts(plateLineParts(meal, plate, dishes));
     const nudged = nudge(meal, plate);
-    const details = mealDetails(meal, plate, chosen, dishes);
+    const details = effectiveMealDetails(meal, plate, chosen, dishes, estimates);
     const onPlate = plateDishes(meal, plate, dishes, chosen, serves);
     const plan = planSteps(meal, plate);
     const aspect = photoSize ? photoSize.width / photoSize.height : FALLBACK_ASPECT;
@@ -255,7 +257,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
             <div className="hero-grid">
                 <div className="hero-text">
                     <header className="hero">
-                        <Kicker category={category} details={details} />
+                        <Kicker category={category} shown={details} />
                         <h1 className="say" ref={menus.titleRef}>
                             <TitleSentence parts={title} word={hydrated ? word("title") : undefined} />
                         </h1>
@@ -318,7 +320,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
             </div>
 
             <div className="body">
-                <DetailsLine details={details} />
+                <DetailsLine shown={details} />
                 {plan.length > 0 && (
                     <section aria-labelledby="plan-h">
                         <h2 className="sec-h" id="plan-h">

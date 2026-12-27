@@ -9,6 +9,14 @@ export const formatMinutes = (minutes: number) => {
     return rest ? `${hours}${NBSP}hr ${rest}${NBSP}min` : `${hours}${NBSP}hr`;
 };
 
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** Minutes in whole words, for screen readers: "25 minutes", "1 hour 15 minutes". */
+export const speakMinutes = (minutes: number) => {
+    const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+    return [hours && count(hours, "hour"), (rest || !hours) && count(rest, "minute")].filter(Boolean).join(" ");
+};
+
 /** A cost tier as dollar signs. */
 export const formatCost = (cost: 1 | 2 | 3) => "$".repeat(cost);
 

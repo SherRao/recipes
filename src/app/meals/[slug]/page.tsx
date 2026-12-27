@@ -5,6 +5,7 @@ import { getCategories, getMeals, getPhotoSize, getRecipes, getScales } from "@/
 import { dishesOf, mealScales, usableMeal } from "@/content/meals";
 import { excerpt, findMeal, mainCategory } from "@/content/select";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
 
 /**
  * Every meal's slug, so known meals are prerendered. Cache Components fails the build on an empty list, so with no
@@ -41,11 +42,12 @@ export const generateMetadata = async ({ params }: PageProps<"/meals/[slug]">): 
  */
 const MealPage = async ({ params }: PageProps<"/meals/[slug]">) => {
     const { slug } = await params;
-    const [meals, recipes, categories, scales] = await Promise.all([
+    const [meals, recipes, categories, scales, estimates] = await Promise.all([
         getMeals(),
         getRecipes(),
         getCategories(),
         getScales(),
+        getEstimates(),
     ]);
     const stored = findMeal(slug, meals);
     if (!stored) notFound();
@@ -59,6 +61,7 @@ const MealPage = async ({ params }: PageProps<"/meals/[slug]">) => {
                 recipes={[...dishes.values()]}
                 scales={mealScales(meal, dishes, scales)}
                 category={category ? { slug: category.slug, short: category.short } : null}
+                estimates={Object.fromEntries(Object.entries(estimates).filter(([recipe]) => dishes.has(recipe)))}
                 photoSize={await getPhotoSize(meal.photo.src)}
             />
         </main>

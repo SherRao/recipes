@@ -17,10 +17,12 @@ const nonDefault = (levels: Chosen, vocab: SearchVocab) => {
     });
 };
 
-/** The dish page address for the version that matched: `/recipes/pan-seared-steak?richness=fat-ass`. */
+/**
+ * The dish page address for the version that matched: `/recipes/pan-seared-steak?richness=fat-ass`, or
+ * `/meals/steak-night`.
+ */
 export const resultHref = (match: Pick<Match, "entry" | "combination">, vocab: SearchVocab) => {
-    // TODO(add-meals): meals have their own dish page address.
-    const base = `/recipes/${match.entry.slug}`;
+    const base = `/${match.entry.kind}s/${match.entry.slug}`;
     const params = new URLSearchParams(nonDefault(match.combination.levels, vocab).map((x) => [x.scale.id, x.level]));
     const query = params.toString();
     return query ? `${base}?${query}` : base;

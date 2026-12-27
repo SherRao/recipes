@@ -1,11 +1,12 @@
-import { costLabel, formatCost, formatMinutes } from "@/content/format";
+import { formatHours } from "@/content/format";
 import type { Photo } from "@/content/types";
+import { detailText, estimateText, type DetailText } from "@/estimates/detail-text";
 import type { SearchFilters, SearchVocab } from "./filters";
 import type { Result } from "./match";
 import { resultHref, versionLabel } from "./results";
 
-/** One detail under a result's name. `spoken` is how it's read out when it's shown as signs. */
-export type FindDetail = { key: string; text: string; spoken?: string; hit: boolean };
+/** One detail under a result's name. `hit` marks what the search asked for, `estimated` an estimate. */
+export type FindDetail = DetailText & { key: string; hit: boolean; estimated?: boolean };
 
 /** A result as its card shows it, on the server for an answer and in the browser while typing. */
 export type Find = {
@@ -19,24 +20,27 @@ export type Find = {
     details: FindDetail[];
 };
 
-/** A result's details: time and cost, plus serves or travel when asked for. `hit` marks what the filters asked for. */
+/** A result's details: time and cost, plus serves or travel when asked for. */
 const detailsOf = (result: Result, filters: SearchFilters): FindDetail[] => {
-    const d = result.combination.details;
+    const shown = result.combination;
+    const { details: d, estimated } = shown;
     const out: FindDetail[] = [];
-    // TODO(add-prompt-search 2.2): mark the values in `result.combination.estimated` once estimates exist.
+    const add = (key: string, words: DetailText | null, hit: boolean, guess = false) =>
+        words && out.push({ key, ...words, hit, ...(guess && { estimated: true }) });
     if (result.entry.kind === "meal") {
-        out.push({ key: "kind", text: `meal, ${result.entry.dishes ?? 0} dishes`, hit: filters.kind === "meal" });
+        const dishes = result.entry.dishes ?? 0;
+        add("kind", { text: `meal, ${dishes} ${dishes === 1 ? "dish" : "dishes"}` }, filters.kind === "meal");
     }
-    if (d.totalMinutes !== undefined) {
-        out.push({ key: "time", text: formatMinutes(d.totalMinutes), hit: filters.maxTotalMinutes !== undefined });
-    }
-    if (d.cost !== undefined) {
-        const hit = filters.costMin !== undefined || filters.costMax !== undefined;
-        out.push({ key: "cost", text: formatCost(d.cost), spoken: costLabel(d.cost), hit });
-    }
-    if (filters.minServes !== undefined) out.push({ key: "serves", text: `serves ${d.serves}`, hit: true });
+    const time = filters.maxTotalMinutes !== undefined;
+    add("time", detailText("totalMinutes", shown), time, estimated.includes("totalMinutes"));
+    const cost = filters.costMin !== undefined || filters.costMax !== undefined;
+    add("cost", detailText("cost", shown), cost, estimated.includes("cost"));
+    if (filters.minServes !== undefined) add("serves", { text: `serves ${d.serves}` }, true);
     if (filters.travelsHours !== undefined && d.holdsHours !== undefined) {
-        out.push({ key: "travels", text: `travels ${d.holdsHours} hr`, hit: true });
+        const text = `travels ${d.holdsHours} hr`;
+        const guess = estimated.includes("holdsHours") || estimated.includes("travelsWell");
+        const words = guess ? estimateText(text, `travels about ${formatHours(d.holdsHours)}`) : { text };
+        add("travels", words, true, guess);
     }
     return out;
 };

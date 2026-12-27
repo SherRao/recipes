@@ -158,6 +158,17 @@
     cursor: pointer;
 }
 
+/* Only without scripts, which show the answer. */
+.no-js {
+    margin: 0;
+    color: var(--mute);
+}
+
+.no-js a {
+    color: var(--ink);
+    text-underline-offset: 0.22em;
+}
+
 .browse {
     display: inline-flex;
     align-items: center;

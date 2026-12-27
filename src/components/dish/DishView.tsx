@@ -5,11 +5,12 @@ import { Fragment, useMemo, useState } from "react";
 import { NBSP } from "@/content/format";
 import type { MealLink } from "@/content/meals";
 import { formatAmount } from "@/content/quantities";
-import { noteFor, resolveDetails, shownLines } from "@/content/scales";
+import { noteFor, shownLines } from "@/content/scales";
 import { titleParts } from "@/content/title";
 import { typeset } from "@/content/typeset";
 import type { Category, Recipe, Scale } from "@/content/types";
 import { readVersion, servingsRange, versionAnnouncement, writeVersion, type Version } from "@/content/version";
+import { effectiveDetails, type Estimate } from "@/estimates/effective";
 import { replaceSearch, useHydrated, useSearch } from "./browser";
 import { Bar, MenuButton, useMenus } from "./menus";
 import { DetailsLine, Ingredients, Kicker, LevelNotes, Steps, StoryText } from "./parts";
@@ -25,6 +26,8 @@ type Props = {
     category: Pick<Category, "slug" | "short"> | null;
     /** The meals that offer it, each address opening the meal with it picked. */
     partOf: MealLink[];
+    /** Its current estimated details, for the ones the owner left blank. */
+    estimate: Estimate | undefined;
 };
 
 /**
@@ -32,7 +35,7 @@ type Props = {
  * menus, the condensed bar that follows the reader, and the lines for the version on screen. It renders the default
  * version first (the prerendered page, a plain sentence without scripts), then reads the address once hydrated.
  */
-export const DishView = ({ recipe, scales, category, partOf }: Props) => {
+export const DishView = ({ recipe, scales, category, partOf, estimate }: Props) => {
     const hydrated = useHydrated();
     const search = useSearch();
     const base = recipe.details.serves;
@@ -47,7 +50,7 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
     const parts = titleParts(typeset(recipe.name), scales, chosen, serves).map((p) =>
         p.kind === "level" ? { ...p, text: typeset(p.text) } : p,
     );
-    const details = resolveDetails(recipe, chosen);
+    const shown = effectiveDetails(recipe, chosen, estimate);
 
     const menuId = (key: string) => `${recipe.slug}-menu-${key}`;
     const specs: MenuSpec[] = [
@@ -106,7 +109,7 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
             <div className="hero-grid">
                 <div className="hero-text">
                     <header className="hero">
-                        <Kicker category={category} details={details} />
+                        <Kicker category={category} shown={shown} />
                         <h1 className="say" ref={menus.titleRef}>
                             <TitleSentence parts={parts} word={hydrated ? word("title") : undefined} />
                         </h1>
@@ -134,7 +137,7 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
             </div>
 
             <div className="body">
-                <DetailsLine details={details} />
+                <DetailsLine shown={shown} />
                 <div className="recipe-cols">
                     <section aria-labelledby="ingredients-h">
                         <h2 className="sec-h" id="ingredients-h">

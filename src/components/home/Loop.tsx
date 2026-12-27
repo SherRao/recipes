@@ -9,7 +9,7 @@ import { introPlaying, subscribeIntro } from "@/home/intro";
 import { pointAt, topDish, turnsToward, type LoopBox } from "@/home/loop-path";
 import { useHome } from "./HomeShell";
 
-/** One dish of today's picks. `details` is its time and cost, like "30 min · $$". */
+/** One dish of today's picks. `details` is its time and cost, like "30 min · $$", with "~" on an estimate. */
 export type LoopDish = { slug: string; name: string; details: string; photo: Photo };
 
 /** Seconds for one lap. */
@@ -178,6 +178,7 @@ export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
                 <span className="hand">top picks</span>
                 <b>{dishes[top].name}</b>
                 <span>{dishes[top].details}</span>
+                {dishes[top].details.includes("~") && <span className="front-note">~ is our best guess</span>}
             </p>
         </section>
     );

@@ -149,6 +149,13 @@ main[tabindex="-1"]:focus {
     text-decoration: none;
 }
 
+/* What "~" means, on a page that shows an estimate. */
+.est-note {
+    margin: 32px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+}
+
 .foot {
     padding: 96px 0 132px;
     color: var(--mute);

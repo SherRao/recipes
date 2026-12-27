@@ -469,9 +469,9 @@ test.describe("matches while typing", () => {
         await box(page).pressSequentially("m");
         await expect(page.locator(".loop")).toBeVisible();
         await box(page).pressSequentially("ush", { delay: 30 });
-        await expect(found(page)).toHaveText(["Seared mixed veg", "Mapo tofu, healthy version"]);
-        await expect(page.locator(".typing-n")).toHaveText("2 matches");
-        await expect(page.locator("[aria-live]", { hasText: "2 matches" })).toBeAttached();
+        await expect(found(page)).toHaveText(["Steak night", "Seared mixed veg", "Mapo tofu, healthy version"]);
+        await expect(page.locator(".typing-n")).toHaveText("3 matches");
+        await expect(page.locator("[aria-live]", { hasText: "3 matches" })).toBeAttached();
         await expect(page.locator(".loop, .about, .hint").filter({ visible: true })).toHaveCount(0);
         await expect(box(page)).toBeFocused();
         await expect(page).toHaveURL(/\/$/);

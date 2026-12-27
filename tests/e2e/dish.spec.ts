@@ -47,13 +47,13 @@ test.describe("a recipe's dish page", () => {
         await expect(steps(page).first()).toContainText("Pat the steak bone dry");
     });
 
-    test("shows plain steamed rice with no category link, no time and a plain title", async ({ page }) => {
+    test("shows plain steamed rice with no category link and a plain title", async ({ page }) => {
         await page.goto(RICE);
         await ready(page);
         await expect(title(page)).toHaveText("Plain steamed rice, for 2.");
-        await expect(page.locator(".kick")).toHaveCount(0);
-        await expect(page.locator(".details")).toHaveCount(0);
-        await expect(page.getByText(/\bmin\b/)).toHaveCount(0);
+        // The owner gave it no time: the one shown is an estimate (estimates.spec.ts).
+        await expect(page.locator(".kick").getByRole("link")).toHaveCount(0);
+        await expect(page.locator(".kick")).toContainText("~25 min");
         await expect(ingredients(page)).toHaveCount(3);
         await expect(title(page).getByRole("button")).toHaveText(["2"]);
     });

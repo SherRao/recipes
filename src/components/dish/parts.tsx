@@ -1,21 +1,21 @@
 import Link from "next/link";
-import { costLabel, formatCost, formatHours, formatMinutes } from "@/content/format";
 import { levelNotes } from "@/content/scales";
 import { paragraphs } from "@/content/select";
 import { typeset } from "@/content/typeset";
-import type { Category, Chosen, Details, Recipe, Scale } from "@/content/types";
+import type { Category, Chosen, Recipe, Scale } from "@/content/types";
+import { Detail, EstimateNote, type ShownDetails } from "./Detail";
 
 /* The parts of a dish page that a recipe's and a meal's both show. */
 
 /** The muted line above the title: the main category's link, the time and the cost. Nothing when all are blank. */
 export const Kicker = ({
     category,
-    details,
+    shown,
 }: {
     category: Pick<Category, "slug" | "short"> | null;
-    details: Partial<Details>;
+    shown: ShownDetails;
 }) => {
-    if (!category && details.totalMinutes === undefined && details.cost === undefined) return null;
+    if (!category && shown.details.totalMinutes === undefined && shown.details.cost === undefined) return null;
     return (
         <p className="kick">
             {category && (
@@ -23,34 +23,36 @@ export const Kicker = ({
                     {typeset(category.short)}
                 </Link>
             )}
-            {details.totalMinutes !== undefined && <span>{formatMinutes(details.totalMinutes)}</span>}
-            {details.cost !== undefined && (
-                <span>
-                    <span aria-hidden="true">{formatCost(details.cost)}</span>
-                    <span className="sr-only">{costLabel(details.cost)}</span>
-                </span>
-            )}
+            <Detail field="totalMinutes" of={shown} />
+            <Detail field="cost" of={shown} />
         </p>
     );
 };
 
+/** The details the line above the title leaves out (it has time and cost). */
+const QUIET_FIELDS = ["handsOnMinutes", "travelsWell", "holdsHours"] as const;
+
 /**
- * The details the line above the title doesn't already say (it has time and cost), as one quiet line, or nothing when
- * they're all blank.
+ * The details the line above the title doesn't already say, as one quiet line, or nothing when they're all blank. Then
+ * what "~" means, if any detail on the page is an estimate.
  */
-export const DetailsLine = ({ details }: { details: Partial<Details> }) => {
-    const items = [
-        details.handsOnMinutes !== undefined && `${formatMinutes(details.handsOnMinutes)} hands-on`,
-        details.travelsWell && "travels well",
-        details.holdsHours !== undefined && `holds ${formatHours(details.holdsHours)}`,
-    ].filter(Boolean);
-    if (!items.length) return null;
+export const DetailsLine = ({ shown }: { shown: ShownDetails }) => {
+    const { details, estimated } = shown;
+    const any = details.handsOnMinutes !== undefined || details.travelsWell || details.holdsHours !== undefined;
+    // An estimate that a dish doesn't travel isn't said, so there's nothing to explain.
+    const marked = estimated.some((f) => f !== "travelsWell" || details.travelsWell);
+    if (!any && !marked) return null;
     return (
-        <p className="details">
-            {items.map((item, i) => (
-                <span key={i}>{item}</span>
-            ))}
-        </p>
+        <div className="details">
+            {any && (
+                <p>
+                    {QUIET_FIELDS.map((field) => (
+                        <Detail key={field} field={field} of={shown} />
+                    ))}
+                </p>
+            )}
+            {marked && <EstimateNote />}
+        </div>
     );
 };
 
