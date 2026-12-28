@@ -55,6 +55,59 @@ describe("the search index", () => {
         expect(entry("plain-steamed-rice").categoryRank).toBeGreaterThan(entry("chimichurri").categoryRank);
     });
 
+    it("indexes Steak night's default plate, at the levels its dishes use", () => {
+        const withMeals = buildSearchIndex({ ...content, meals: fixtures.meals.meals });
+        const night = withMeals.find((e) => e.slug === "steak-night")!;
+        expect(night).toMatchObject({ kind: "meal", dishes: 4, scales: ["richness"], categories: ["bougie"] });
+        // Gochujang glaze has a heat, but it isn't on the default plate.
+        expect(night.combinations.map((c) => c.levels)).toEqual([
+            { richness: "normal" },
+            { richness: "healthy" },
+            { richness: "fat-ass" },
+        ]);
+        expect(night.combinations[0]).toMatchObject({
+            details: { serves: 2, totalMinutes: 100, handsOnMinutes: 60, cost: 2 },
+            estimated: [],
+        });
+        expect(night.combinations[2].details).toMatchObject({ totalMinutes: 115, cost: 3 });
+        // The veg's own olive oil is skipped for this meal, and dijon added to it.
+        expect(night.combinations[0].ingredients).toContain("dijon mustard");
+    });
+
+    it("leaves out what a meal skips and lists what it adds", () => {
+        const [stored] = fixtures.meals.meals;
+        const veg = stored.slots.find((s) => s.id === "veg")!.options[0];
+        const only = { ...stored, slots: [{ ...stored.slots.find((s) => s.id === "veg")!, options: [veg] }] };
+        const [night] = buildSearchIndex({ ...content, recipes: content.recipes, meals: [only] }).filter(
+            (e) => e.kind === "meal",
+        );
+        expect(entry("seared-mixed-veg").combinations[0].ingredients).toContain("olive oil");
+        expect(night.combinations[0].ingredients).not.toContain("olive oil");
+        expect(night.dishes).toBe(1);
+    });
+
+    it("fills blanks from estimates, marked, and a meal's from its dishes'", () => {
+        const [stored] = fixtures.meals.meals;
+        const riced = {
+            ...stored,
+            slots: stored.slots.map((s) => ({
+                ...s,
+                options: s.options.map((o) => ({
+                    ...o,
+                    default: s.id === "starch" ? o.recipe === "plain-steamed-rice" : o.default,
+                })),
+            })),
+        };
+        const estimates = { "plain-steamed-rice": { totalMinutes: 25 } };
+        const index = buildSearchIndex({ ...content, meals: [riced], estimates });
+        const first = (slug: string) => index.find((e) => e.slug === slug)!.combinations[0];
+        expect(first("plain-steamed-rice")).toMatchObject({
+            details: { totalMinutes: 25 },
+            estimated: ["totalMinutes"],
+        });
+        expect(first("steak-night")).toMatchObject({ details: { totalMinutes: 80 }, estimated: ["totalMinutes"] });
+    });
+
     it("caps combinations at 64: past it, the default and every single-scale change", () => {
         const scale = (id: string): Scale => ({
             id,

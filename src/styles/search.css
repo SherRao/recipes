@@ -78,7 +78,9 @@
 }
 
 .find-photo img {
-    transition: filter 150ms ease;
+    transition:
+        filter 150ms ease,
+        opacity 200ms ease;
 }
 
 .find-name {
@@ -235,6 +237,7 @@
     color: var(--ink);
     font: inherit;
     font-size: 15px;
+    text-overflow: ellipsis;
 }
 
 .mini-ask input:focus-visible {
@@ -267,6 +270,20 @@
     margin-right: -10px;
     border-radius: 999px;
     color: var(--ink);
+}
+
+.mini-ask button,
+.top-search-link {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        transform 120ms var(--ease-out),
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.mini-ask button:active,
+.top-search-link:active {
+    transform: scale(0.97);
 }
 
 body:has(main.home) .top-search,
@@ -327,8 +344,18 @@ body:has(main.home) .top-search-link {
     }
 
     .btn,
-    .find-photo img {
+    .mini-ask button,
+    .top-search-link {
         transition: none;
+    }
+
+    .mini-ask button:active,
+    .top-search-link:active {
+        transform: none;
+    }
+
+    .find-photo img {
+        transition: opacity 200ms ease;
     }
 }
 

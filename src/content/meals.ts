@@ -417,10 +417,16 @@ export type MealPlateDetails = Partial<Details>;
  * A meal's details for a plate at the chosen levels: each dish's details after its level overrides, then serves =
  * the smallest, total and hands-on = the sums, cost = the highest tier, travels well = all do, holds = the shortest.
  * Any dish blank makes that detail blank. The owner's values replace the worked-out ones for every plate. Blank
- * details are left out.
+ * details are left out. `detailsOf` gives a dish's details; without it they're the owner's.
  */
-export const mealDetails = (meal: Meal, plate: Plate, chosen: Chosen, dishes: Dishes): MealPlateDetails => {
-    const each = plateRecipes(meal, plate, dishes).map((r) => resolveDetails(r, chosen));
+export const mealDetails = (
+    meal: Meal,
+    plate: Plate,
+    chosen: Chosen,
+    dishes: Dishes,
+    detailsOf: (recipe: Recipe) => Details = (r) => resolveDetails(r, chosen),
+): MealPlateDetails => {
+    const each = plateRecipes(meal, plate, dishes).map(detailsOf);
     const of = <K extends keyof Details>(key: K) => each.map((d) => d[key]);
     const travels = of("travelsWell");
     const details: MealPlateDetails = {

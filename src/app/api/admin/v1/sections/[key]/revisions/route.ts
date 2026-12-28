@@ -1,6 +1,7 @@
 import { getRepository } from "@/content/repository";
 import { json, signedSection } from "@/lib/admin-api";
 import type { RevisionsPage } from "@/lib/admin-contract";
+import { readEstimatesSection } from "@/lib/estimates-section";
 
 /** Revisions per page when the admin doesn't say, and the most it can ask for. */
 const DEFAULT_LIMIT = 20;
@@ -14,19 +15,27 @@ const whole = (param: string | null, fallback: number, min: number, max: number)
 
 /**
  * GET /api/admin/v1/sections/:key/revisions?limit&offset: the current content and one page of earlier versions,
- * newest first. It reads one more than a page to tell whether there are older ones.
+ * newest first. It reads one more than a page to tell whether there are older ones. The estimates section is generated,
+ * so it has no history.
  */
-export const GET = signedSection<{ key: string }>(async ({ request, key }) => {
-    const { searchParams } = new URL(request.url);
-    const limit = whole(searchParams.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT);
-    const offset = whole(searchParams.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER - MAX_LIMIT);
-    const repo = await getRepository();
-    const [current, listed] = await Promise.all([repo.get(key), repo.listRevisions(key, { limit: limit + 1, offset })]);
-    return json({
-        current,
-        revisions: listed
-            .slice(0, limit)
-            .map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), data: r.data })),
-        hasOlder: listed.length > limit,
-    } satisfies RevisionsPage);
+export const GET = signedSection<{ key: string }>({
+    content: async ({ request, key }) => {
+        const { searchParams } = new URL(request.url);
+        const limit = whole(searchParams.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT);
+        const offset = whole(searchParams.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER - MAX_LIMIT);
+        const repo = await getRepository();
+        const [current, listed] = await Promise.all([
+            repo.get(key),
+            repo.listRevisions(key, { limit: limit + 1, offset }),
+        ]);
+        return json({
+            current,
+            revisions: listed
+                .slice(0, limit)
+                .map((r) => ({ id: r.id, createdAt: r.createdAt.toISOString(), data: r.data })),
+            hasOlder: listed.length > limit,
+        } satisfies RevisionsPage);
+    },
+    estimates: async () =>
+        json({ current: (await readEstimatesSection()).data, revisions: [], hasOlder: false } satisfies RevisionsPage),
 });

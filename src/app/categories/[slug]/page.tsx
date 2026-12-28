@@ -5,6 +5,7 @@ import { CategoryCards } from "@/components/gallery/Gallery";
 import { getCategories, getMeals, getRecipes, getScales } from "@/content";
 import { findCategory, listedCategories, listedIn } from "@/content/select";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
 
 /**
  * Every category's slug, so category pages are prerendered. Cache Components fails the build on an empty list, so
@@ -37,11 +38,12 @@ export const generateMetadata = async ({ params }: PageProps<"/categories/[slug]
 /** The Gallery narrowed to one category, at its own address. */
 const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
     const { slug } = await params;
-    const [categories, scales, recipes, meals] = await Promise.all([
+    const [categories, scales, recipes, meals, estimates] = await Promise.all([
         getCategories(),
         getScales(),
         getRecipes(),
         getMeals(),
+        getEstimates(),
     ]);
     const category = findCategory(slug, categories);
     if (!category) notFound();
@@ -54,7 +56,14 @@ const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
             </section>
             <CategoryChips categories={shown} current={slug} />
             {shown.includes(category) ? (
-                <CategoryCards slug={slug} categories={categories} recipes={recipes} meals={meals} scales={scales} />
+                <CategoryCards
+                    slug={slug}
+                    categories={categories}
+                    recipes={recipes}
+                    meals={meals}
+                    scales={scales}
+                    estimates={estimates}
+                />
             ) : (
                 <p className="empty">nothing here yet. give it a week.</p>
             )}

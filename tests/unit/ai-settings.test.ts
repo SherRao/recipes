@@ -11,8 +11,8 @@ describe("AI settings", () => {
         expect(readAiSettings({})).toEqual({
             apiKey: undefined,
             search: {
-                mode: "on",
-                model: "claude-opus-5-5",
+                mode: "off",
+                model: "claude-haiku-5-5",
                 effort: "low",
                 timeoutMs: 5000,
                 answer: true,
@@ -23,7 +23,7 @@ describe("AI settings", () => {
                 ipSalt: undefined,
             },
             estimates: {
-                mode: "on",
+                mode: "off",
                 model: "claude-opus-5-5",
                 effort: "low",
                 timeoutMs: 30000,
@@ -37,7 +37,7 @@ describe("AI settings", () => {
         const s = readAiSettings({
             ANTHROPIC_API_KEY: "sk-test",
             SEARCH_AI: "off",
-            SEARCH_AI_MODEL: "claude-haiku-5-5",
+            SEARCH_AI_MODEL: "claude-sonnet-5-6",
             SEARCH_AI_EFFORT: "medium",
             SEARCH_AI_TIMEOUT_MS: "8000",
             SEARCH_AI_ANSWER: "off",
@@ -48,7 +48,7 @@ describe("AI settings", () => {
         expect(s.apiKey).toBe("sk-test");
         expect(s.search).toMatchObject({
             mode: "off",
-            model: "claude-haiku-5-5",
+            model: "claude-sonnet-5-6",
             effort: "medium",
             timeoutMs: 8000,
             answer: false,
@@ -69,7 +69,7 @@ describe("AI settings", () => {
         ["SEARCH_AI_MODEL", "Claude Opus"],
     ])("turn search off when %s is invalid, logging its name and not its value", (name, value) => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {});
-        const s = readAiSettings({ [name]: value });
+        const s = readAiSettings({ SEARCH_AI: "on", ESTIMATES_AI: "on", [name]: value });
         expect(s.search.mode).toBe("off");
         expect(s.estimates.mode).toBe("on");
         expect(error).toHaveBeenCalledTimes(1);
@@ -79,7 +79,7 @@ describe("AI settings", () => {
 
     it("turn estimates off when one of theirs is invalid, leaving search on", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        const s = readAiSettings({ ESTIMATES_MAX_PER_RUN: "ten" });
+        const s = readAiSettings({ SEARCH_AI: "on", ESTIMATES_AI: "on", ESTIMATES_MAX_PER_RUN: "ten" });
         expect(s.estimates.mode).toBe("off");
         expect(s.search.mode).toBe("on");
     });
@@ -139,9 +139,16 @@ describe("call cost", () => {
         ).toBe(1);
     });
 
-    it("costs an unknown model at Opus rates, with a warning", () => {
+    it("prices Opus 5.6 like Opus 5.5, and Sonnet 5.6 at half", () => {
+        expect(costOf("claude-opus-5-6", usage)).toBe(22_000);
+        // 1000 × 2 + 2000 × 2.5 + 10000 × 0.1 + 300 × 10 = 2000 + 5000 + 1000 + 3000 µ$.
+        expect(costOf("claude-sonnet-5-6", usage)).toBe(11_000);
+    });
+
+    it("costs an unknown model at the highest rates, with a warning", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        expect(costOf("claude-opsu-5-5", usage)).toBe(22_000);
+        // 1000 × 10 + 2000 × 12.5 + 10000 × 0.25 + 300 × 50 = 10000 + 25000 + 2500 + 15000 µ$.
+        expect(costOf("claude-opsu-5-5", usage)).toBe(52_500);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("claude-opsu-5-5"));
     });
 });

@@ -158,6 +158,12 @@
     cursor: pointer;
 }
 
+/* Only without scripts, which show the answer. */
+.no-js {
+    margin: 0;
+    color: var(--mute);
+}
+
 .browse {
     display: inline-flex;
     align-items: center;
@@ -170,6 +176,52 @@
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
+}
+
+/*
+ * A request is being read: the page goes quiet round the box, and a line takes "browse by vibe"'s place. Words go
+ * softer rather than fainter, so they can still be read.
+ */
+.browse-slot {
+    position: relative;
+    display: inline-flex;
+}
+
+.reading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    /* Where the button's words start, or centred with the idle page on wide screens (below). */
+    place-content: center start;
+    padding: 0 16px;
+    color: var(--mute);
+    white-space: nowrap;
+    transition: opacity 150ms ease;
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+@media (min-width: 861px) {
+    .home:not([data-mode="answer"], [data-mode="typing"]) .reading {
+        place-content: center;
+    }
+}
+
+.home[aria-busy="true"] {
+    & .browse {
+        visibility: hidden;
+    }
+
+    & :is(h1, .lede, .loop, .hint, .about, .typing, .search-view) {
+        --ink: var(--mute);
+        color: var(--ink);
+    }
+
+    & img {
+        opacity: 0.4;
+    }
 }
 
 .ask-go,
@@ -288,7 +340,9 @@
     box-shadow: 0 0 0 1px var(--line);
     user-select: none;
     -webkit-user-drag: none;
-    transition: scale 200ms var(--ease-out);
+    transition:
+        scale 200ms var(--ease-out),
+        opacity 200ms ease;
 }
 
 .plate b {

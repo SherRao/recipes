@@ -24,7 +24,8 @@ describe("the seeded example asks", () => {
             known: knownWords(index, vocab),
             settings: { ...getAiSettings().search, mode: "off" },
             apiKey: undefined,
-            sharedStores: true,
+            limited: true,
+            visitor: "someone",
         });
         expect(via).toBe("kw");
         expect(search(index, filters).map((r) => r.entry.name)).toContain(name);

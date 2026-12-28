@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeBox } from "@/components/home/HomeBox";
@@ -15,21 +16,23 @@ import { Heard, Relax, Say } from "@/components/search/Answer";
 import { Finds } from "@/components/search/Finds";
 import { ReplaceAddress } from "@/components/search/ReplaceAddress";
 import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
-import { formatCost, formatMinutes } from "@/content/format";
-import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
-import type { Details } from "@/content/types";
+import { defaultLevels, scalesOf } from "@/content/scales";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
+import { detailText } from "@/estimates/detail-text";
+import { effectiveDetails } from "@/estimates/effective";
 import { getTodaysPicks } from "@/home/picks";
 import { vibes } from "@/home/vibes";
 import { getAiSettings } from "@/lib/ai";
 import { decodeAddress, encodeAddress, type QueryParams } from "@/search/address";
-import { answerLine } from "@/search/answer";
+import { answerLine, mayShowRestatement } from "@/search/answer";
 import { buildVocab } from "@/search/filters";
 import { toFind } from "@/search/finds";
-import { interpretRequest, type Interpretation } from "@/search/interpret";
+import { interpretRequest, limitsHold, type Interpretation } from "@/search/interpret";
 import { knownWords } from "@/search/keyword-parser";
 import { relax, search } from "@/search/match";
 import { getSearchIndex } from "@/search/search-index";
+import { visitorHash } from "@/search/store";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -49,30 +52,25 @@ export const generateMetadata = async ({ searchParams }: { searchParams: Params 
     };
 };
 
-const formatDetails = (d: Details) =>
-    [d.totalMinutes !== undefined && formatMinutes(d.totalMinutes), d.cost !== undefined && formatCost(d.cost)]
-        .filter(Boolean)
-        .join(" · ");
-
 /**
  * The first screen (redesign-home-page): the question, the box, "browse by vibe" and today's picks round them. Once
  * something's asked only the box and "browse by vibe" stay, at the top (home.css); the heading is still the page's h1.
  */
 const FirstScreen = async () => {
-    const [site, categories, scales, recipes, meals, picks] = await Promise.all([
+    const [site, categories, scales, recipes, meals, picks, estimates] = await Promise.all([
         getSite(),
         getCategories(),
         getScales(),
         getRecipes(),
         getMeals(),
         getTodaysPicks(),
+        getEstimates(),
     ]);
-    const dishes = picks.map((r) => ({
-        slug: r.slug,
-        name: typeset(r.name),
-        details: formatDetails(resolveDetails(r, defaultLevels(scalesOf(r, scales)))),
-        photo: r.photo,
-    }));
+    const dishes = picks.map((r) => {
+        const shown = effectiveDetails(r, defaultLevels(scalesOf(r, scales)), estimates[r.slug]);
+        const details = [detailText("totalMinutes", shown), detailText("cost", shown)].flatMap((d) => d?.text ?? []);
+        return { slug: r.slug, name: typeset(r.name), details: details.join(" · "), photo: r.photo };
+    });
     return (
         <section className="first" aria-labelledby="home-h">
             {dishes.length > 0 && <Intro />}
@@ -86,6 +84,14 @@ const FirstScreen = async () => {
                 </p>
                 <div className="controls">
                     <HomeBox asks={site.asks} />
+                    <noscript>
+                        <p className="no-js">
+                            search needs javascript.{" "}
+                            <Link className="see" href="/recipes">
+                                see all recipes
+                            </Link>
+                        </p>
+                    </noscript>
                     <VibeSheet>
                         <VibeTiles vibes={vibes(categories, recipes, meals)} />
                     </VibeSheet>
@@ -107,25 +113,34 @@ const WhyThisExists = async () => {
     return <Story story={story} />;
 };
 
-const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);
+/** Results include meals, so it doesn't say recipes. */
+const countLabel = (n: number) => (n === 1 ? "1 fits." : n ? `${n} fit.` : "none fit.");
 
 /** The answer (add-prompt-search Decision 14): the line, how the request was read, the pick, then what else fits. */
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {
     const [vocab, index] = await Promise.all([vocabulary(), getSearchIndex()]);
     const address = decodeAddress((await searchParams) as QueryParams, vocab);
-    if (address.mode === "idle") return <Settle />;
+    const id = crypto.randomUUID();
+    if (address.mode === "idle") return <Settle id={id} />;
 
     let read: Interpretation & { q: string | undefined };
     if (address.mode === "request") {
-        const settings = getAiSettings();
+        const [{ apiKey, search: settings }, sent] = [getAiSettings(), await headers()];
         const interpretation = await interpretRequest(address.q, {
             vocab,
             known: knownWords(index, vocab),
-            settings: settings.search,
-            apiKey: settings.apiKey,
-            sharedStores: !process.env.VERCEL || Boolean(process.env.DATABASE_URL),
+            settings,
+            apiKey,
+            limited: limitsHold(settings),
+            visitor: visitorHash(sent.get("x-forwarded-for"), settings.ipSalt),
         });
-        read = { ...interpretation, q: address.q };
+        const mayShow = mayShowRestatement({
+            requestOnly: true,
+            via: interpretation.via,
+            secFetchSite: sent.get("sec-fetch-site"),
+            answerSetting: settings.answer,
+        });
+        read = { ...interpretation, restatement: mayShow ? interpretation.restatement : null, q: address.q };
     } else {
         read = { filters: address.filters, via: address.via ?? "kw", q: address.q };
     }
@@ -145,7 +160,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
 
     return (
         <div className="search-view">
-            <Settle q={read.q} announce={`${line.ask} ${line.reply} ${countLabel(results.length)}`} />
+            <Settle id={id} q={read.q} announce={`${line.ask} ${line.reply} ${countLabel(results.length)}`} />
             <Say line={line} />
             <Heard search={current} vocab={vocab} />
             {pick ? (
@@ -161,7 +176,7 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
                     </Link>
                 </p>
             )}
-            {address.mode === "request" && <ReplaceAddress search={`?${encodeAddress(current)}`} />}
+            {address.mode === "request" && <ReplaceAddress id={id} search={`?${encodeAddress(current)}`} />}
         </div>
     );
 };

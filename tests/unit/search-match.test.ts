@@ -60,6 +60,15 @@ describe("termMatches", () => {
         expect(termMatches("eggs", "egg")).toBe(true);
         expect(termMatches("tomato", "heirloom tomatoes")).toBe(true);
     });
+
+    it.each([
+        ["anchovy", "anchovies"],
+        ["cherry", "cherries"],
+        ["chili", "chilies"],
+    ])("matches %s and %s both ways", (one, many) => {
+        expect(termMatches(one, `tinned ${many}`)).toBe(true);
+        expect(termMatches(many, `one ${one}`)).toBe(true);
+    });
 });
 
 describe("matchEntry: what each filter means", () => {

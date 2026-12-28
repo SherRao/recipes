@@ -1,9 +1,10 @@
 import { FALLBACK_NAME, getSite } from "@/content";
-import { editorLayout, FLAGS, loadLayoutChoices, UPLOAD_KINDS } from "@/content/editor-layout";
+import { editorLayout, ESTIMATES_LAYOUT, FLAGS, loadLayoutChoices, UPLOAD_KINDS } from "@/content/editor-layout";
 import { canSaveContent, READ_ONLY_MESSAGE } from "@/content/repository";
 import { sectionKeys } from "@/content/schema";
 import { json, signed } from "@/lib/admin-api";
 import { CONTRACT_VERSION, type Manifest } from "@/lib/admin-contract";
+import { ESTIMATES_SECTION } from "@/lib/estimates-section";
 import { uploadMode } from "@/lib/local-uploads";
 
 /** The site's name and public origin, from the site section. If it can't be read, the panel still opens. */
@@ -26,7 +27,10 @@ export const GET = signed(async ({ request }) => {
     return json({
         contract: CONTRACT_VERSION,
         project: await project(request),
-        sections: sectionKeys.map((key) => ({ key, ...layout[key] })),
+        sections: [
+            ...sectionKeys.map((key) => ({ key, ...layout[key] })),
+            { key: ESTIMATES_SECTION, ...ESTIMATES_LAYOUT },
+        ],
         uploads: UPLOAD_KINDS,
         flags: FLAGS,
         saving: canSaveContent() ? { enabled: true } : { enabled: false, reason: READ_ONLY_MESSAGE },

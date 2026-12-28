@@ -1,20 +1,25 @@
 import { parseToken } from "@/content/schema";
 import type { Chosen } from "@/content/types";
+import type { DetailField } from "@/estimates/effective";
 import { chipMinutes, costChip } from "./address";
 import type { SearchFilters, SearchVocab } from "./filters";
 import { normalizeText, words } from "./normalize";
-import type { Combination, DetailField, IndexEntry } from "./search-index";
+import type { Combination, IndexEntry } from "./search-index";
 
 /*
  * Matching, ranking and relaxing (add-prompt-search design.md Decisions 5 and 6). Pure code over the index: the same
  * filters on the same content always give the same results in the same order.
  */
 
-/** A word's forms with a trailing "s" or "es" taken off, so "egg" matches "eggs" and "tomato" "tomatoes". */
+/**
+ * A word's forms with a trailing "s" or "es" taken off, or "ies" turned back into "y", so "egg" matches "eggs", "tomato"
+ * "tomatoes" and "anchovy" "anchovies".
+ */
 export const stems = (word: string) => {
     const out = [word];
     if (word.length > 3 && word.endsWith("s")) out.push(word.slice(0, -1));
     if (word.length > 4 && word.endsWith("es")) out.push(word.slice(0, -2));
+    if (word.length > 4 && word.endsWith("ies")) out.push(`${word.slice(0, -3)}y`);
     return out;
 };
 

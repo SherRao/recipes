@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { Detail, type ShownDetails } from "@/components/dish/Detail";
 import { PhotoCrop } from "@/components/dish/PhotoCrop";
 import { listOf } from "@/content/consistency";
-import { costLabel, formatCost, formatMinutes } from "@/content/format";
-import { defaultPlate, dishesOf, mealDetails, mealScales, plateRecipes, usableMeal } from "@/content/meals";
-import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
+import { defaultPlate, dishesOf, mealScales, plateRecipes, usableMeal } from "@/content/meals";
+import { defaultLevels, scalesOf } from "@/content/scales";
 import { mainCategory } from "@/content/select";
 import { typeset } from "@/content/typeset";
-import type { Category, Details, Meal, Photo, Recipe, Scale } from "@/content/types";
+import type { Category, Meal, Photo, Recipe, Scale } from "@/content/types";
+import { effectiveDetails, effectiveMealDetails, type Estimates } from "@/estimates/effective";
 
 /** The image widths a card shows at: four columns up to 1360px, two below 1024px. */
 const CARD_SIZES = "(max-width: 1023px) 50vw, 330px";
@@ -18,19 +19,19 @@ export type CardDish = {
     photo: Photo;
     category: string;
     /** At its default levels. */
-    details: Partial<Details>;
+    shown: ShownDetails;
 } & ({ kind: "recipe" } | { kind: "meal"; plate: string });
 
-export const recipeCard = (recipe: Recipe, scales: Scale[]): CardDish => ({
+export const recipeCard = (recipe: Recipe, scales: Scale[], estimates: Estimates): CardDish => ({
     kind: "recipe",
     href: `/recipes/${recipe.slug}`,
     name: recipe.name,
     photo: recipe.photo,
     category: recipe.category,
-    details: resolveDetails(recipe, defaultLevels(scalesOf(recipe, scales))),
+    shown: effectiveDetails(recipe, defaultLevels(scalesOf(recipe, scales)), estimates[recipe.slug]),
 });
 
-export const mealCard = (stored: Meal, recipes: Recipe[], scales: Scale[]): CardDish => {
+export const mealCard = (stored: Meal, recipes: Recipe[], scales: Scale[], estimates: Estimates): CardDish => {
     const meal = usableMeal(stored, recipes);
     const dishes = dishesOf(meal, recipes);
     const plate = defaultPlate(meal);
@@ -40,7 +41,7 @@ export const mealCard = (stored: Meal, recipes: Recipe[], scales: Scale[]): Card
         name: meal.name,
         photo: meal.photo,
         category: meal.category,
-        details: mealDetails(meal, plate, defaultLevels(mealScales(meal, dishes, scales)), dishes),
+        shown: effectiveMealDetails(meal, plate, defaultLevels(mealScales(meal, dishes, scales)), dishes, estimates),
         plate: listOf(plateRecipes(meal, plate, dishes).map((r) => r.name.toLowerCase())),
     };
 };
@@ -63,7 +64,6 @@ export const DishCard = ({
     /** In the first row: loaded straight away. */
     eager?: boolean;
 }) => {
-    const { details } = dish;
     const category = mainCategory(dish, categories);
     return (
         <article className="item card">
@@ -79,13 +79,8 @@ export const DishCard = ({
             <p className="meta">
                 {dish.kind === "meal" && <span className="card-kind">meal</span>}
                 {category && <span>{typeset(category.short)}</span>}
-                {details.totalMinutes !== undefined && <span>{formatMinutes(details.totalMinutes)}</span>}
-                {details.cost !== undefined && (
-                    <span>
-                        <span aria-hidden="true">{formatCost(details.cost)}</span>
-                        <span className="sr-only">{costLabel(details.cost)}</span>
-                    </span>
-                )}
+                <Detail field="totalMinutes" of={dish.shown} />
+                <Detail field="cost" of={dish.shown} />
             </p>
         </article>
     );

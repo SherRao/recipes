@@ -377,9 +377,10 @@ test("the game plan and the details follow the plate", async ({ page }) => {
         "veg goes in the steak pan while it rests",
         "sauce last, plate it all",
     ]);
-    // Rice has no time and no cost tier, so neither does the meal.
-    await expect(page.locator(".kick")).toHaveText("bougie");
-    await expect(page.locator(".details")).toHaveCount(0);
+    // Rice has no hands-on time or cost tier, so neither does the meal, and its total time is an estimate.
+    await expect(page.locator(".kick")).toContainText("bougie~1 hr 20 min");
+    await expect(page.locator(".kick")).not.toContainText("$");
+    await expect(page.locator(".details")).not.toContainText("hands-on");
 });
 
 test.describe("the photo", () => {

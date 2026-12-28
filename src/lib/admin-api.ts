@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { contentTag } from "@/content";
 import { isSectionKey, type SectionKey } from "@/content/schema";
+import { scheduleEstimates } from "@/estimates/schedule";
 import {
     parseSecrets,
     SIGNATURE_HEADER,
@@ -8,8 +9,10 @@ import {
     verify,
     type FieldError,
     type Rejection,
+    type SectionSave,
 } from "./admin-contract";
 import type { Refusal, RefusalReason } from "./content-admin";
+import { ESTIMATES_SECTION } from "./estimates-section";
 
 /**
  * Shared by every route under /api/admin/v1: the content API the admin app calls (see src/lib/admin-contract.ts).
@@ -49,14 +52,22 @@ export const signed =
         return handler({ request, body, params: await context.params });
     };
 
-/** Like `signed`, for routes under /sections/[key]: an unknown section gets a 404 before the handler runs. */
-export const signedSection = <P extends { key: string }>(
-    handler: (req: Signed<P> & { key: SectionKey }) => Promise<Response>,
-) =>
+/**
+ * Like `signed`, for routes under /sections/[key]: `content` handles the content sections, and `estimates` the one
+ * generated from stored estimates. An unknown section gets a 404 before either runs.
+ */
+export const signedSection = <P extends { key: string }>({
+    content,
+    estimates,
+}: {
+    content: (req: Signed<P> & { key: SectionKey }) => Promise<Response>;
+    estimates: (req: Signed<P>) => Promise<Response>;
+}) =>
     signed<P>(async (req) => {
         const { key } = req.params;
+        if (key === ESTIMATES_SECTION) return estimates(req);
         if (!isSectionKey(key)) return refuse(404, `Unknown section "${key}"`);
-        return handler({ ...req, key });
+        return content({ ...req, key });
     });
 
 /** The body as JSON, or undefined if it isn't JSON. */
@@ -68,14 +79,32 @@ export const parseJson = (body: Uint8Array): unknown => {
     }
 };
 
+/** A save's body: the section's new data and the version it was based on. Undefined if it isn't one. */
+export const parseSave = (body: Uint8Array): SectionSave | undefined => {
+    const save = parseJson(body);
+    const ok =
+        typeof save === "object" &&
+        save !== null &&
+        "data" in save &&
+        "version" in save &&
+        (typeof save.version === "string" || save.version === null);
+    return ok ? (save as SectionSave) : undefined;
+};
+
 const STATUS: Record<RefusalReason, number> = { "read-only": 503, "not-found": 404, invalid: 422, stale: 409 };
+
+/** A refused save or restore, with the status its reason calls for. */
+export const answerRefusal = ({ reason, message, fieldErrors }: Refusal) =>
+    refuse(STATUS[reason], message, fieldErrors);
 
 /**
  * Answers a save or restore of `key`. After a success it expires the section's cache tag at once, so the next page
  * load reads the new content: route handlers can't call updateTag, and `{ expire: 0 }` never serves the stale copy.
+ * New recipe content then has its blank details estimated, after the response.
  */
 export const answerChange = <T extends { ok: true }>(key: SectionKey, result: T | Refusal) => {
-    if (!result.ok) return refuse(STATUS[result.reason], result.message, result.fieldErrors);
+    if (!result.ok) return answerRefusal(result);
     revalidateTag(contentTag(key), { expire: 0 });
+    if (key === "recipes") scheduleEstimates();
     return json(result);
 };

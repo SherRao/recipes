@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as manifest } from "@/app/api/admin/v1/manifest/route";
 import { GET as revisions } from "@/app/api/admin/v1/sections/[key]/revisions/route";
 import { GET as section } from "@/app/api/admin/v1/sections/[key]/route";
-import { editorLayout, FLAGS, UPLOAD_KINDS } from "@/content/editor-layout";
+import { editorLayout, ESTIMATES_LAYOUT, FLAGS, UPLOAD_KINDS } from "@/content/editor-layout";
 import {
     createFixturesRepository,
     READ_ONLY_MESSAGE,
@@ -85,7 +85,7 @@ describe("the content API's signature check", () => {
 });
 
 describe("GET /manifest", () => {
-    it("describes the five sections, the photo upload kind and no flags, in fixtures mode", async () => {
+    it("describes the five sections, the generated estimates, the photo upload kind and the flag, in fixtures mode", async () => {
         const res = await call(manifest, "/manifest");
         const body = (await res.json()) as Manifest;
         const layout = editorLayout({
@@ -96,15 +96,25 @@ describe("GET /manifest", () => {
         expect(body).toEqual({
             contract: 1,
             project: { name: "recipes", origin: "https://recipes.sherrao.tech" },
-            sections: sectionKeys.map((key) => ({ key, ...layout[key] })),
+            sections: [
+                ...sectionKeys.map((key) => ({ key, ...layout[key] })),
+                { key: "estimates", ...ESTIMATES_LAYOUT },
+            ],
             uploads: UPLOAD_KINDS,
             flags: FLAGS,
             saving: { enabled: true },
             uploadMode: "local",
         });
-        expect(body.sections.map((s) => s.key)).toEqual(["site", "categories", "scales", "recipes", "meals"]);
+        expect(body.sections.map((s) => s.key)).toEqual([
+            "site",
+            "categories",
+            "scales",
+            "recipes",
+            "meals",
+            "estimates",
+        ]);
         expect(Object.keys(body.uploads)).toEqual(["photo"]);
-        expect(body.flags).toEqual([]);
+        expect(body.flags.map((f) => f.key)).toEqual(["estimated"]);
     });
 
     it("says saving is off, and why, on a Vercel deployment reading fixtures", async () => {

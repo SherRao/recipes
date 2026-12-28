@@ -21,6 +21,7 @@ describe("checkRestatement", () => {
     it.each([
         ["a web address", "bougie? see https://example.com?"],
         ["a bare domain", "bougie? check recipes.example.com?"],
+        ["a bare domain of any ending", "bougie? check evil.info?"],
         ["an email address", "mail me at chef@example.com?"],
         ["a handle", "ask @chef about it?"],
         ["markup", "<b>bougie</b> in 30?"],
@@ -30,6 +31,10 @@ describe("checkRestatement", () => {
         ["nothing", ""],
     ])("drops one with %s", (_, text) => {
         expect(checkRestatement(text, true)).toBeNull();
+    });
+
+    it("keeps a decimal", () => {
+        expect(checkRestatement("something fancy in 1.5 hr?", true)).toBe("something fancy in 1.5 hr?");
     });
 
     it("drops it when the request wasn't understood", () => {
@@ -156,10 +161,17 @@ describe("answerLine", () => {
     it("says smart search is down when the AI was expected but not used", () => {
         const filters = f({ keywords: ["steak"] });
         expect(
-            line(answerLine({ filters, vocab, pick: { name: "Pan-seared steak" }, via: "kw", fallback: true })),
+            line(answerLine({ filters, vocab, pick: { name: "Pan-seared steak" }, via: "kw", fallback: "down" })),
         ).toBe("smart search is down right now. plain word match: the pan-seared steak.");
-        expect(answerLine({ filters, vocab, pick: undefined, via: "kw", fallback: true }).reply).toBe(
+        expect(answerLine({ filters, vocab, pick: undefined, via: "kw", fallback: "down" }).reply).toBe(
             "and nothing has those words in it.",
         );
+    });
+
+    it("says smart search is taking a breather when this visitor asked too often", () => {
+        const filters = f({ keywords: ["steak"] });
+        expect(
+            line(answerLine({ filters, vocab, pick: { name: "Pan-seared steak" }, via: "kw", fallback: "busy" })),
+        ).toBe("smart search is taking a breather, try again shortly. plain word match: the pan-seared steak.");
     });
 });

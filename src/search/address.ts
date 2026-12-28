@@ -1,5 +1,6 @@
 import { levelToken, parseToken } from "@/content/schema";
 import { sanitizeFilters, type SearchFilters, type SearchVocab } from "./filters";
+import { MAX_REQUEST } from "./normalize";
 
 /*
  * The home page's address (add-prompt-search design.md Decision 4): the request and every filter, so a search can be
@@ -50,7 +51,7 @@ export type Address =
     | { mode: "filters"; q: string | undefined; via: Via | undefined; filters: SearchFilters };
 
 export const decodeAddress = (params: QueryParams, vocab: SearchVocab): Address => {
-    const q = first(params, "q")?.trim() || undefined;
+    const q = first(params, "q")?.trim().slice(0, MAX_REQUEST).trim() || undefined;
     const levelKeys = vocab.scales.map((s) => s.id);
     const hasFilters = ["via", ...FILTER_KEYS, ...levelKeys].some((key) => all(params, key).length > 0);
     if (!hasFilters) return q ? { mode: "request", q } : { mode: "idle" };

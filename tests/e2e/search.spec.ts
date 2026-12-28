@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "./test";
 
 /*
- * Search on the home page (add-prompt-search, groups 10.1, 10.3 and 10.4), on fixtures with no API key, so every
+ * Search on the home page (add-prompt-search group 10), on fixtures with no API key, so every
  * request is read by keyword.
  */
 
@@ -86,7 +86,7 @@ test.describe("the answer", () => {
         await expect(say(page)).toHaveText("pricey steak, under 30 min? nothing fits all of that.");
         await expect(pick(page)).toHaveCount(0);
         await expect(page.locator(".finds")).toHaveCount(0);
-        const drop = page.getByRole("link", { name: "drop “under 30 min” 1 fits" });
+        const drop = page.getByRole("link", { name: "drop “under 30 min” 2 fit" });
         await drop.click();
         await expect(pick(page)).toHaveText("Pan-seared steak, fat-ass version");
     });
@@ -106,6 +106,25 @@ test.describe("the answer", () => {
         await page.goto("/?via=kw&cat=no-cook");
         await expect(pick(page)).toHaveText("Cucumber and tomato salad");
         await expect(others(page)).toHaveText(["Chimichurri"]);
+    });
+
+    test("with a meal as the pick, says it's a meal, and the pick is never one of the others", async ({ page }) => {
+        await page.goto("/?via=kw&cat=bougie&has=butter");
+        await expect(pick(page)).toHaveText("Steak night");
+        await expect(pick(page)).toHaveAttribute("href", "/meals/steak-night");
+        await expect(page.locator(".pick .dl")).toHaveText(/^meal, 4 dishes/);
+        await expect(others(page)).toHaveText(["Restaurant mash", "Pan-seared steak, fat-ass version"]);
+        await pick(page).click();
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("Steak night");
+    });
+
+    test("with an estimate on the pick, marks it and explains the mark", async ({ page }) => {
+        await page.goto("/?via=kw&time=30&kw=steamed+rice");
+        await expect(pick(page)).toHaveText("Plain steamed rice");
+        await expect(page.locator(".pick .hit")).toContainText("~25 min");
+        await expect(page.locator(".pick .hit .sr-only")).toHaveText("about 25 minutes, estimated");
+        await expect(page.locator(".est-note")).toBeVisible();
+        await expect(others(page)).not.toContainText(["Plain steamed rice"]);
     });
 
     test("with ten results, shows the pick and the other nine in rank order, never the pick twice", async ({
@@ -174,7 +193,7 @@ test.describe("the answer", () => {
         await ask(page, "bougie recipes that i can make in 30 mins with butter");
         await expect(heard(page)).toHaveText(["drop bougie", "drop under 30 min", "drop with butter"]);
         await expect(page).toHaveURL(/time=30/);
-        const live = page.locator(".home > [aria-live]").last();
+        const live = page.locator("[data-says=answer]");
 
         // The one that took its place.
         await heard(page).nth(1).focus();
@@ -182,7 +201,7 @@ test.describe("the answer", () => {
         await expect(heard(page)).toHaveText(["drop bougie", "drop with butter"]);
         await expect(heard(page).nth(1)).toBeFocused();
         await expect(page).not.toHaveURL(/time=/);
-        await expect(live).toContainText("2 recipes fit.");
+        await expect(live).toContainText("3 fit.");
 
         // The one before it, since it was last.
         await page.keyboard.press("Enter");
@@ -232,20 +251,14 @@ test.describe("the answer", () => {
 test.describe("without JavaScript", () => {
     test.use({ javaScriptEnabled: false });
 
-    // TODO(add-prompt-search 10.4): the answer streams into the home page's Suspense boundary, which only shows with
-    // JavaScript; without it the reader sees the idle page. Needs a decision on how a search renders without
-    // scripts (see the handback report).
-    test.fixme("search shows the line, the pick and the results, and a filter's link removes it", async ({ page }) => {
-        await page.goto("/");
-        await ask(page, "bougie recipes that i can make in 30 mins");
-        await expect(page).toHaveURL(/\/\?q=bougie\+recipes/);
-        await expect(say(page)).toHaveText("something bougie, under 30 min? that’s the pan-seared steak.");
-        await expect(pick(page)).toHaveText("Pan-seared steak");
-        await expect(page.locator(".also-none")).toHaveText("nothing else fits that. see all recipes");
-        await page.getByRole("link", { name: "drop under 30 min" }).click();
-        await expect(page).not.toHaveURL(/time=/);
-        await expect(heard(page)).toHaveText(["drop bougie"]);
-        await expect(pick(page)).toHaveText("Pan-seared steak");
-        await expect(others(page)).toHaveText(["Restaurant mash"]);
-    });
+    for (const address of ["/", "/?q=steak"]) {
+        test(`${address} says search needs it, and links to all the recipes`, async ({ page }) => {
+            await page.goto(address);
+            const line = page.locator(".no-js");
+            await expect(line).toHaveText("search needs javascript. see all recipes");
+            await line.getByRole("link", { name: "see all recipes" }).click();
+            await expect(page).toHaveURL(/\/recipes$/);
+            await expect(page.getByRole("heading", { level: 1 })).toHaveText("all recipes");
+        });
+    }
 });

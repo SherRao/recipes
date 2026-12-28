@@ -6,6 +6,7 @@ import { partOf } from "@/content/meals";
 import { scalesOf } from "@/content/scales";
 import { excerpt, findRecipe, mainCategory } from "@/content/select";
 import { typeset } from "@/content/typeset";
+import { getEstimates } from "@/estimates";
 
 /**
  * Every recipe's slug, so known dish pages are prerendered. Cache Components fails the build on an empty list, so with
@@ -42,11 +43,12 @@ export const generateMetadata = async ({ params }: PageProps<"/recipes/[slug]">)
  */
 const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
     const { slug } = await params;
-    const [recipes, categories, scales, meals] = await Promise.all([
+    const [recipes, categories, scales, meals, estimates] = await Promise.all([
         getRecipes(),
         getCategories(),
         getScales(),
         getMeals(),
+        getEstimates(),
     ]);
     const recipe = findRecipe(slug, recipes);
     if (!recipe) notFound();
@@ -58,6 +60,7 @@ const RecipePage = async ({ params }: PageProps<"/recipes/[slug]">) => {
                 scales={scalesOf(recipe, scales)}
                 category={category ? { slug: category.slug, short: category.short } : null}
                 partOf={partOf(slug, meals, recipes)}
+                estimate={estimates[slug]}
             />
         </main>
     );
