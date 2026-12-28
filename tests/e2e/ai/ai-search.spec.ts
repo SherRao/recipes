@@ -201,7 +201,8 @@ test.describe("while a request is read", () => {
 
     test("from another page's header, the page waits the same way", async ({ page, isMobile }) => {
         test.skip(isMobile, "phones' header has a link to the home page's box instead");
-        await page.goto("/recipes/mapo-tofu");
+        // The home page's shell is fetched ahead, and shows at once. Holding it back too would leave nothing to wait on.
+        await page.goto("/recipes/mapo-tofu", { waitUntil: "networkidle" });
         const release = await holdAnswers(page);
         const field = page.getByRole("banner").getByRole("textbox");
         await field.fill(BOUGIE);
