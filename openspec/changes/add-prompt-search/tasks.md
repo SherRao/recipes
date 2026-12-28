@@ -79,7 +79,7 @@ The page itself, its idle state and how the answer looks are `redesign-home-page
 
 ## 11. Integration check
 
-- [ ] 11.1 Run the whole suite on a clean checkout with no database and no API key: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass, and the build shows dish and category pages still prerendered and `/` as a prerendered shell with one dynamic boundary.
+- [x] 11.1 Run the whole suite on a clean checkout with no database and no API key: `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`. Verify that all pass, and the build shows dish and category pages still prerendered and `/` as a prerendered shell with one dynamic boundary.
 
 ## 12. Production rollout
 
