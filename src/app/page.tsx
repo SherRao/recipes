@@ -86,7 +86,10 @@ const FirstScreen = async () => {
                     <HomeBox asks={site.asks} />
                     <noscript>
                         <p className="no-js">
-                            search needs javascript. <Link href="/recipes">see all recipes</Link>
+                            search needs javascript.{" "}
+                            <Link className="see" href="/recipes">
+                                see all recipes
+                            </Link>
                         </p>
                     </noscript>
                     <VibeSheet>
