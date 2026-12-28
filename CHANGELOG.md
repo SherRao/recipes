@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/SherRao/recipes/compare/v0.4.0...v0.4.1) (2026-12-28)
+
+
+### Documentation
+
+* **openspec:** bring add-prompt-search up to date ([#61](https://github.com/SherRao/recipes/issues/61)) ([3d4f09c](https://github.com/SherRao/recipes/commit/3d4f09c907299c4a5773e2dad36504bef391113d))
+
 ## [0.4.0](https://github.com/SherRao/recipes/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
