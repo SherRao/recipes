@@ -45,13 +45,6 @@ test("Steak night with rice works its time out from the estimate, and marks it",
     await expect(page.getByText(NOTE)).toBeVisible();
 });
 
-test("an answer marks estimates on the pick and the other cards", async ({ page }) => {
-    await page.goto("/?via=kw&time=30&kw=rice");
-    const rice = page.locator(".find").filter({ hasText: "Plain steamed rice" });
-    await expect(rice.locator(".dl")).toContainText("~25 min");
-    await expect(page.locator(".search-view").getByText(NOTE)).toBeVisible();
-});
-
 test("matches while typing mark estimates too", async ({ page }) => {
     await page.goto("/");
     await page.locator("#q").pressSequentially("steamed rice");

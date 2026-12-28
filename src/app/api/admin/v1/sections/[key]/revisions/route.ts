@@ -15,8 +15,8 @@ const whole = (param: string | null, fallback: number, min: number, max: number)
 
 /**
  * GET /api/admin/v1/sections/:key/revisions?limit&offset: the current content and one page of earlier versions,
- * newest first. It reads one more than a page to tell whether there are older ones. The estimates
- * section is generated, so it has no history.
+ * newest first. It reads one more than a page to tell whether there are older ones. The estimates section is generated,
+ * so it has no history.
  */
 export const GET = signedSection<{ key: string }>({
     content: async ({ request, key }) => {

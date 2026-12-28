@@ -1,9 +1,9 @@
 import { detailText, ESTIMATE_NOTE, type DetailText } from "@/estimates/detail-text";
-import type { DetailField } from "@/estimates/effective";
+import type { DetailField, Effective } from "@/estimates/effective";
 import type { Details } from "@/content/types";
 
 /** Details to show, and which of them are estimates. */
-export type ShownDetails = { details: Partial<Details>; estimated: DetailField[] };
+export type ShownDetails = Effective<Partial<Details>>;
 
 /** Words with something else to hear in their place, when they're signs. */
 export const Spoken = ({ text, spoken }: DetailText) =>
