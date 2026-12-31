@@ -18,6 +18,9 @@ importers:
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
+      '@sherrao/admin-contract':
+        specifier: 1.0.0
+        version: 1.0.0
       '@tabler/icons-react':
         specifier: ^3.60.0
         version: 3.60.0(react@19.3.1)
@@ -1214,6 +1217,9 @@ packages:
 
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+
+  '@sherrao/admin-contract@1.0.0':
+    resolution: {integrity: sha512-r6L0zd7mzl7igMmBJYDp707tzfhdV4hmpEUp6chDFJVXIDsIPZ9+CMMacapgXM7cN8jWSYA60z44MsDm6+op2w==}
 
   '@simple-libs/child-process-utils@2.0.0':
     resolution: {integrity: sha512-dvNoRKLijXnD0XoJAz94pbNuB5GQgDr55UhpSPhffDkTT0Cmcqh9jSCOtwfT2d4H6MI9E7c4SgtMuJXZ6F3c6A==}
@@ -3004,6 +3010,8 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.1': {}
+
+  '@sherrao/admin-contract@1.0.0': {}
 
   '@simple-libs/child-process-utils@2.0.0':
     dependencies:
