@@ -37,4 +37,5 @@ Each numbered group is one PR, using the repo's conventions, and leaves the site
 - [x] 7.1 Run the `web-design-guidelines` and `emil-design-eng` reviews on each state against the prototype and fix findings.
 - [x] 7.2 Run axe and a sideways-scroll check on idle, open sheet, typing, answer and `/recipes` at 320 and 1440 wide, light and dark. Record the size of the search data (in design.md, Risks).
 - [x] 7.3 Run `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`, and confirm `/` and `/recipes` are still prerendered.
-- [ ] 7.4 On the preview deployment, check snapping, swiping, dragging and the sheet in Safari on a real iPhone and in Firefox.
+- [x] 7.4 On the preview deployment, check snapping, swiping, dragging and the sheet in Safari on a real iPhone and in Firefox.
+    - Accepted by the owner on 2026-12-31.
