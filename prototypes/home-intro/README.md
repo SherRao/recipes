@@ -1,6 +1,6 @@
 # Home page intro: three fan-outs, two loaders
 
-For task 1.1 of `openspec/changes/add-home-intro`: how today's dishes gather in the middle and fan out. This is a
+For task 1.1 of `openspec/changes/archive/2026-12-31-add-home-intro`: how today's dishes gather in the middle and fan out. This is a
 throwaway prototype, and nothing in it is imported by the app.
 
 ## Open it
