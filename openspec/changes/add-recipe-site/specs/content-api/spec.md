@@ -32,16 +32,16 @@ Every content API request SHALL carry a signature over its method, path, query, 
 
 ### Requirement: The site speaks contract version 1
 
-The API SHALL follow contract version 1 as defined by the portfolio's contract module, including the `multiselect` and `point` field kinds and save warnings, and SHALL report version 1 in its manifest. The site's copy of the contract module SHALL be identical to the portfolio's and the admin panel's.
+The API SHALL follow contract version 1 as defined by the `@sherrao/admin-contract` package, including the `multiselect` and `point` field kinds and save warnings, and SHALL report version 1 in its manifest. The site SHALL depend on an exact version of that package and SHALL NOT keep its own copy of the contract.
 
 #### Scenario: Panel checks the version
 
 - **WHEN** the admin panel reads the manifest
 - **THEN** the manifest reports contract version 1
 
-#### Scenario: Contract copies drift
+#### Scenario: Contract package drifts
 
-- **WHEN** the site's contract module differs from the shared known-answer signature or wire shapes
+- **WHEN** the installed contract package differs from the shared known-answer signature, or the site's declared version of it is not exact
 - **THEN** the site's unit tests fail
 
 ### Requirement: Manifest describes how the site is edited
