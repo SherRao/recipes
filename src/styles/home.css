@@ -754,6 +754,9 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 3;
         line-clamp: 3;
+        /* The column centres its children, so without this one long word makes the name wider than the page. */
+        max-width: 100%;
+        overflow-wrap: anywhere;
         margin: 4px 0;
         color: var(--ink);
         font-size: 18px;

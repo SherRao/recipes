@@ -14,4 +14,5 @@
 
 - [x] 3.1 Run the `review-animations`, `emil-design-eng` and `web-design-guidelines` reviews and fix findings. Verify axe reports nothing after the intro.
 - [x] 3.2 Run `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `pnpm test:e2e`, and confirm `/` is still prerendered.
-- [ ] 3.3 On the preview deployment, check the intro in Safari on a real iPhone (and tap-to-skip on an iPad in landscape, if there's one) and in Firefox, and compare LCP with and without it. Verify the numbers are recorded in design.md.
+- [x] 3.3 On the preview deployment, check the intro in Safari on a real iPhone (and tap-to-skip on an iPad in landscape, if there's one) and in Firefox, and compare LCP with and without it. Verify the numbers are recorded in design.md.
+    - Accepted by the owner on 2026-12-31. No LCP numbers were recorded in design.md.
