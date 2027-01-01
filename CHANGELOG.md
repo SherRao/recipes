@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.2](https://github.com/SherRao/recipes/compare/v0.4.1...v0.4.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **home:** wrap a long dish name inside the circle of picks ([0a3ce7a](https://github.com/SherRao/recipes/commit/0a3ce7a0316d35d852ced628bea77dbcc936b7f3))
+
+
+### Documentation
+
+* **openspec:** archive the home page redesign and intro changes ([0a3ce7a](https://github.com/SherRao/recipes/commit/0a3ce7a0316d35d852ced628bea77dbcc936b7f3))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @anthropic-ai/sdk from 1.23.0 to 1.25.0 ([#66](https://github.com/SherRao/recipes/issues/66)) ([7a12e39](https://github.com/SherRao/recipes/commit/7a12e39ca0406bf6068cfa095d246646c8598eea))
+* **deps:** bump @types/react from 19.3.3 to 19.3.4 ([#67](https://github.com/SherRao/recipes/issues/67)) ([05023b3](https://github.com/SherRao/recipes/commit/05023b38145f3bf97682c1fa420ba47dbb87f1ef))
+* **deps:** bump js-yaml from 4.3.2 to 4.3.3 ([#72](https://github.com/SherRao/recipes/issues/72)) ([fcdcd87](https://github.com/SherRao/recipes/commit/fcdcd87828a0b7e1b028327755d2ea56ca5cb1c9))
+* **deps:** bump oxfmt from 0.83.0 to 0.84.0 ([#64](https://github.com/SherRao/recipes/issues/64)) ([c91c8f7](https://github.com/SherRao/recipes/commit/c91c8f7f051d2b1a965b1b0de8824d9255bf25f7))
+* **deps:** bump tsx from 4.23.15 to 4.23.16 ([#65](https://github.com/SherRao/recipes/issues/65)) ([68e5a54](https://github.com/SherRao/recipes/commit/68e5a54ef5b7ade7518b03b84bfb11c3454c0b85))
+* **deps:** bump typescript from 7.0.2 to 7.1.2 ([#68](https://github.com/SherRao/recipes/issues/68)) ([cb9a158](https://github.com/SherRao/recipes/commit/cb9a158a0e63866f7a86f05c8a7ae6acd853e6d4))
+
 ## [0.4.1](https://github.com/SherRao/recipes/compare/v0.4.0...v0.4.1) (2026-12-28)
 
 
