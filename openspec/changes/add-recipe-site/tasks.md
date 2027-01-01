@@ -7,6 +7,8 @@ Each numbered group is one PR, using the repo's conventions. Group 1 happens in 
 All three ship as one rollout: one contract change, owned by `SherRao/admin` and copied byte-for-byte into `SherRao/Website` and this repo, and one admin release.
 
 > **Contract done; editor work not checked here.** 1.1 and 1.2 landed (`SherRao/Website` #159, `SherRao/admin` #17). `SherRao/admin` now owns `src/lib/admin-contract.ts` (#39) and released the three additions (v0.3.0). `SherRao/Website` (#220) and this repo (#44) keep byte-for-byte copies, and each repo's `tests/unit/admin-contract.test.ts` pins its SHA-256 (`a751b25b3e694d357beae8bee9913312aa33a24a0acf9cdabcf3c0f5dd86093a`). 1.3–1.6 stay unchecked until verified against their wording.
+>
+> **Later:** both now take the contract from the `@sherrao/admin-contract` package, with no copy or pin.
 
 - [x] 1.1 In `SherRao/Website`, add the `multiselect` and `point` kinds to `LayoutField` and the optional `warnings` to `SectionSaveResult`'s success case in `src/lib/admin-contract.ts`, exactly as in design.md Decision 6, in one commit, keeping `CONTRACT_VERSION = 1`. Add wire-shape tests with a `multiselect` field and a `point` field in a layout and a save result with warnings. Verify that `pnpm test` passes and the known-answer signature test is unchanged.
 - [x] 1.2 In `SherRao/admin`, copy the new `admin-contract.ts` byte-for-byte and make it the owner's copy, with a header naming `SherRao/admin` as its owner. Verify that `tests/unit/admin-contract.test.ts` passes and the portfolio's copy is byte-for-byte the same file.
