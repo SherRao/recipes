@@ -1,6 +1,6 @@
 {
     "name": "recipes",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "private": true,
     "scripts": {
         "dev": "next dev",
@@ -26,8 +26,9 @@
         ]
     },
     "dependencies": {
-        "@anthropic-ai/sdk": "^1.23.0",
+        "@anthropic-ai/sdk": "^1.25.0",
         "@neondatabase/serverless": "^1.2.2",
+        "@sherrao/admin-contract": "1.0.0",
         "@tabler/icons-react": "^3.60.0",
         "@vercel/analytics": "^2.0.1",
         "@vercel/blob": "^2.9.0",
@@ -46,15 +47,15 @@
         "@electric-sql/pglite": "^0.6.3",
         "@playwright/test": "^1.65.2",
         "@types/node": "^26.6.12",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "drizzle-kit": "^0.31.11",
         "husky": "^9.1.7",
         "lint-staged": "^17.7.1",
-        "oxfmt": "^0.83.0",
+        "oxfmt": "^0.84.0",
         "oxlint": "^1.99.0",
-        "tsx": "^4.23.15",
-        "typescript": "^7.0.2",
+        "tsx": "^4.23.16",
+        "typescript": "^7.1.2",
         "vitest": "^5.1.2"
     }
 }
