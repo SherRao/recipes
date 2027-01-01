@@ -3,6 +3,7 @@
 import { IconArrowDown } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
 import { ScreenLink } from "./Screens";
+import { home } from "@/content/en/home";
 
 const subscribe = (listener: () => void) => {
     window.addEventListener("scroll", listener, { passive: true });
@@ -19,7 +20,8 @@ export const ScrollHint = () => {
     return (
         <p className="hint" data-gone={scrolled || undefined}>
             <ScreenLink to="story" className="hint-a">
-                scroll for the story <IconArrowDown aria-hidden="true" size={12} stroke={1.5} />
+                {`${home.scrollHint} `}
+                <IconArrowDown aria-hidden="true" size={12} stroke={1.5} />
             </ScreenLink>
         </p>
     );

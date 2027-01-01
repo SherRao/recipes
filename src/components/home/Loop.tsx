@@ -8,6 +8,8 @@ import type { Photo } from "@/content/types";
 import { introPlaying, subscribeIntro } from "@/home/intro";
 import { pointAt, topDish, turnsToward, type LoopBox } from "@/home/loop-path";
 import { useHome } from "./HomeShell";
+import { common } from "@/content/en/common";
+import { home } from "@/content/en/home";
 
 /** One dish of today's picks. `details` is its time and cost, like "30 min · $$". */
 export type LoopDish = { slug: string; name: string; details: string; photo: Photo };
@@ -153,7 +155,7 @@ export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
     }, [running, dishes]);
 
     return (
-        <section ref={loop} className="loop" aria-label="today’s picks">
+        <section ref={loop} className="loop" aria-label={home.loop.label}>
             <ul
                 ref={track}
                 className="track"
@@ -175,7 +177,7 @@ export const Loop = ({ dishes }: { dishes: LoopDish[] }) => {
                 ))}
             </ul>
             <p className="front" aria-hidden="true">
-                <span className="hand">top picks</span>
+                <span className="hand">{common.topPicks}</span>
                 <b>{dishes[top].name}</b>
                 <span>{dishes[top].details}</span>
             </p>

@@ -3,6 +3,7 @@
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { HomeLink } from "@/components/home/HomeLink";
 import { useHome } from "@/components/home/HomeShell";
+import { search } from "@/content/en/search";
 
 /** A filter in use, worded for the sentence, and the address without it. */
 export type FilterPhrase = { id: string; text: string; href: string };
@@ -33,12 +34,12 @@ export const FilterSentence = ({ lead, phrases }: { lead: string; phrases: Filte
                 <Fragment key={phrase.id}>
                     {i > 0 && ", "}
                     <HomeLink className="dotted" href={phrase.href} replace drops={i}>
-                        <span className="sr-only">drop </span>
+                        <span className="sr-only">{`${search.sentence.drop} `}</span>
                         {phrase.text}
                     </HomeLink>
                 </Fragment>
             ))}
-            . tap a dotted bit to drop it.
+            {search.sentence.hint}
         </p>
     );
 };

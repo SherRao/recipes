@@ -4,11 +4,12 @@ import { IconX } from "@tabler/icons-react";
 import Form from "next/form";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useMotion } from "@/components/dish/browser";
-import { SEARCH_LABEL } from "@/components/search/label";
 import { MAX_REQUEST } from "@/search/normalize";
 import { useHome } from "./HomeShell";
 import { jumpToTop } from "./Screens";
 import { loadSearcher } from "./TypingResults";
+import { common } from "@/content/en/common";
+import { home } from "@/content/en/home";
 
 /** How long each example ask shows, in milliseconds. */
 const ASK_FOR = 2800;
@@ -40,7 +41,7 @@ const usePlaceholder = (asks: string[]) => {
             input.removeEventListener("focus", stop);
         };
     }, [running, asks, box]);
-    return asks[at] ?? "ask for something…";
+    return asks[at] ?? common.searchPlaceholder;
 };
 
 /**
@@ -88,7 +89,7 @@ export const HomeBox = ({ asks }: { asks: string[] }) => {
                 }}
             >
                 <label className="sr-only" htmlFor="q">
-                    {SEARCH_LABEL}
+                    {common.searchLabel}
                 </label>
                 <input
                     ref={box}
@@ -116,7 +117,7 @@ export const HomeBox = ({ asks }: { asks: string[] }) => {
                     <button
                         type="button"
                         className="ask-clear"
-                        aria-label="clear and start over"
+                        aria-label={home.box.clear}
                         onClick={() => {
                             clear();
                             box.current?.focus();
@@ -126,7 +127,7 @@ export const HomeBox = ({ asks }: { asks: string[] }) => {
                     </button>
                 )}
                 <button type="submit" className="ask-go">
-                    go
+                    {home.box.submit}
                 </button>
             </Form>
         </search>

@@ -4,6 +4,8 @@ import { IconChevronDown, IconX } from "@tabler/icons-react";
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef } from "react";
 import { useHydrated } from "@/components/dish/browser";
+import { common } from "@/content/en/common";
+import { home } from "@/content/en/home";
 
 /**
  * "browse by vibe": a link to `/recipes` that, once the page's scripts run, opens a sheet of vibes instead (a native
@@ -46,7 +48,8 @@ export const VibeSheet = ({ children }: { children: React.ReactNode }) => {
                     open();
                 }}
             >
-                browse by vibe <IconChevronDown aria-hidden="true" size={16} stroke={1.5} />
+                {`${common.browseByVibe} `}
+                <IconChevronDown aria-hidden="true" size={16} stroke={1.5} />
             </Link>
             <dialog
                 ref={sheet}
@@ -63,8 +66,13 @@ export const VibeSheet = ({ children }: { children: React.ReactNode }) => {
                 }}
             >
                 <div className="sheet-top">
-                    <h2 id={heading}>what’s the vibe?</h2>
-                    <button type="button" className="sheet-x" aria-label="close" onClick={() => sheet.current?.close()}>
+                    <h2 id={heading}>{home.vibeSheet.title}</h2>
+                    <button
+                        type="button"
+                        className="sheet-x"
+                        aria-label={home.vibeSheet.close}
+                        onClick={() => sheet.current?.close()}
+                    >
                         <IconX aria-hidden="true" size={16} stroke={1.5} />
                     </button>
                 </div>

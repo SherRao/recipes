@@ -5,6 +5,9 @@ import { defaultLevels, resolveDetails, shownLines } from "./scales";
 import { titleParts, type TitlePart } from "./title";
 import type { Chosen, Details, Meal, MealOption, MealSlot, Recipe, Scale } from "./types";
 import { readVersion, versionAnnouncement, writeVersion } from "./version";
+import { common } from "./en/common";
+import { meal as copy } from "./en/meal";
+import { fill } from "./template";
 
 /*
  * Meals (add-meals design.md Decisions 5 to 7): which dish is on the plate, the address that shares it, and everything
@@ -216,8 +219,8 @@ export const slotMenu = (meal: Meal, plate: Plate, slotId: string, dishes: Dishe
             goesWith,
             clashesWith,
             labels: [
-                ...(goesWith.length ? [`goes with ${listOf(goesWith.map(name))}`] : []),
-                ...(clashesWith.length ? [`doesn't really work with ${listOf(clashesWith.map(name))}`] : []),
+                ...(goesWith.length ? [fill(copy.menu.goesWith, { dishes: listOf(goesWith.map(name)) })] : []),
+                ...(clashesWith.length ? [fill(copy.menu.clashesWith, { dishes: listOf(clashesWith.map(name)) })] : []),
             ],
         };
     });
@@ -252,12 +255,12 @@ export type SentencePart =
 export const nudgeParts = (meal: Meal, found: Nudge, dishes: Dishes): SentencePart[] => {
     const name = nameIn(dishes);
     const slot = meal.slots.find((s) => s.id === found.slot)!;
-    const parts: SentencePart[] = [{ kind: "text", text: `Going with ${name(found.because)}? Try ` }];
+    const parts: SentencePart[] = [{ kind: "text", text: fill(copy.nudge.ask, { dish: name(found.because) }) }];
     found.options.forEach((recipe, i) => {
-        if (i > 0) parts.push({ kind: "text", text: i === found.options.length - 1 ? " or " : ", " });
+        if (i > 0) parts.push({ kind: "text", text: i === found.options.length - 1 ? ` ${common.or} ` : ", " });
         parts.push({ kind: "dish", text: name(recipe), slot: slot.id, recipe });
     });
-    parts.push({ kind: "text", text: ` for the ${slot.name.toLowerCase()} instead.` });
+    parts.push({ kind: "text", text: fill(copy.nudge.forSlot, { slot: slot.name.toLowerCase() }) });
     return parts;
 };
 
@@ -275,7 +278,7 @@ export const clashLines = (meal: Meal, plate: Plate, dishes: Dishes) => {
         picks
             .slice(i + 1)
             .filter((b) => clashedWith(meal, a).has(b))
-            .map((b) => ({ a, b, text: `${name(a)} doesn't really work with ${name(b)}` })),
+            .map((b) => ({ a, b, text: fill(copy.clash, { a: name(a), b: name(b) }) })),
     );
 };
 
@@ -446,7 +449,7 @@ export type MealTitlePart = TitlePart | { kind: "dish"; text: string; slot: stri
 const dishWords = (meal: Meal, plate: Plate, dishes: Dishes, slots: MealSlot[]): MealTitlePart[] => {
     const name = nameIn(dishes);
     return slots.flatMap((slot, i): MealTitlePart[] => [
-        ...(i > 0 ? [{ kind: "text" as const, text: i === slots.length - 1 ? " and " : ", " }] : []),
+        ...(i > 0 ? [{ kind: "text" as const, text: i === slots.length - 1 ? ` ${common.and} ` : ", " }] : []),
         { kind: "dish", text: name(plate[slot.id]), slot: slot.id, recipe: plate[slot.id] },
     ]);
 };
@@ -471,7 +474,7 @@ export const mealTitleParts = (
     return [
         { kind: "text", text: meal.name },
         ...(changed.length
-            ? [{ kind: "text" as const, text: " with " }, ...dishWords(meal, plate, dishes, changed)]
+            ? [{ kind: "text" as const, text: ` ${copy.title.with} ` }, ...dishWords(meal, plate, dishes, changed)]
             : []),
         { kind: "text", text: "," },
         ...rest,
@@ -483,7 +486,7 @@ export const mealTitleParts = (
  * word says whether its slot has alternatives (a menu to open) or is fixed.
  */
 export const plateLineParts = (meal: Meal, plate: Plate, dishes: Dishes) => [
-    { kind: "text" as const, text: "On the plate: " },
+    { kind: "text" as const, text: copy.plateLine },
     ...dishWords(meal, plate, dishes, meal.slots).map((p) =>
         p.kind === "dish" ? { ...p, fixed: (meal.slots.find((s) => s.id === p.slot)?.options.length ?? 0) < 2 } : p,
     ),
@@ -543,8 +546,12 @@ export const mealAnnouncement = (
         .filter((slot) => after.plate[slot.id] !== before.plate[slot.id])
         .map((slot) => {
             const recipe = after.plate[slot.id];
-            const where = defaultOption(slot).recipe === recipe ? ", in the photo" : ", shown on top of the photo";
-            return `${slot.name} is now ${dishes.get(recipe)?.name ?? recipe}${slot.spot ? where : ""}.`;
+            const where = defaultOption(slot).recipe === recipe ? copy.announcement.inPhoto : copy.announcement.onTop;
+            return fill(copy.announcement.swap, {
+                slot: slot.name,
+                dish: dishes.get(recipe)?.name ?? recipe,
+                where: slot.spot ? where : "",
+            });
         });
     return [...swaps, versionAnnouncement(plateScales(meal, after.plate, dishes, scales), after)].join(" ");
 };

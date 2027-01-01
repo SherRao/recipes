@@ -2,6 +2,8 @@ import type { FieldError } from "@sherrao/admin-contract";
 import { parseSkip, parseToken, type SectionKey } from "./schema";
 import { closeSpots, FALLBACK_ASPECT } from "./spots";
 import type { Content, Meal, Recipe } from "./types";
+import { common } from "./en/common";
+import { fill } from "./template";
 
 /*
  * Checks across sections (design.md Decision 5): a recipe can only point at categories, scales and levels that exist,
@@ -84,7 +86,9 @@ export const referenceProblems = ({ categories, scales, recipes }: Content): Ref
 
 /** "a", "a and b", "a, b and c". */
 export const listOf = (items: string[]) =>
-    items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+    items.length <= 1
+        ? (items[0] ?? "")
+        : fill(common.listEnd, { rest: items.slice(0, -1).join(", "), last: items.at(-1)! });
 
 /** What a meal points at that isn't there, or a skip of an ingredient that isn't its option's recipe's. */
 type MealTarget =

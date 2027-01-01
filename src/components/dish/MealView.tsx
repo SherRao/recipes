@@ -41,6 +41,9 @@ import { DetailsLine, Ingredients, Kicker, LevelNotes, Steps, StoryText, type Sh
 import { PlatePhoto, PlateThumb } from "./PlatePhoto";
 import { slotKey, TitleSentence, wordKey, type Part, type Word } from "./TitleSentence";
 import { WordMenu, type MenuSpec } from "./WordMenu";
+import { dish } from "@/content/en/dish";
+import { meal as copy } from "@/content/en/meal";
+import { fill } from "@/content/template";
 
 type Props = {
     /** The meal, as `usableMeal` leaves it. */
@@ -140,7 +143,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
         {
             key: "serves",
             id: menuId("serves"),
-            label: "Servings",
+            label: dish.servings,
             current: String(serves),
             items: servingsRange(base).map((n) => ({ value: String(n), name: String(n) })),
         },
@@ -208,7 +211,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
             );
         }
         const scale = spot.opens.kind === "scale" ? spot.opens.scale : null;
-        const dish = `${capitalized(shortName(recipe))}, ${spot.name.toLowerCase()}: ${recipe.name}`;
+        const described = `${capitalized(shortName(recipe))}, ${spot.name.toLowerCase()}: ${recipe.name}`;
         const scaleName = scales.find((s) => s.id === scale)?.name.toLowerCase();
         return (
             <MenuButton
@@ -218,8 +221,11 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
                 where={`photo:${spot.slot}`}
                 label={typeset(
                     scale
-                        ? `${dish}. Change ${scaleName}`
-                        : `${dish} (${spot.inset ? "not in the photo, shown on top" : "in the photo"}). Change`,
+                        ? fill(copy.spot.changeScale, { dish: described, scale: String(scaleName) })
+                        : fill(copy.spot.change, {
+                              dish: described,
+                              where: spot.inset ? copy.spot.notInPhoto : copy.spot.inPhoto,
+                          }),
                 )}
                 {...props}
             >
@@ -242,9 +248,9 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
         item: l.item,
         note: l.note,
         change: l.skipped
-            ? { kind: "skipped", says: typeset(`skipped in ${meal.name}`) }
+            ? { kind: "skipped", says: typeset(fill(copy.line.skipped, { meal: meal.name })) }
             : l.added
-              ? { kind: "added", says: typeset(`added for ${meal.name}`) }
+              ? { kind: "added", says: typeset(fill(copy.line.added, { meal: meal.name })) }
               : undefined,
     });
 
@@ -311,7 +317,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
                             className="spot-hint"
                             data-gone={!hydrated || swapped || changedPicks(meal, plate).length > 0 || undefined}
                         >
-                            Tap a spot on the photo to swap that dish.
+                            {copy.spot.hint}
                         </p>
                     )}
                 </div>
@@ -322,16 +328,18 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
                 {plan.length > 0 && (
                     <section aria-labelledby="plan-h">
                         <h2 className="sec-h" id="plan-h">
-                            Game plan
+                            {copy.gamePlan}
                         </h2>
                         <Steps steps={plan} />
                     </section>
                 )}
                 <section aria-labelledby="dishes-h">
                     <h2 className="sec-h" id="dishes-h">
-                        The dishes
+                        {copy.dishes}
                     </h2>
-                    {serves !== base && <p className="sec-sub">Scaled from {base}. Cook times stay the same.</p>}
+                    {serves !== base && (
+                        <p className="sec-sub">{`${fill(dish.scaledFrom, { count: base })} ${dish.cookTimesSame}`}</p>
+                    )}
                     {onPlate.map(({ slot, option, recipe, lines }) => {
                         const own = scalesOf(recipe, scales);
                         const at = writeVersion("", own, recipe.details.serves, {
@@ -345,21 +353,25 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
                                     <Link href={`/recipes/${recipe.slug}${at}`}>{typeset(recipe.name)}</Link>
                                 </h3>
                                 <LevelNotes recipe={recipe} scales={own} chosen={chosen} />
-                                {option.note && <p className="in-meal">{typeset(`In ${meal.name}: ${option.note}`)}</p>}
+                                {option.note && (
+                                    <p className="in-meal">
+                                        {typeset(fill(copy.optionNote, { meal: meal.name, note: option.note }))}
+                                    </p>
+                                )}
                                 <div className="recipe-cols">
                                     <div>
-                                        <h4 className="dish-h">Ingredients</h4>
+                                        <h4 className="dish-h">{dish.ingredients}</h4>
                                         <Ingredients lines={lines.map(shown)} />
                                     </div>
                                     <div>
-                                        <h4 className="dish-h">Method</h4>
+                                        <h4 className="dish-h">{dish.method}</h4>
                                         <Steps steps={shownLines(recipe.steps, chosen)} />
                                     </div>
                                 </div>
                                 {slot.options.length > 1 && (
                                     <noscript>
                                         <p className="dish-others">
-                                            Or:{" "}
+                                            {copy.otherOptions}{" "}
                                             {slot.options
                                                 .filter((o) => o.recipe !== recipe.slug)
                                                 .map((o, i) => (
@@ -379,7 +391,7 @@ export const MealView = ({ meal, recipes, scales, category, photoSize }: Props) 
                 </section>
                 <section aria-labelledby="shopping-h">
                     <h2 className="sec-h" id="shopping-h">
-                        Shopping list
+                        {copy.shoppingList}
                     </h2>
                     <div className="shopping">
                         <Ingredients

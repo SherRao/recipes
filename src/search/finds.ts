@@ -3,6 +3,8 @@ import type { Photo } from "@/content/types";
 import type { SearchFilters, SearchVocab } from "./filters";
 import type { Result } from "./match";
 import { resultHref, versionLabel } from "./results";
+import { search as copy } from "@/content/en/search";
+import { fill } from "@/content/template";
 
 /** One detail under a result's name. `spoken` is how it's read out when it's shown as signs. */
 export type FindDetail = { key: string; text: string; spoken?: string; hit: boolean };
@@ -25,7 +27,11 @@ const detailsOf = (result: Result, filters: SearchFilters): FindDetail[] => {
     const out: FindDetail[] = [];
     // TODO(add-prompt-search 2.2): mark the values in `result.combination.estimated` once estimates exist.
     if (result.entry.kind === "meal") {
-        out.push({ key: "kind", text: `meal, ${result.entry.dishes ?? 0} dishes`, hit: filters.kind === "meal" });
+        out.push({
+            key: "kind",
+            text: fill(copy.result.meal, { count: result.entry.dishes ?? 0 }),
+            hit: filters.kind === "meal",
+        });
     }
     if (d.totalMinutes !== undefined) {
         out.push({ key: "time", text: formatMinutes(d.totalMinutes), hit: filters.maxTotalMinutes !== undefined });
@@ -34,9 +40,10 @@ const detailsOf = (result: Result, filters: SearchFilters): FindDetail[] => {
         const hit = filters.costMin !== undefined || filters.costMax !== undefined;
         out.push({ key: "cost", text: formatCost(d.cost), spoken: costLabel(d.cost), hit });
     }
-    if (filters.minServes !== undefined) out.push({ key: "serves", text: `serves ${d.serves}`, hit: true });
+    if (filters.minServes !== undefined)
+        out.push({ key: "serves", text: fill(copy.result.serves, { count: d.serves }), hit: true });
     if (filters.travelsHours !== undefined && d.holdsHours !== undefined) {
-        out.push({ key: "travels", text: `travels ${d.holdsHours} hr`, hit: true });
+        out.push({ key: "travels", text: fill(copy.filters.travels, { hours: d.holdsHours }), hit: true });
     }
     return out;
 };

@@ -1,3 +1,6 @@
+import { dish } from "./en/dish";
+import { fill } from "./template";
+
 /*
  * Quantities scaled to the servings on screen (design.md Decision 7). Units are printed as written: no conversion and
  * no pluralizing.
@@ -42,7 +45,7 @@ export const formatAmount = (line: { quantity?: number; quantityMax?: number }, 
     if (line.quantity === undefined) return "";
     const low = formatQuantity(scaleQuantity(line.quantity, from, to));
     if (line.quantityMax === undefined) return low;
-    return `${low} to ${formatQuantity(scaleQuantity(line.quantityMax, from, to))}`;
+    return fill(dish.amountRange, { low, high: formatQuantity(scaleQuantity(line.quantityMax, from, to)) });
 };
 
 /** An ingredient line as text: "4 tbsp oil, avocado or canola", "salt, to taste". */

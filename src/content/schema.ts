@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_REQUEST } from "@/search/normalize";
-import { HOME_WORDS } from "./home-words";
+import { HOME_WORDS } from "./en/home-words";
 
 /**
  * The shape of every piece of site content (design.md Decisions 2 and 3). Saves through the content API are validated

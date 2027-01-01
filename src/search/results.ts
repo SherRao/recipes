@@ -2,6 +2,9 @@ import { defaultLevels } from "@/content/scales";
 import type { Chosen } from "@/content/types";
 import type { SearchVocab } from "./filters";
 import type { Match } from "./match";
+import { common } from "@/content/en/common";
+import { search } from "@/content/en/search";
+import { fill } from "@/content/template";
 
 /*
  * How a result is shown (add-prompt-search design.md Decision 6): its link carries the matched version's levels the way
@@ -31,5 +34,5 @@ export const versionLabel = (match: Pick<Match, "combination">, vocab: SearchVoc
     const names = nonDefault(match.combination.levels, vocab).map(
         (x) => x.scale.levels.find((l) => l.id === x.level)?.name.toLowerCase() ?? x.level,
     );
-    return names.length ? `${names.join(" and ")} version` : undefined;
+    return names.length ? fill(search.result.version, { levels: names.join(` ${common.and} `) }) : undefined;
 };
