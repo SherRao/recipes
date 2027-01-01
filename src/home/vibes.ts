@@ -1,5 +1,7 @@
 import { listedCategories, listedIn, mainCategory } from "@/content/select";
 import type { Category, Meal, Photo, Recipe } from "@/content/types";
+import { common } from "@/content/en/common";
+import { gallery } from "@/content/en/gallery";
 
 /** One tile of the vibe sheet: a category, or all recipes. Its count and photo take in meals too. */
 export type Vibe = { href: string; name: string; blurb: string; count: number; cover: Photo };
@@ -43,7 +45,7 @@ export const vibes = (categories: Category[], recipes: Recipe[], meals: Meal[]):
             items: listedIn(c.slug, items, categories),
         })),
         // Last to pick its photo, since any will do.
-        { href: "/recipes", name: "all recipes", blurb: "every vibe at once.", items: listed },
+        { href: "/recipes", name: common.allRecipes, blurb: gallery.vibes.allRecipesBlurb, items: listed },
     ];
     const photos = covers(tiles.map((t) => t.items.map((r) => r.photo)));
     const done = tiles.map(({ items: own, ...t }, i) => ({ ...t, count: own.length, cover: photos[i] }));

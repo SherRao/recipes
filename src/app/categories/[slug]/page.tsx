@@ -5,6 +5,7 @@ import { CategoryCards } from "@/components/gallery/Gallery";
 import { getCategories, getMeals, getRecipes, getScales } from "@/content";
 import { findCategory, listedCategories, listedIn } from "@/content/select";
 import { typeset } from "@/content/typeset";
+import { gallery } from "@/content/en/gallery";
 
 /**
  * Every category's slug, so category pages are prerendered. Cache Components fails the build on an empty list, so
@@ -56,7 +57,7 @@ const CategoryPage = async ({ params }: PageProps<"/categories/[slug]">) => {
             {shown.includes(category) ? (
                 <CategoryCards slug={slug} categories={categories} recipes={recipes} meals={meals} scales={scales} />
             ) : (
-                <p className="empty">nothing here yet. give it a week.</p>
+                <p className="empty">{gallery.emptyCategory}</p>
             )}
         </main>
     );

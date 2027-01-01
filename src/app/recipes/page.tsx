@@ -4,8 +4,7 @@ import { Gallery } from "@/components/gallery/Gallery";
 import { getCategories, getMeals, getRecipes, getScales, getSite } from "@/content";
 import { gallery, listedCategories } from "@/content/select";
 import { typeset } from "@/content/typeset";
-
-const TITLE = "all recipes";
+import { common } from "@/content/en/common";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     const [site, categories, recipes, meals] = await Promise.all([
@@ -18,10 +17,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
     const group = gallery(categories, recipes, meals)[0];
     const first = group?.recipes[0] ?? group?.meals[0];
     return {
-        title: TITLE,
+        title: common.allRecipes,
         description,
         openGraph: {
-            title: TITLE,
+            title: common.allRecipes,
             description,
             url: "/recipes",
             images: first ? [{ url: first.photo.src, alt: first.photo.alt }] : undefined,
@@ -42,7 +41,7 @@ const AllRecipesPage = async () => {
     return (
         <main id="main" tabIndex={-1}>
             <section className="intro is-category">
-                <h1>{TITLE}</h1>
+                <h1>{common.allRecipes}</h1>
                 <p>
                     {typeset(site.tagline)} {typeset(site.intro)}
                 </p>

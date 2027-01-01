@@ -30,6 +30,9 @@ import { interpretRequest, type Interpretation } from "@/search/interpret";
 import { knownWords } from "@/search/keyword-parser";
 import { relax, search } from "@/search/match";
 import { getSearchIndex } from "@/search/search-index";
+import { answer } from "@/content/en/answer";
+import { common } from "@/content/en/common";
+import { fill, plural } from "@/content/template";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -81,7 +84,7 @@ const FirstScreen = async () => {
                 <p className="lede">
                     {typeset(site.lede)}{" "}
                     <ScreenLink to="story" className="dotted">
-                        why this exists
+                        {common.whyThisExists}
                     </ScreenLink>
                 </p>
                 <div className="controls">
@@ -92,7 +95,7 @@ const FirstScreen = async () => {
                 </div>
                 {dishes.length > 0 && (
                     <p className="picks-note hand" aria-hidden="true">
-                        top picks
+                        {common.topPicks}
                     </p>
                 )}
             </div>
@@ -107,7 +110,7 @@ const WhyThisExists = async () => {
     return <Story story={story} />;
 };
 
-const countLabel = (n: number) => (n === 1 ? "1 recipe fits." : `${n || "no"} recipes fit.`);
+const countLabel = (n: number) => fill(plural(n, answer.count), { count: n || answer.noCount });
 
 /** The answer (add-prompt-search Decision 14): the line, how the request was read, the pick, then what else fits. */
 const SearchView = async ({ searchParams }: { searchParams: Params }) => {
@@ -155,9 +158,9 @@ const SearchView = async ({ searchParams }: { searchParams: Params }) => {
             )}
             {results.length === 1 && (
                 <p className="also-none">
-                    nothing else fits that.{" "}
+                    {answer.nothingElse}{" "}
                     <Link className="see" href="/recipes">
-                        see all recipes
+                        {common.seeAllRecipes}
                     </Link>
                 </p>
             )}

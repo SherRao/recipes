@@ -7,6 +7,7 @@ import { defaultLevels, resolveDetails, scalesOf } from "@/content/scales";
 import { mainCategory } from "@/content/select";
 import { typeset } from "@/content/typeset";
 import type { Category, Details, Meal, Photo, Recipe, Scale } from "@/content/types";
+import { gallery } from "@/content/en/gallery";
 
 /** The image widths a card shows at: four columns up to 1360px, two below 1024px. */
 const CARD_SIZES = "(max-width: 1023px) 50vw, 330px";
@@ -77,7 +78,7 @@ export const DishCard = ({
             </Heading>
             {dish.kind === "meal" && <p className="card-plate">{typeset(dish.plate)}</p>}
             <p className="meta">
-                {dish.kind === "meal" && <span className="card-kind">meal</span>}
+                {dish.kind === "meal" && <span className="card-kind">{gallery.card.mealKind}</span>}
                 {category && <span>{typeset(category.short)}</span>}
                 {details.totalMinutes !== undefined && <span>{formatMinutes(details.totalMinutes)}</span>}
                 {details.cost !== undefined && (

@@ -1,5 +1,7 @@
 import { levelToken, parseToken } from "@/content/schema";
 import { sanitizeFilters, type SearchFilters, type SearchVocab } from "./filters";
+import { search as copy } from "@/content/en/search";
+import { fill } from "@/content/template";
 
 /*
  * The home page's address (add-prompt-search design.md Decision 4): the request and every filter, so a search can be
@@ -120,15 +122,21 @@ export const searchHref = (search: { q?: string; via?: Via; filters: SearchFilte
 };
 
 /** Minutes for a chip, like "30 min", "1 hr" or "1 hr 15 min". */
-export const chipMinutes = (m: number) =>
-    m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`;
+export const chipMinutes = (m: number) => {
+    const { duration } = copy.filters;
+    if (m < 60) return fill(duration.minutes, { minutes: m });
+    const values = { hours: Math.floor(m / 60), minutes: m % 60 };
+    return fill(values.minutes ? duration.hoursMinutes : duration.hours, values);
+};
 
 const COST_SIGNS = { 1: "$", 2: "$$", 3: "$$$" } as const;
 
 /** A cost range in words: "$ only", "$$ to $$$". */
 export const costChip = (f: Pick<SearchFilters, "costMin" | "costMax">) => {
     const [min, max] = [f.costMin ?? 1, f.costMax ?? 3] as const;
-    return min === max ? `${COST_SIGNS[min]} only` : `${COST_SIGNS[min]} to ${COST_SIGNS[max]}`;
+    return min === max
+        ? fill(copy.filters.costOnly, { cost: COST_SIGNS[min] })
+        : fill(copy.filters.costRange, { min: COST_SIGNS[min], max: COST_SIGNS[max] });
 };
 
 export type ChipType =
@@ -158,7 +166,13 @@ export const chipsFor = (f: SearchFilters, vocab: SearchVocab): Chip[] => {
     const drop = (list: string[], item: string) => list.filter((x) => x !== item);
 
     if (f.kind)
-        add("kind", "kind", f.kind === "meal" ? "meals only" : "recipes only", { kind: undefined }, `${f.kind}s`);
+        add(
+            "kind",
+            "kind",
+            f.kind === "meal" ? copy.filters.mealsOnly : copy.filters.recipesOnly,
+            { kind: undefined },
+            copy.filters.kindPhrase[f.kind],
+        );
     for (const slug of f.categories) {
         const category = vocab.categories.find((c) => c.slug === slug);
         if (category) add(`cat:${slug}`, "category", category.short, { categories: drop(f.categories, slug) });
@@ -171,34 +185,47 @@ export const chipsFor = (f: SearchFilters, vocab: SearchVocab): Chip[] => {
             add(
                 `level:${token}`,
                 "level",
-                `${scale.name}: ${level.name}`,
+                fill(copy.filters.level, { scale: scale.name, level: level.name }),
                 { levels: drop(f.levels, token) },
                 level.name.toLowerCase(),
             );
     }
     if (f.maxTotalMinutes !== undefined) {
-        add("time", "time", `under ${chipMinutes(f.maxTotalMinutes)}`, { maxTotalMinutes: undefined });
+        add("time", "time", fill(copy.filters.under, { time: chipMinutes(f.maxTotalMinutes) }), {
+            maxTotalMinutes: undefined,
+        });
     }
     if (f.maxHandsOnMinutes !== undefined) {
-        add("hands", "hands", `hands-on under ${chipMinutes(f.maxHandsOnMinutes)}`, { maxHandsOnMinutes: undefined });
+        add("hands", "hands", fill(copy.filters.handsOnUnder, { time: chipMinutes(f.maxHandsOnMinutes) }), {
+            maxHandsOnMinutes: undefined,
+        });
     }
     if (f.costMin !== undefined || f.costMax !== undefined) {
         add("cost", "cost", costChip(f), { costMin: undefined, costMax: undefined });
     }
-    if (f.minServes !== undefined) add("feeds", "feeds", `feeds ${f.minServes}+`, { minServes: undefined });
+    if (f.minServes !== undefined)
+        add("feeds", "feeds", fill(copy.filters.feeds, { count: f.minServes }), { minServes: undefined });
     if (f.travelsHours !== undefined)
-        add("travels", "travels", `travels ${f.travelsHours} hr`, { travelsHours: undefined });
-    for (const term of f.include) add(`has:${term}`, "include", `with ${term}`, { include: drop(f.include, term) });
-    for (const term of f.exclude) add(`without:${term}`, "exclude", `no ${term}`, { exclude: drop(f.exclude, term) });
+        add("travels", "travels", fill(copy.filters.travels, { hours: f.travelsHours }), { travelsHours: undefined });
+    for (const term of f.include)
+        add(`has:${term}`, "include", fill(copy.filters.include, { term }), { include: drop(f.include, term) });
+    for (const term of f.exclude)
+        add(`without:${term}`, "exclude", fill(copy.filters.exclude, { term }), { exclude: drop(f.exclude, term) });
     for (const word of f.keywords)
-        add(`kw:${word}`, "keyword", word, { keywords: drop(f.keywords, word) }, `“${word}”`);
+        add(
+            `kw:${word}`,
+            "keyword",
+            word,
+            { keywords: drop(f.keywords, word) },
+            fill(copy.filters.keywordPhrase, { word }),
+        );
     return chips;
 };
 
 /** What the filter sentence opens with, so its first phrase reads on from it: "looking for something under 30 min". */
 export const sentenceLead = (chips: Chip[]) => {
     const first = chips[0]?.type;
-    if (first === "feeds" || first === "travels") return "looking for something that";
+    if (first === "feeds" || first === "travels") return copy.sentence.leadThat;
     const names = first === "kind" || first === "category" || first === "level" || first === "keyword";
-    return names ? "looking for" : "looking for something";
+    return names ? copy.sentence.leadNamed : copy.sentence.leadSomething;
 };

@@ -1,4 +1,6 @@
 import type { Chosen, Scale } from "./types";
+import { common } from "./en/common";
+import { dish } from "./en/dish";
 
 /*
  * The dish page's title: one sentence naming the version on screen, whose level words and servings number are its
@@ -20,12 +22,16 @@ export const titleParts = (name: string, scales: Scale[], chosen: Chosen, serves
     const parts: TitlePart[] = [{ kind: "text", text: `${name},` }];
     scales.forEach((scale, i) => {
         const level = scale.levels.find((l) => l.id === chosen[scale.id]) ?? scale.levels[0];
-        if (i > 0) parts.push({ kind: "text", text: i === scales.length - 1 ? " and " : ", " });
+        if (i > 0) parts.push({ kind: "text", text: i === scales.length - 1 ? ` ${common.and} ` : ", " });
         else parts.push({ kind: "text", text: " " });
         parts.push({ kind: "level", text: level.name.toLowerCase(), scale: scale.id, level: level.id });
         if (i === scales.length - 1) parts.push({ kind: "text", text: "," });
     });
-    parts.push({ kind: "text", text: " for " }, { kind: "serves", text: String(serves) }, { kind: "text", text: "." });
+    parts.push(
+        { kind: "text", text: ` ${dish.titleFor} ` },
+        { kind: "serves", text: String(serves) },
+        { kind: "text", text: "." },
+    );
     return parts;
 };
 

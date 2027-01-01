@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom";
 import { matches, NARROW } from "./browser";
 import type { OpenMenu } from "./WordMenu";
+import { dish } from "@/content/en/dish";
 
 /*
  * What a dish page's controls share, for a recipe and a meal: which menu is open, the bar that follows the reader, and
@@ -113,7 +114,7 @@ export const Bar = ({ menus, thumb, children }: { menus: Menus; thumb: ReactNode
         ref={menus.barRef}
         className="hbar"
         role="region"
-        aria-label="This version"
+        aria-label={dish.versionBar}
         data-shown={menus.barShown || undefined}
         inert={!menus.barShown}
         aria-hidden={!menus.barShown}

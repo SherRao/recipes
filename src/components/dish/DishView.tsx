@@ -16,6 +16,8 @@ import { DetailsLine, Ingredients, Kicker, LevelNotes, Steps, StoryText } from "
 import { PhotoCrop } from "./PhotoCrop";
 import { TitleSentence, wordKey, type Word } from "./TitleSentence";
 import { WordMenu, type MenuSpec } from "./WordMenu";
+import { dish } from "@/content/en/dish";
+import { fill } from "@/content/template";
 
 type Props = {
     recipe: Recipe;
@@ -64,7 +66,7 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
         {
             key: "serves",
             id: menuId("serves"),
-            label: "Servings",
+            label: dish.servings,
             current: String(serves),
             items: servingsRange(base).map((n) => ({ value: String(n), name: String(n) })),
         },
@@ -115,7 +117,7 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
                         <StoryText story={recipe.story} />
                         {partOf.length > 0 && (
                             <p className="part-of">
-                                Part of:{" "}
+                                {dish.partOf}{" "}
                                 {partOf.map((meal, i) => (
                                     <Fragment key={meal.href}>
                                         {i > 0 && ", "}
@@ -138,17 +140,17 @@ export const DishView = ({ recipe, scales, category, partOf }: Props) => {
                 <div className="recipe-cols">
                     <section aria-labelledby="ingredients-h">
                         <h2 className="sec-h" id="ingredients-h">
-                            Ingredients
+                            {dish.ingredients}
                         </h2>
-                        {scaled && <p className="sec-sub">Scaled from {base}.</p>}
+                        {scaled && <p className="sec-sub">{fill(dish.scaledFrom, { count: base })}</p>}
                         <LevelNotes recipe={recipe} scales={scales} chosen={chosen} />
                         <Ingredients lines={lines} />
                     </section>
                     <section aria-labelledby="method-h">
                         <h2 className="sec-h" id="method-h">
-                            Method
+                            {dish.method}
                         </h2>
-                        {scaled && <p className="sec-sub">Cook times stay the same.</p>}
+                        {scaled && <p className="sec-sub">{dish.cookTimesSame}</p>}
                         <Steps steps={shownLines(recipe.steps, chosen)} />
                     </section>
                 </div>

@@ -4,6 +4,9 @@ import { chipMinutes, costChip } from "./address";
 import type { SearchFilters, SearchVocab } from "./filters";
 import { normalizeText, words } from "./normalize";
 import type { Combination, DetailField, IndexEntry } from "./search-index";
+import { common } from "@/content/en/common";
+import { search as copy } from "@/content/en/search";
+import { fill } from "@/content/template";
 
 /*
  * Matching, ranking and relaxing (add-prompt-search design.md Decisions 5 and 6). Pure code over the index: the same
@@ -164,27 +167,33 @@ const removable = (f: SearchFilters, vocab: SearchVocab): Omit<Relaxation, "coun
     const out: Omit<Relaxation, "count">[] = [];
     const add = (label: string, without: Partial<SearchFilters>) => out.push({ label, without: { ...f, ...without } });
     const drop = (list: string[], item: string) => list.filter((x) => x !== item);
-    if (f.maxTotalMinutes !== undefined) add(`under ${chipMinutes(f.maxTotalMinutes)}`, { maxTotalMinutes: undefined });
+    if (f.maxTotalMinutes !== undefined)
+        add(fill(copy.filters.under, { time: chipMinutes(f.maxTotalMinutes) }), { maxTotalMinutes: undefined });
     if (f.maxHandsOnMinutes !== undefined) {
-        add(`hands-on under ${chipMinutes(f.maxHandsOnMinutes)}`, { maxHandsOnMinutes: undefined });
+        add(fill(copy.filters.handsOnUnder, { time: chipMinutes(f.maxHandsOnMinutes) }), {
+            maxHandsOnMinutes: undefined,
+        });
     }
     if (f.costMin !== undefined || f.costMax !== undefined)
         add(costChip(f), { costMin: undefined, costMax: undefined });
-    if (f.minServes !== undefined) add(`feeds ${f.minServes}+`, { minServes: undefined });
-    if (f.travelsHours !== undefined) add(`travels ${f.travelsHours} hr`, { travelsHours: undefined });
+    if (f.minServes !== undefined) add(fill(copy.filters.feeds, { count: f.minServes }), { minServes: undefined });
+    if (f.travelsHours !== undefined)
+        add(fill(copy.filters.travels, { hours: f.travelsHours }), { travelsHours: undefined });
     for (const token of f.levels) {
         const parsed = parseToken(token);
         const scale = vocab.scales.find((s) => s.id === parsed?.scale);
         const level = scale?.levels.find((l) => l.id === parsed?.level);
-        add(scale && level ? `${scale.name}: ${level.name}` : token, { levels: drop(f.levels, token) });
+        add(scale && level ? fill(copy.filters.level, { scale: scale.name, level: level.name }) : token, {
+            levels: drop(f.levels, token),
+        });
     }
-    if (f.kind) add(f.kind === "meal" ? "meals only" : "recipes only", { kind: undefined });
+    if (f.kind) add(f.kind === "meal" ? copy.filters.mealsOnly : copy.filters.recipesOnly, { kind: undefined });
     if (f.categories.length) {
         const shorts = f.categories.map((slug) => vocab.categories.find((c) => c.slug === slug)?.short ?? slug);
-        add(shorts.join(" or "), { categories: [] });
+        add(shorts.join(` ${common.or} `), { categories: [] });
     }
-    for (const term of f.exclude) add(`no ${term}`, { exclude: drop(f.exclude, term) });
-    for (const term of f.include) add(`with ${term}`, { include: drop(f.include, term) });
+    for (const term of f.exclude) add(fill(copy.filters.exclude, { term }), { exclude: drop(f.exclude, term) });
+    for (const term of f.include) add(fill(copy.filters.include, { term }), { include: drop(f.include, term) });
     for (const word of f.keywords) add(word, { keywords: drop(f.keywords, word) });
     return out;
 };

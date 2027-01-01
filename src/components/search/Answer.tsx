@@ -6,6 +6,9 @@ import type { AnswerLine } from "@/search/answer";
 import { isEmpty, type SearchFilters, type SearchVocab } from "@/search/filters";
 import type { Relaxation } from "@/search/match";
 import { FilterSentence } from "./FilterSentence";
+import { answer } from "@/content/en/answer";
+import { common } from "@/content/en/common";
+import { fill, plural } from "@/content/template";
 
 type Search = { q: string | undefined; via: Via | undefined; filters: SearchFilters };
 
@@ -32,22 +35,22 @@ export const Heard = ({ search, vocab }: { search: Search; vocab: SearchVocab })
 export const Relax = ({ search, relaxation }: { search: Search; relaxation: Relaxation | null }) =>
     relaxation ? (
         <div className="rx">
-            <p className="rx-q">want me to drop “{relaxation.label}”?</p>
+            <p className="rx-q">{fill(answer.relax.question, { filter: relaxation.label })}</p>
             <p className="relax">
                 <HomeLink className="btn solid" href={hrefFor(search, relaxation.without)} replace drops={0}>
-                    drop “{relaxation.label}”{" "}
+                    {fill(answer.relax.drop, { filter: relaxation.label })}{" "}
                     <span className="n">
-                        {relaxation.count} {relaxation.count === 1 ? "fits" : "fit"}
+                        {fill(plural(relaxation.count, answer.relax.fits), { count: relaxation.count })}
                     </span>
                 </HomeLink>
             </p>
         </div>
     ) : (
         <div className="rx">
-            <p className="rx-q">nothing comes close. try asking with fewer words.</p>
+            <p className="rx-q">{answer.relax.nothingClose}</p>
             <p className="relax">
                 <Link className="btn" href="/recipes">
-                    see all recipes
+                    {common.seeAllRecipes}
                 </Link>
             </p>
         </div>

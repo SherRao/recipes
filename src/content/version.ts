@@ -1,6 +1,8 @@
 import { listOf } from "./consistency";
 import { defaultLevels } from "./scales";
 import type { Chosen, Scale } from "./types";
+import { dish } from "./en/dish";
+import { fill, plural } from "./template";
 
 /*
  * The version of a dish on screen (its chosen levels and servings) and its address: `?richness=fat-ass&serves=4`
@@ -47,6 +49,6 @@ export const writeVersion = (search: string, scales: Scale[], serves: number, ve
 /** What a screen reader hears after a change: "Showing Fat-ass and Unhinged, 4 servings." */
 export const versionAnnouncement = (scales: Scale[], version: Version) => {
     const names = scales.map((s) => s.levels.find((l) => l.id === version.chosen[s.id])?.name ?? "");
-    const servings = `${version.serves} ${version.serves === 1 ? "serving" : "servings"}`;
-    return `Showing ${names.length ? `${listOf(names)}, ` : ""}${servings}.`;
+    const servings = fill(plural(version.serves, dish.servingCount), { count: version.serves });
+    return fill(dish.announcement, { version: `${names.length ? `${listOf(names)}, ` : ""}${servings}` });
 };

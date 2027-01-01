@@ -4,6 +4,8 @@ import { levelNotes } from "@/content/scales";
 import { paragraphs } from "@/content/select";
 import { typeset } from "@/content/typeset";
 import type { Category, Chosen, Details, Recipe, Scale } from "@/content/types";
+import { dish } from "@/content/en/dish";
+import { fill } from "@/content/template";
 
 /* The parts of a dish page that a recipe's and a meal's both show. */
 
@@ -40,9 +42,10 @@ export const Kicker = ({
  */
 export const DetailsLine = ({ details }: { details: Partial<Details> }) => {
     const items = [
-        details.handsOnMinutes !== undefined && `${formatMinutes(details.handsOnMinutes)} hands-on`,
-        details.travelsWell && "travels well",
-        details.holdsHours !== undefined && `holds ${formatHours(details.holdsHours)}`,
+        details.handsOnMinutes !== undefined &&
+            fill(dish.details.handsOn, { time: formatMinutes(details.handsOnMinutes) }),
+        details.travelsWell && dish.details.travelsWell,
+        details.holdsHours !== undefined && fill(dish.details.holds, { time: formatHours(details.holdsHours) }),
     ].filter(Boolean);
     if (!items.length) return null;
     return (

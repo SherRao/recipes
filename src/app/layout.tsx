@@ -12,18 +12,25 @@ import "@/styles/dish.css";
 import "@/styles/meal.css";
 import "@/styles/search.css";
 import "@/styles/home.css";
+import { layout } from "@/content/en/layout";
+import { meta } from "@/content/en/meta";
+import { DEFAULT_LOCALE } from "@/content/locale";
+import { fill } from "@/content/template";
 
 export const generateMetadata = async (): Promise<Metadata> => {
     try {
         const site = await getSite();
         return {
             metadataBase: new URL(site.url),
-            title: { default: typeset(site.name), template: `%s · ${typeset(site.name)}` },
+            title: {
+                default: typeset(site.name),
+                template: fill(meta.titleTemplate, { siteName: typeset(site.name) }),
+            },
             description: typeset(site.description),
             openGraph: { siteName: typeset(site.name), type: "website" },
         };
     } catch {
-        return { title: "recipes" };
+        return { title: meta.fallbackName };
     }
 };
 
@@ -38,10 +45,10 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
     const name = typeset(await getSiteName());
     return (
         // The home page's intro sets an attribute here before hydration.
-        <html lang="en" className={`${bricolage.variable} ${caveat.variable}`} suppressHydrationWarning>
+        <html lang={DEFAULT_LOCALE} className={`${bricolage.variable} ${caveat.variable}`} suppressHydrationWarning>
             <body>
                 <a className="skip" href="#main">
-                    skip to the food
+                    {layout.skipLink}
                 </a>
                 <div className="wrap">
                     <header className="top">
@@ -53,11 +60,11 @@ const RootLayout = async ({ children }: Readonly<{ children: React.ReactNode }>)
                     {children}
                     <footer className="foot">
                         <p className="credit">
-                            built by{" "}
+                            {layout.footer.builtBy}{" "}
                             <a className="dotted credit-name" href="https://github.com/SherRao">
-                                nausher rao
+                                {layout.footer.author}
                             </a>
-                            , © 2026
+                            {layout.footer.copyright}
                         </p>
                     </footer>
                 </div>

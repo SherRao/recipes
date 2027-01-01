@@ -2,6 +2,7 @@ import Link from "next/link";
 import { typeset } from "@/content/typeset";
 import type { Category } from "@/content/types";
 import { CurrentChipInView } from "./CurrentChipInView";
+import { common } from "@/content/en/common";
 
 /**
  * The chip row: "all recipes", then one chip per category that has recipes or meals, labelled by its short label.
@@ -16,11 +17,11 @@ export const CategoryChips = ({
     /** The current category's slug; left out, "all recipes" is the current page. */
     current?: string;
 }) => (
-    <nav className="chips" aria-label="browse by vibe">
+    <nav className="chips" aria-label={common.browseByVibe}>
         <ul>
             <li>
                 <Link className="chip" href="/recipes" aria-current={current === undefined ? "page" : undefined}>
-                    all recipes
+                    {common.allRecipes}
                 </Link>
             </li>
             {categories.map((c) => (

@@ -5,6 +5,8 @@ import { Finds } from "@/components/search/Finds";
 import type { Find } from "@/search/finds";
 import type { SearchData } from "@/search/typing";
 import { useHome } from "./HomeShell";
+import { home } from "@/content/en/home";
+import { fill, plural } from "@/content/template";
 
 /** Finds the cards for a text, in the browser. */
 type Searcher = (text: string) => Find[];
@@ -39,7 +41,7 @@ export const loadSearcher = () => {
 /** How long typing pauses before the count is read out, in milliseconds. */
 const SAY_AFTER = 400;
 
-const countLine = (n: number) => (n ? `${n} ${n === 1 ? "match" : "matches"}` : "nothing yet. keep going, or hit go.");
+const countLine = (n: number) => (n ? fill(plural(n, home.typing.matches), { count: n }) : home.typing.none);
 
 /** What matches so far, while something's being typed (mode "typing"). Submitting answers it properly. */
 export const TypingResults = () => {
@@ -66,7 +68,7 @@ export const TypingResults = () => {
         () => (text !== null && typeof ready === "object" ? ready.search(text) : undefined),
         [ready, text],
     );
-    const line = finds ? countLine(finds.length) : text !== null && ready === "failed" ? "hit go to look it up." : "";
+    const line = finds ? countLine(finds.length) : text !== null && ready === "failed" ? home.typing.failed : "";
     useEffect(() => {
         const timer = setTimeout(() => setSaid(line), SAY_AFTER);
         return () => clearTimeout(timer);
@@ -75,7 +77,7 @@ export const TypingResults = () => {
     return (
         <>
             {text !== null && (
-                <section className="typing" aria-label="matches so far">
+                <section className="typing" aria-label={home.typing.label}>
                     <p className="typing-n">{line}</p>
                     {finds && finds.length > 0 && <Finds finds={finds} />}
                 </section>

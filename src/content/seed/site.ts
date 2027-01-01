@@ -1,4 +1,4 @@
-import { HOME_WORDS } from "@/content/home-words";
+import { HOME_WORDS } from "@/content/en/home-words";
 import type { Site } from "@/content/types";
 
 export const site: Site = {

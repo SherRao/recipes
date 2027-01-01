@@ -2,6 +2,10 @@ import { parseToken } from "@/content/schema";
 import { chipMinutes, type Via } from "./address";
 import type { SearchFilters, SearchVocab } from "./filters";
 import { normalizeRequest } from "./normalize";
+import { answer as copy } from "@/content/en/answer";
+import { common } from "@/content/en/common";
+import { search } from "@/content/en/search";
+import { fill } from "@/content/template";
 
 /*
  * The answer line (add-prompt-search design.md Decision 14): a restatement of the ask, then the site's reply naming
@@ -41,14 +45,6 @@ export const mayShowRestatement = (ctx: {
     answerSetting: boolean;
 }) => ctx.answerSetting && ctx.requestOnly && ctx.via === "ai" && ctx.secFetchSite === "same-origin";
 
-const COST_WORDS: Record<string, string> = {
-    "1-1": "cheap",
-    "2-2": "mid-priced",
-    "3-3": "pricey",
-    "1-2": "not too pricey",
-    "2-3": "not cheap",
-};
-
 /** The ask restated from the filters, like "something bougie, under 30 min?" or "fat-ass steak, under 45 min?". */
 export const templateAsk = (f: SearchFilters, vocab: SearchVocab) => {
     const levels = f.levels.flatMap((token) => {
@@ -59,24 +55,36 @@ export const templateAsk = (f: SearchFilters, vocab: SearchVocab) => {
     });
     const cost =
         f.costMin !== undefined || f.costMax !== undefined
-            ? COST_WORDS[`${f.costMin ?? 1}-${f.costMax ?? 3}`]
+            ? copy.ask.cost[`${f.costMin ?? 1}-${f.costMax ?? 3}`]
             : undefined;
     const categories = f.categories.flatMap((slug) => vocab.categories.find((c) => c.slug === slug)?.short ?? []);
-    const adjectives = [...levels, ...(cost ? [cost] : []), ...(categories.length ? [categories.join(" or ")] : [])];
+    const adjectives = [
+        ...levels,
+        ...(cost ? [cost] : []),
+        ...(categories.length ? [categories.join(` ${common.or} `)] : []),
+    ];
 
-    const noun = f.keywords.join(" ") || (f.kind === "meal" ? "meal" : f.kind === "recipe" ? "recipe" : "");
-    let head = noun ? [...adjectives, noun].join(" ") : adjectives.length ? `something ${adjectives.join(" ")}` : "";
-    if (f.kind === "meal" && !f.keywords.length) head = `a ${head}`;
-    if (f.include.length) head = `${head || "something"} with ${f.include.join(" and ")}`;
-    if (f.exclude.length) head = `${head || "something"} without ${f.exclude.join(" or ")}`;
+    const noun =
+        f.keywords.join(" ") || (f.kind === "meal" ? copy.ask.meal : f.kind === "recipe" ? copy.ask.recipe : "");
+    let head = noun
+        ? [...adjectives, noun].join(" ")
+        : adjectives.length
+          ? fill(copy.ask.somethingDescribed, { description: adjectives.join(" ") })
+          : "";
+    if (f.kind === "meal" && !f.keywords.length) head = fill(copy.ask.aMeal, { head });
+    if (f.include.length)
+        head = fill(copy.ask.with, { head: head || copy.ask.something, terms: f.include.join(` ${common.and} `) });
+    if (f.exclude.length)
+        head = fill(copy.ask.without, { head: head || copy.ask.something, terms: f.exclude.join(` ${common.or} `) });
 
     const tail = [
-        f.maxTotalMinutes !== undefined && `under ${chipMinutes(f.maxTotalMinutes)}`,
-        f.maxHandsOnMinutes !== undefined && `hands-on under ${chipMinutes(f.maxHandsOnMinutes)}`,
-        f.minServes !== undefined && `feeds ${f.minServes}+`,
-        f.travelsHours !== undefined && `travels ${f.travelsHours} hr`,
+        f.maxTotalMinutes !== undefined && fill(search.filters.under, { time: chipMinutes(f.maxTotalMinutes) }),
+        f.maxHandsOnMinutes !== undefined &&
+            fill(search.filters.handsOnUnder, { time: chipMinutes(f.maxHandsOnMinutes) }),
+        f.minServes !== undefined && fill(search.filters.feeds, { count: f.minServes }),
+        f.travelsHours !== undefined && fill(search.filters.travels, { hours: f.travelsHours }),
     ].filter((part): part is string => Boolean(part));
-    return `${[head, ...tail].filter(Boolean).join(", ") || "anything"}?`;
+    return fill(copy.ask.question, { ask: [head, ...tail].filter(Boolean).join(", ") || copy.ask.anything });
 };
 
 export type AnswerLine = { ask: string; reply: string };
@@ -98,13 +106,15 @@ export const answerLine = (input: {
     const name = input.pick?.name.toLowerCase();
     if (input.fallback) {
         return {
-            ask: "smart search is down right now.",
-            reply: name ? `plain word match: the ${name}.` : "and nothing has those words in it.",
+            ask: copy.reply.fallbackAsk,
+            reply: name ? fill(copy.reply.fallbackMatch, { name }) : copy.reply.fallbackNone,
         };
     }
     const ask =
         input.restatement ??
-        (input.plainWords ? `“${normalizeRequest(input.plainWords)}”?` : templateAsk(input.filters, input.vocab));
-    if (!name) return { ask, reply: "nothing fits all of that." };
-    return { ask, reply: input.via === "kw" ? `that's the ${name}.` : `go with the ${name}.` };
+        (input.plainWords
+            ? fill(copy.ask.plainWords, { words: normalizeRequest(input.plainWords) })
+            : templateAsk(input.filters, input.vocab));
+    if (!name) return { ask, reply: copy.reply.none };
+    return { ask, reply: fill(input.via === "kw" ? copy.reply.keyword : copy.reply.pick, { name }) };
 };
