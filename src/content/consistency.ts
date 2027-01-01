@@ -1,4 +1,4 @@
-import type { FieldError } from "@/lib/admin-contract";
+import type { FieldError } from "@sherrao/admin-contract";
 import { parseSkip, parseToken, type SectionKey } from "./schema";
 import { closeSpots, FALLBACK_ASPECT } from "./spots";
 import type { Content, Meal, Recipe } from "./types";

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Manifest } from "@sherrao/admin-contract";
 import { GET as manifest } from "@/app/api/admin/v1/manifest/route";
 import { editorLayout, type Field } from "@/content/editor-layout";
 import { createFixturesRepository, setRepository } from "@/content/repository";
 import { sectionSchemas } from "@/content/schema";
 import { fixtures } from "@/content/seed";
-import type { Manifest } from "@/lib/admin-contract";
 import { saveSectionCore } from "@/lib/content-admin";
 import { call, TEST_SECRET } from "./admin-api-client";
 

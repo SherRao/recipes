@@ -1,12 +1,12 @@
 import { revalidateTag, updateTag } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RevisionsPage, SectionRead } from "@sherrao/admin-contract";
 import { POST as restore } from "@/app/api/admin/v1/sections/[key]/revisions/[id]/restore/route";
 import { GET as revisions } from "@/app/api/admin/v1/sections/[key]/revisions/route";
 import { GET as section, PUT as save } from "@/app/api/admin/v1/sections/[key]/route";
 import { getMeals } from "@/content";
 import { createFixturesRepository, READ_ONLY_MESSAGE, setRepository } from "@/content/repository";
 import { fixtures } from "@/content/seed";
-import type { RevisionsPage, SectionRead } from "@/lib/admin-contract";
 import { call, jsonBody, spyOn, TEST_SECRET } from "./admin-api-client";
 
 /* The meals section through the signed content API (add-meals specs/content-api). */
