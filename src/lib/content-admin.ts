@@ -1,3 +1,4 @@
+import type { FieldError, Rejection } from "@sherrao/admin-contract";
 import { checkContent, warnContent } from "@/content/consistency";
 import { photoSizes } from "@/content/photo-size";
 import {
@@ -9,7 +10,6 @@ import {
     type SaveCheck,
 } from "@/content/repository";
 import { isSectionKey, sectionKeys, sectionSchemas, type Content, type SectionKey } from "@/content/schema";
-import type { FieldError, Rejection } from "./admin-contract";
 
 export type { FieldError, Rejection };
 

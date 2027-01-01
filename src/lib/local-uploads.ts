@@ -1,5 +1,5 @@
+import type { UploadMode } from "@sherrao/admin-contract";
 import { canSaveContent, contentSource } from "@/content/repository";
-import type { UploadMode } from "./admin-contract";
 import { isUploadKind, uploadPathname, uploadProblem } from "./upload-rules";
 
 /**

@@ -4,7 +4,7 @@ import type {
     Flag,
     LayoutField,
     UploadRules,
-} from "@/lib/admin-contract";
+} from "@sherrao/admin-contract";
 import { UPLOADS, type UploadKind } from "@/lib/upload-rules";
 import { loadSectionForEditing } from "@/content";
 import { levelToken, type SectionKey } from "./schema";
@@ -12,7 +12,7 @@ import type { Category, Recipe, Scale } from "./types";
 
 /**
  * What each section's editor shows in the admin panel. Keys and nesting follow src/content/schema.ts; the schema
- * decides what's valid, this only decides how it's edited. It's the contract's layout type (src/lib/admin-contract.ts):
+ * decides what's valid, this only decides how it's edited. It's the contract's layout type (@sherrao/admin-contract):
  * plain data, served in the manifest. Choices that come from other content (categories, scales and their levels) are
  * built from the store when the manifest is requested, so they're always current.
  */

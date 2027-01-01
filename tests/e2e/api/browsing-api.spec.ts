@@ -1,5 +1,5 @@
+import type { SectionRead } from "@sherrao/admin-contract";
 import { expect, test } from "../test";
-import type { SectionRead } from "../../../src/lib/admin-contract";
 import type { Category } from "../../../src/content/types";
 import { callApi } from "./content-api";
 

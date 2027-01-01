@@ -1,5 +1,5 @@
+import { sign, type RevisionsPage, type SectionRead } from "@sherrao/admin-contract";
 import { expect, test } from "../test";
-import { sign, type RevisionsPage, type SectionRead } from "../../../src/lib/admin-contract";
 import { typeset } from "../../../src/content/typeset";
 import type { Recipe, Site } from "../../../src/content/types";
 import { callApi, TEST_API_ENV } from "./content-api";

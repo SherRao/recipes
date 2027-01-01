@@ -1,9 +1,9 @@
+import { CONTRACT_VERSION, type Manifest } from "@sherrao/admin-contract";
 import { FALLBACK_NAME, getSite } from "@/content";
 import { editorLayout, FLAGS, loadLayoutChoices, UPLOAD_KINDS } from "@/content/editor-layout";
 import { canSaveContent, READ_ONLY_MESSAGE } from "@/content/repository";
 import { sectionKeys } from "@/content/schema";
 import { json, signed } from "@/lib/admin-api";
-import { CONTRACT_VERSION, type Manifest } from "@/lib/admin-contract";
 import { uploadMode } from "@/lib/local-uploads";
 
 /** The site's name and public origin, from the site section. If it can't be read, the panel still opens. */
